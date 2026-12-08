@@ -8,6 +8,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { parseBotMemoryFacts } from '../../../../../shared/bot-memory-lines'
 import type { BotHome } from '../../settings/bots/bot-home-files'
 import { useBotHomeFile } from '../../settings/bots/use-bot-home-file'
+import type { BotIdentityInitialFile } from '../settings-view/bot-settings-place'
 import { BotAvatar } from '../BotAvatar'
 import { botAgentLabel } from '../bot-presentation'
 import { BotAgentsFilePane } from './BotAgentsFilePane'
@@ -19,13 +20,17 @@ import type { BotIdentityFileSelection } from './identity-workbench-types'
 
 export function BotIdentityWorkbench({
   bot,
-  home
+  home,
+  initialFile = 'agents',
+  defaultMemoryTab = 'facts'
 }: {
   bot: Bot
   home: BotHome
+  initialFile?: BotIdentityInitialFile
+  defaultMemoryTab?: 'facts' | 'history'
 }): React.JSX.Element {
   const t = useTranslate()
-  const [selected, setSelected] = useState<BotIdentityFileSelection>({ kind: 'agents' })
+  const [selected, setSelected] = useState<BotIdentityFileSelection>({ kind: initialFile })
   const memoryPreview = useBotHomeFile(home, 'MEMORY.md')
   const memoryCount =
     memoryPreview.disk !== null ? parseBotMemoryFacts(memoryPreview.disk).length : null
@@ -72,7 +77,9 @@ export function BotIdentityWorkbench({
         <div className="min-w-0">
           {selected.kind === 'agents' ? <BotAgentsFilePane bot={bot} home={home} /> : null}
           {selected.kind === 'soul' ? <BotSoulFilePane bot={bot} home={home} /> : null}
-          {selected.kind === 'memory' ? <BotMemoryFilePane bot={bot} home={home} /> : null}
+          {selected.kind === 'memory' ? (
+            <BotMemoryFilePane bot={bot} home={home} defaultTab={defaultMemoryTab} />
+          ) : null}
           {selected.kind === 'topic' ? (
             <BotTopicFilePane
               key={selected.fileName}

@@ -164,7 +164,7 @@ export function NativeChatNoticeRow({
                 ? changed[0] === 'instructions'
                   ? 'identity'
                   : changed[0]
-                : undefined
+                : 'identity'
             )
           }
           className="truncate rounded-sm text-left hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

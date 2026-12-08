@@ -29456,7 +29456,7 @@
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
       "permissionNeeded": "Permission needed",
-      "identityAndFiles": "Identity & Files…"
+      "identity": "Identity…"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -32314,7 +32314,7 @@
       "boundProjectDetail": "Optional. Leave unset to keep this bot as a standalone folder bot.",
       "standaloneBot": "None (standalone)",
       "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
-      "identityAndFiles": "Identity & Files"
+      "identity": "Identity"
     },
     "items": {
       "activity": {
@@ -33000,7 +33000,9 @@
       "soulSubtitle": "Defines role, tone, workflow, and guardrails",
       "deleteTopicTitle": "Delete {{file}}?",
       "deleteTopicDetail": "Removes this topic memory file from the bot home folder.",
-      "deleteTopic": "Delete topic file"
+      "deleteTopic": "Delete topic file",
+      "agentsBadge": "Rules",
+      "soulBadge": "Soul"
     }
   },
   "plugins": {

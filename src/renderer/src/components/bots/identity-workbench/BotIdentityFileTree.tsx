@@ -172,14 +172,14 @@ export function BotIdentityFileTree({
           active={selectedKey === 'agents'}
           icon={<ShieldCheck />}
           label="AGENTS.md"
-          badge={<Badge variant="referenceLabel">ROOT</Badge>}
+          badge={<Badge variant="referenceLabel">{t('bots.identity.agentsBadge', 'Rules')}</Badge>}
           onSelect={() => onSelect({ kind: 'agents' })}
         />
         <FileRow
           active={selectedKey === 'soul'}
           icon={<Smile />}
           label="SOUL.md"
-          badge={<Badge variant="referenceLabel">SOUL</Badge>}
+          badge={<Badge variant="referenceLabel">{t('bots.identity.soulBadge', 'Soul')}</Badge>}
           onSelect={() => onSelect({ kind: 'soul' })}
         />
         <FileRow

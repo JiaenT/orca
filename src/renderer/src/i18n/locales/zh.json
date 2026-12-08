@@ -1367,7 +1367,8 @@
       "muteNotificationsDescription": "不再发送系统通知。未读圆点仍会显示",
       "teamDisabled": "你的团队已关闭 Bots",
       "askRemoveAccess": "移除访问权限前询问",
-      "askRemoveAccessDescription": "在与你共享 bot 的人失去访问权限之前进行确认"
+      "askRemoveAccessDescription": "在与你共享 bot 的人失去访问权限之前进行确认",
+      "paused": "已暂停"
     },
     "automaticUpdates": {
       "title": "自动更新",
@@ -22144,7 +22145,8 @@
       },
       "botContext": {
         "soul": "已应用更新后的灵魂",
-        "memory": "记忆已在此聊天之外编辑"
+        "memory": "记忆已在此聊天之外编辑",
+        "instructions": "已应用更新后的自定义指令"
       },
       "botCreated": {
         "unnamed": "Bot 已创建",
@@ -25280,7 +25282,8 @@
     "cancel": "取消",
     "unassigned": "未分配",
     "copy": "复制",
-    "delete": "删除"
+    "delete": "删除",
+    "save": "保存"
   },
   "fileExplorer": {
     "root": {
@@ -28802,7 +28805,8 @@
       "delete": "删除 bot",
       "settings": "Bot 设置…",
       "share": "共享…",
-      "permissionNeeded": "需要权限"
+      "permissionNeeded": "需要权限",
+      "identity": "身份…"
     },
     "panel": {
       "needYou_other": "{{count}} 个需要你",
@@ -29713,6 +29717,7 @@
         "pausesThere": "那台电脑关机时它会暂停。"
       },
       "shareBot": "分享 bot…",
+      "shareCopy": "发送副本…",
       "manageSharing": "管理分享…",
       "isShared": "{{name}} 已分享",
       "manageLinks": "管理链接"
@@ -30002,7 +30007,8 @@
       },
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
-      "sharingOn": "已开启"
+      "sharingOn": "已开启",
+      "identity": "身份"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Orca 期间，事件触发已暂停",
@@ -31136,6 +31142,44 @@
       "stopSharing": "停止分享…",
       "allYourLinks": "你的所有链接",
       "alreadyUpToDate": "链接已是最新"
+    },
+    "identity": {
+      "agentsConflictDescription": "离开前，请选择保留你的自定义指令，还是改用磁盘上的当前版本。",
+      "replaceAgentsConfirm": "替换自定义指令？",
+      "replaceAgentsConfirmDetail": "将「{{role}}」预设规则写入 AGENTS.md 的自定义区间。",
+      "apply": "应用",
+      "systemAndCustom": "系统 + 自定义",
+      "customTab": "自定义",
+      "fullFileTab": "完整文件",
+      "copyContent": "复制",
+      "orcaSystemHeader": "Orca 系统段（自动同步）",
+      "managedByOrca": "由 Orca 维护",
+      "customInstructionsTitle": "自定义指令",
+      "managedByYou": "由你维护",
+      "customInstructionsPlaceholder": "在此添加长期规则、项目约束或工作流指令。Orca 会保留这里的所有内容，并在下一轮对话自动同步更新。",
+      "invalidTopicName": "仅支持小写字母、数字、“-”或“_”。",
+      "files": "文件",
+      "newTopicFile": "新建专题记忆文件",
+      "topicNameInput": "专题记忆文件名",
+      "createTopic": "创建",
+      "loadingTopics": "加载中…",
+      "noTopics": "暂无专题记忆文件。",
+      "archiveTag": "归档",
+      "agentsBadge": "规则",
+      "soulBadge": "灵魂",
+      "copied": "已复制到剪贴板",
+      "roleTemplate": "角色模板",
+      "chooseRoleTemplate": "应用 OPC 角色预设",
+      "openChat": "对话",
+      "memoryFactsView": "条目",
+      "memorySourceView": "Markdown",
+      "memorySourceHint": "通过 Orca 记忆记录保存，已删除的条目不会在回合结束后恢复。",
+      "replaceSoulConfirm": "用预设替换 SOUL.md？",
+      "replaceSoulConfirmDetail": "将使用「{{role}}」预设替换当前 SOUL.md 内容。",
+      "soulSubtitle": "定义角色定位、语气风格、工作方式与行为边界",
+      "deleteTopicTitle": "删除 {{file}}？",
+      "deleteTopicDetail": "将从该 bot 的主文件夹中移除此专题记忆文件。",
+      "deleteTopic": "删除专题文件"
     }
   },
   "speechModelUpdate": {

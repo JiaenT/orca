@@ -22,7 +22,15 @@ import { useSaveOnClose } from '../../settings/bots/use-save-on-close'
 import { botErrorMessage } from '../bot-presentation'
 import { CopyContentButton } from './BotIdentityToolbarControls'
 
-export function BotMemoryFilePane({ bot, home }: { bot: Bot; home: BotHome }): React.JSX.Element {
+export function BotMemoryFilePane({
+  bot,
+  home,
+  defaultTab = 'facts'
+}: {
+  bot: Bot
+  home: BotHome
+  defaultTab?: 'facts' | 'history'
+}): React.JSX.Element {
   const t = useTranslate()
   const file = useBotHomeFile(home, 'MEMORY.md')
   const [mode, setMode] = useState<'facts' | 'source'>('facts')
@@ -133,6 +141,7 @@ export function BotMemoryFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
         <BotMemoryPanel
           bot={bot}
           file={{ ...file, disk }}
+          defaultTab={defaultTab}
           onOpenAsFile={() => openBotHomeFileTab(bot, home, 'MEMORY.md')}
         />
       ) : (

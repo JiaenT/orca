@@ -295,7 +295,7 @@ function BotPanelHeaderActions({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => openBotSettingsPage(bot.id, 'identity')}>
               <FileCode2 />
-              {t('bots.row.identityAndFiles', 'Identity & Files…')}
+              {t('bots.row.identity', 'Identity…')}
             </DropdownMenuItem>
             {sharingOffered ? (
               <DropdownMenuItem onSelect={() => setSharing('people')}>

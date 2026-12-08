@@ -20,11 +20,32 @@ export type BotSettingsPage =
 
 export type BotSettingsHost = 'panel' | 'page'
 
+/** Initial file selected inside the unified Identity workbench. */
+export type BotIdentityInitialFile = 'agents' | 'soul' | 'memory'
+
 /** The bot the host shows; `page` null is the root. `memoryTab` opens Memory on its History. */
 export type BotSettingsPlace = {
   botId: string
   page: BotSettingsPage | null
+  identityFile?: BotIdentityInitialFile
   memoryTab?: 'history'
+}
+
+/** Maps legacy Soul/Memory/History subpage targets onto the unified Identity workbench. */
+export function resolveBotSettingsPlace(
+  botId: string,
+  place?: BotSettingsPage | 'memory-history'
+): BotSettingsPlace {
+  if (place === 'memory-history') {
+    return { botId, page: 'identity', identityFile: 'memory', memoryTab: 'history' }
+  }
+  if (place === 'soul') {
+    return { botId, page: 'identity', identityFile: 'soul' }
+  }
+  if (place === 'memory') {
+    return { botId, page: 'identity', identityFile: 'memory' }
+  }
+  return { botId, page: place ?? null }
 }
 
 let places: Record<BotSettingsHost, BotSettingsPlace | null> = { panel: null, page: null }
@@ -54,7 +75,9 @@ export function useBotSettingsPlace(host: BotSettingsHost, botId: string): BotSe
 export function botSettingsPageTitle(page: BotSettingsPage): string {
   switch (page) {
     case 'identity':
-      return translate('bots.settingsView.identityAndFiles', 'Identity & Files')
+    case 'soul':
+    case 'memory':
+      return translate('bots.settingsView.identity', 'Identity')
     case 'agent':
       return translate('bots.settingsView.agent', 'Agent and model')
     case 'permissions':
@@ -65,10 +88,6 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
       return translate('settings.bots.lookAround.title', 'Look around')
     case 'tidy-up':
       return translate('settings.bots.tidyUp.title', 'Memory upkeep')
-    case 'soul':
-      return translate('settings.bots.soul', 'Soul')
-    case 'memory':
-      return translate('settings.bots.memory', 'Memory')
     case 'connectors':
       return translate('settings.bots.connectors', 'Connectors')
     case 'who-can-ask':

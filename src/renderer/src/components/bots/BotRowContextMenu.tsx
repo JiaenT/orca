@@ -91,7 +91,7 @@ export function BotRowMenuItems({
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => openBotSettingsPage(bot.id, 'identity')}>
         <FileCode2 className="size-3.5" />
-        {t('bots.row.identityAndFiles', 'Identity & Files…')}
+        {t('bots.row.identity', 'Identity…')}
       </ContextMenuItem>
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>

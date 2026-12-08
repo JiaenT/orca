@@ -5,25 +5,18 @@ import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-pa
 import { BotConnectorsSection } from '../../settings/bots/BotConnectorsSection'
 import { BotAgentSettings, BotPermissionSettings } from '../../settings/bots/BotGeneralSettings'
 import type { BotHome } from '../../settings/bots/bot-home-files'
-import { openBotHomeFileTab } from '../../settings/bots/bot-home-file-open'
 import { BotLookAroundSection } from '../../settings/bots/BotLookAroundSection'
 import { BotSkillsSection } from '../../settings/bots/BotSkillsSection'
-import { BotMemoryBody, BotSoulBody } from '../../settings/bots/BotSoulAndMemoryBodies'
 import { BotTidyUpSection } from '../../settings/bots/BotTidyUpSection'
 import { BotToolsSection } from '../../settings/bots/BotToolsSection'
 import { botFolderDisplay } from '../bot-presentation'
 import { BotComputerPage } from './BotComputerPage'
-import { BotMemoryTopicFiles } from './BotMemoryTopicFiles'
 import { BotIdentityWorkbench } from '../identity-workbench/BotIdentityWorkbench'
 import type { BotSettingsPlace } from './bot-settings-place'
 import { BotSharingPage } from './BotSharingPage'
 import { BotWhoCanAskPage } from './BotWhoCanAskPage'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
-
-function SoulPage({ bot, home }: { bot: Bot; home: BotHome }): React.JSX.Element {
-  return <BotSoulBody home={home} onOpenAsFile={() => openBotHomeFileTab(bot, home, 'SOUL.md')} />
-}
 
 /** The bot's home folder isn't loaded in this window, so its files can't be read here. */
 function NoHome({ bot }: { bot: Bot }): React.JSX.Element {
@@ -52,7 +45,24 @@ export function BotSettingsSubpage({
 }): React.ReactNode {
   switch (place.page) {
     case 'identity':
-      return home ? <BotIdentityWorkbench bot={bot} home={home} /> : <NoHome bot={bot} />
+    case 'soul':
+    case 'memory': {
+      const initialFile =
+        place.identityFile ??
+        (place.page === 'soul' || place.page === 'memory' ? place.page : 'agents')
+      const defaultMemoryTab = place.memoryTab === 'history' ? 'history' : 'facts'
+      return home ? (
+        <BotIdentityWorkbench
+          key={`${bot.id}:${initialFile}:${defaultMemoryTab}`}
+          bot={bot}
+          home={home}
+          initialFile={initialFile}
+          defaultMemoryTab={defaultMemoryTab}
+        />
+      ) : (
+        <NoHome bot={bot} />
+      )
+    }
     case 'agent':
       return <BotAgentSettings bot={bot} update={update} />
     case 'permissions':
@@ -63,21 +73,6 @@ export function BotSettingsSubpage({
       return <BotLookAroundSection bot={bot} update={update} />
     case 'tidy-up':
       return <BotTidyUpSection bot={bot} update={update} />
-    case 'soul':
-      return home ? <SoulPage bot={bot} home={home} /> : <NoHome bot={bot} />
-    case 'memory':
-      return home ? (
-        <BotMemoryBody
-          bot={bot}
-          home={home}
-          defaultTab={place.memoryTab === 'history' ? 'history' : 'facts'}
-          onOpenAsFile={() => openBotHomeFileTab(bot, home, 'MEMORY.md')}
-        >
-          <BotMemoryTopicFiles bot={bot} home={home} />
-        </BotMemoryBody>
-      ) : (
-        <NoHome bot={bot} />
-      )
     case 'connectors':
       return <BotConnectorsSection bot={bot} />
     case 'who-can-ask':

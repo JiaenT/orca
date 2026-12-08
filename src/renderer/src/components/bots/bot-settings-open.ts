@@ -6,6 +6,7 @@ import {
   type BotSettingsHost,
   type BotSettingsPage,
   type BotSettingsPlace as BotSettingsViewPlace,
+  resolveBotSettingsPlace,
   setBotSettingsPlace
 } from './settings-view/bot-settings-place'
 
@@ -13,10 +14,7 @@ import {
 export type BotSettingsPlace = BotSettingsPage | 'memory-history'
 
 function viewPlace(botId: string, place: BotSettingsPlace | undefined): BotSettingsViewPlace {
-  if (place === 'memory-history') {
-    return { botId, page: 'memory', memoryTab: 'history' }
-  }
-  return { botId, page: place ?? null }
+  return resolveBotSettingsPlace(botId, place)
 }
 
 /** The bot in Settings › Bots, its view at `place`. */
@@ -49,6 +47,15 @@ function linkHost(): BotSettingsHost {
  * else the bot's panel, which switches to the bot's page first. Settings when its page can't open.
  */
 export function openBotSettings(botId: string, place?: BotSettingsPlace): void {
+  if (
+    place === 'identity' ||
+    place === 'soul' ||
+    place === 'memory' ||
+    place === 'memory-history'
+  ) {
+    openBotSettingsPage(botId, place)
+    return
+  }
   const bot = readBots().find((entry) => entry.id === botId)
   if (linkHost() === 'page' || !bot || !openBotSettingsPanel(bot, place)) {
     openBotSettingsPage(botId, place)

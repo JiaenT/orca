@@ -1,4 +1,4 @@
-import { Brain, FileCode2, Smile } from 'lucide-react'
+import { FileCode2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotHome } from '../../settings/bots/bot-home-files'
@@ -21,29 +21,20 @@ export function BotSoulAndMemoryGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const topicFiles = useBotMemoryTopicCount(home)
+  const filesSummary = memoryValue(topicFiles)
+  const identitySummary = filesSummary
+    ? `AGENTS · SOUL · MEMORY · ${filesSummary}`
+    : 'AGENTS · SOUL · MEMORY'
   return (
     <SettingsInsetGroup title={t('bots.settingsView.soulAndMemory', 'Soul and memory')}>
       <SettingsInsetRow
         icon={<FileCode2 />}
-        title={t('bots.settingsView.identityAndFiles', 'Identity & Files')}
-        value="AGENTS · SOUL · MEMORY"
+        title={t('bots.settingsView.identity', 'Identity')}
+        value={identitySummary}
         page="identity"
         onOpen={() =>
           host === 'page' ? open('identity') : openBotSettingsPage(bot.id, 'identity')
         }
-      />
-      <SettingsInsetRow
-        icon={<Smile />}
-        title={t('settings.bots.soul', 'Soul')}
-        page="soul"
-        onOpen={() => open('soul')}
-      />
-      <SettingsInsetRow
-        icon={<Brain />}
-        title={t('settings.bots.memory', 'Memory')}
-        value={memoryValue(topicFiles)}
-        page="memory"
-        onOpen={() => open('memory')}
       />
     </SettingsInsetGroup>
   )

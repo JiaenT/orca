@@ -177,7 +177,7 @@ export function BotSettingsView({
         onExit()
         return
       }
-      cameFrom.current = page
+      cameFrom.current = page === 'soul' || page === 'memory' ? 'identity' : page
       setBotSettingsPlace(host, { botId: bot.id, page: null })
     },
     [bot.id, guards, host, onExit, page]
@@ -249,7 +249,7 @@ export function BotSettingsView({
           '@container/settings-view flex min-w-0 flex-col',
           host === 'panel'
             ? 'min-h-0 flex-1'
-            : page === 'identity'
+            : page === 'identity' || page === 'soul' || page === 'memory'
               ? 'mx-auto w-full max-w-[1040px]'
               : 'mx-auto w-full max-w-[680px]'
         )}
