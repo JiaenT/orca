@@ -301,7 +301,6 @@ export function BotSettingsView({
                 <BotSettingsRoot
                   bot={bot}
                   home={home}
-                  host={host}
                   update={update}
                   open={open}
                   onDeleted={onDeleted}

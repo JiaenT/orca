@@ -66,7 +66,7 @@ export function BotIdentityWorkbench({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 @2xl/settings-view:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 @xl/settings-view:grid-cols-[200px_minmax(0,1fr)] @2xl/settings-view:grid-cols-[240px_minmax(0,1fr)]">
         <BotIdentityFileTree
           home={home}
           selected={selected}

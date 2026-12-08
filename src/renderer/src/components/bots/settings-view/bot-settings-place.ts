@@ -1,5 +1,5 @@
 // Where a bot's settings view stands in each of its two hosts: the bot's right panel and Settings › Bots.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/i18n'
 
 /** One drill-in of the view; the root has none. */
@@ -70,6 +70,30 @@ export function readBotSettingsPlace(host: BotSettingsHost): BotSettingsPlace | 
 export function useBotSettingsPlace(host: BotSettingsHost, botId: string): BotSettingsPlace | null {
   const place = useSyncExternalStore(subscribe, () => places[host])
   return place?.botId === botId ? place : null
+}
+
+/**
+ * Resets the Settings-page subpage to root when leaving a bot's page.
+ * Defers via microtask and checks both live mount state and snapshot identity so React
+ * StrictMode's mount-cleanup-remount replay and rapid re-navigation never wipe a target subpage.
+ */
+export function useResetBotSettingsPageOnUnmount(botId: string): void {
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      const leaving = readBotSettingsPlace('page')
+      if (leaving?.botId !== botId) {
+        return
+      }
+      queueMicrotask(() => {
+        if (!mountedRef.current && readBotSettingsPlace('page') === leaving) {
+          setBotSettingsPlace('page', null)
+        }
+      })
+    }
+  }, [botId])
 }
 
 export function botSettingsPageTitle(page: BotSettingsPage): string {

@@ -93,7 +93,7 @@ export function BotAgentsFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
         title: t('bots.identity.replaceAgentsConfirm', 'Replace custom instructions?'),
         description: t(
           'bots.identity.replaceAgentsConfirmDetail',
-          'Applies the {{role}} rules into the custom section of AGENTS.md.',
+          'Applies the {{role}} rules into the custom section of the system instructions.',
           { role: template.label }
         ),
         confirmLabel: t('bots.identity.apply', 'Apply'),
@@ -151,7 +151,9 @@ export function BotAgentsFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
       <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-[10px] border border-border bg-background">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <code className="font-mono text-xs font-medium text-foreground">AGENTS.md</code>
+            <span className="text-xs font-semibold text-foreground" title="AGENTS.md">
+              {t('bots.identity.systemFileLabel', 'System')}
+            </span>
             <Badge variant="compactOutline">
               {t('bots.identity.systemAndCustom', 'System + Custom')}
             </Badge>

@@ -17,12 +17,14 @@ function FileRow({
   active,
   icon,
   label,
+  mono = false,
   badge,
   onSelect
 }: {
   active: boolean
   icon: React.ReactNode
   label: string
+  mono?: boolean
   badge?: React.ReactNode
   onSelect: () => void
 }): React.JSX.Element {
@@ -41,7 +43,9 @@ function FileRow({
       <span className="flex shrink-0 items-center text-muted-foreground [&_svg]:size-3.5">
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs">{label}</span>
+      <span className={cn('min-w-0 flex-1 truncate', mono ? 'font-mono text-xs' : null)}>
+        {label}
+      </span>
       {badge}
     </button>
   )
@@ -171,21 +175,19 @@ export function BotIdentityFileTree({
         <FileRow
           active={selectedKey === 'agents'}
           icon={<ShieldCheck />}
-          label="AGENTS.md"
-          badge={<Badge variant="referenceLabel">{t('bots.identity.agentsBadge', 'Rules')}</Badge>}
+          label={t('bots.identity.systemFileLabel', 'System')}
           onSelect={() => onSelect({ kind: 'agents' })}
         />
         <FileRow
           active={selectedKey === 'soul'}
           icon={<Smile />}
-          label="SOUL.md"
-          badge={<Badge variant="referenceLabel">{t('bots.identity.soulBadge', 'Soul')}</Badge>}
+          label={t('bots.identity.soulFileLabel', 'Soul')}
           onSelect={() => onSelect({ kind: 'soul' })}
         />
         <FileRow
           active={selectedKey === 'memory'}
           icon={<Brain />}
-          label="MEMORY.md"
+          label={t('bots.identity.memoryFileLabel', 'Memory')}
           badge={
             memoryCount !== null ? (
               <Badge variant="referenceLabel">
@@ -202,7 +204,7 @@ export function BotIdentityFileTree({
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-1.5 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
           <FolderOpen className="size-3" />
-          <span className="font-mono">memory/</span>
+          <span>{t('bots.identity.topicFilesFolder', 'Topic files')}</span>
         </div>
         {listing === null ? (
           <p className="px-2 py-1 text-2xs text-muted-foreground">
@@ -220,6 +222,7 @@ export function BotIdentityFileTree({
                 active={selectedKey === `topic:${name}`}
                 icon={<FileText />}
                 label={name}
+                mono
                 onSelect={() => onSelect({ kind: 'topic', fileName: name })}
               />
             ))}
@@ -228,6 +231,7 @@ export function BotIdentityFileTree({
                 active={selectedKey === `topic:${BOT_MEMORY_ARCHIVE}`}
                 icon={<History />}
                 label={BOT_MEMORY_ARCHIVE}
+                mono
                 badge={
                   <Badge variant="referenceLabel">{t('bots.identity.archiveTag', 'Archive')}</Badge>
                 }

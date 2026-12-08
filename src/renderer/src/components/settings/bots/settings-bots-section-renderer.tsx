@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
@@ -10,8 +9,8 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import type { SettingsRenderContext } from '../page/settings-render-context'
 import { BotSettingsView } from '../../bots/settings-view/BotSettingsView'
 import {
-  readBotSettingsPlace,
-  setBotSettingsPlace
+  setBotSettingsPlace,
+  useResetBotSettingsPageOnUnmount
 } from '../../bots/settings-view/bot-settings-place'
 import { BotsSettingsPane } from './BotsSettingsPane'
 import { BOTS_SETTINGS_SECTION_ID, botIdFromSettingsSectionId } from './bot-settings-section-ids'
@@ -24,15 +23,7 @@ function showBotsList(): void {
 
 function BotSettingsSectionBody({ botId }: { botId: string }): React.JSX.Element | null {
   const bot = useBots().find((entry) => entry.id === botId)
-  // Leaving the bot's page (another nav entry, closing Settings) brings it back at its root.
-  useEffect(
-    () => () => {
-      if (readBotSettingsPlace('page')?.botId === botId) {
-        setBotSettingsPlace('page', null)
-      }
-    },
-    [botId]
-  )
+  useResetBotSettingsPageOnUnmount(botId)
   // Re-key by bot so one bot's drafts never show on another's page.
   return bot ? (
     <BotSettingsView

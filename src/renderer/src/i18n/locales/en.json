@@ -32314,7 +32314,8 @@
       "boundProjectDetail": "Optional. Leave unset to keep this bot as a standalone folder bot.",
       "standaloneBot": "None (standalone)",
       "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
-      "identity": "Identity"
+      "identity": "Identity",
+      "identityFilesSummary": "System · Soul · Memory"
     },
     "items": {
       "activity": {
@@ -32969,7 +32970,7 @@
     "identity": {
       "agentsConflictDescription": "Keep your custom instructions or use what is currently on disk before leaving.",
       "replaceAgentsConfirm": "Replace custom instructions?",
-      "replaceAgentsConfirmDetail": "Applies the {{role}} rules into the custom section of AGENTS.md.",
+      "replaceAgentsConfirmDetail": "Applies the {{role}} rules into the custom section of the system instructions.",
       "apply": "Apply",
       "systemAndCustom": "System + Custom",
       "customTab": "Custom",
@@ -32995,14 +32996,16 @@
       "memoryFactsView": "Facts",
       "memorySourceView": "Markdown",
       "memorySourceHint": "Saves through Orca memory record so deleted lines stay forgotten.",
-      "replaceSoulConfirm": "Replace SOUL.md with preset?",
-      "replaceSoulConfirmDetail": "Replaces current SOUL.md content with the {{role}} preset.",
+      "replaceSoulConfirm": "Replace soul with preset?",
+      "replaceSoulConfirmDetail": "Replaces current soul content with the {{role}} preset.",
       "soulSubtitle": "Defines role, tone, workflow, and guardrails",
       "deleteTopicTitle": "Delete {{file}}?",
       "deleteTopicDetail": "Removes this topic memory file from the bot home folder.",
       "deleteTopic": "Delete topic file",
-      "agentsBadge": "Rules",
-      "soulBadge": "Soul"
+      "systemFileLabel": "System",
+      "soulFileLabel": "Soul",
+      "memoryFileLabel": "Memory",
+      "topicFilesFolder": "Topic files"
     }
   },
   "plugins": {

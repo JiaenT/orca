@@ -30008,7 +30008,8 @@
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
       "sharingOn": "已开启",
-      "identity": "身份"
+      "identity": "身份",
+      "identityFilesSummary": "系统 · 灵魂 · 记忆"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Orca 期间，事件触发已暂停",
@@ -31146,7 +31147,7 @@
     "identity": {
       "agentsConflictDescription": "离开前，请选择保留你的自定义指令，还是改用磁盘上的当前版本。",
       "replaceAgentsConfirm": "替换自定义指令？",
-      "replaceAgentsConfirmDetail": "将「{{role}}」预设规则写入 AGENTS.md 的自定义区间。",
+      "replaceAgentsConfirmDetail": "将「{{role}}」预设规则写入系统指令的自定义区间。",
       "apply": "应用",
       "systemAndCustom": "系统 + 自定义",
       "customTab": "自定义",
@@ -31165,8 +31166,10 @@
       "loadingTopics": "加载中…",
       "noTopics": "暂无专题记忆文件。",
       "archiveTag": "归档",
-      "agentsBadge": "规则",
-      "soulBadge": "灵魂",
+      "systemFileLabel": "系统",
+      "soulFileLabel": "灵魂",
+      "memoryFileLabel": "记忆",
+      "topicFilesFolder": "专题文件",
       "copied": "已复制到剪贴板",
       "roleTemplate": "角色模板",
       "chooseRoleTemplate": "应用 OPC 角色预设",
@@ -31174,8 +31177,8 @@
       "memoryFactsView": "条目",
       "memorySourceView": "Markdown",
       "memorySourceHint": "通过 Orca 记忆记录保存，已删除的条目不会在回合结束后恢复。",
-      "replaceSoulConfirm": "用预设替换 SOUL.md？",
-      "replaceSoulConfirmDetail": "将使用「{{role}}」预设替换当前 SOUL.md 内容。",
+      "replaceSoulConfirm": "用预设替换灵魂设置？",
+      "replaceSoulConfirmDetail": "将使用「{{role}}」预设替换当前灵魂内容。",
       "soulSubtitle": "定义角色定位、语气风格、工作方式与行为边界",
       "deleteTopicTitle": "删除 {{file}}？",
       "deleteTopicDetail": "将从该 bot 的主文件夹中移除此专题记忆文件。",

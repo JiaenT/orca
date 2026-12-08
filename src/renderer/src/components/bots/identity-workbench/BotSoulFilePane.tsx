@@ -44,10 +44,10 @@ export function BotSoulFilePane({ bot, home }: { bot: Bot; home: BotHome }): Rea
   const applyTemplate = async (template: BotOpcRoleTemplate): Promise<void> => {
     if (soulDescription(disk) !== null) {
       const ok = await confirm({
-        title: t('bots.identity.replaceSoulConfirm', 'Replace SOUL.md with preset?'),
+        title: t('bots.identity.replaceSoulConfirm', 'Replace soul with preset?'),
         description: t(
           'bots.identity.replaceSoulConfirmDetail',
-          'Replaces current SOUL.md content with the {{role}} preset.',
+          'Replaces current soul content with the {{role}} preset.',
           { role: template.label }
         ),
         confirmLabel: t('bots.identity.apply', 'Apply'),

@@ -53,7 +53,7 @@ import { BotShareFlow } from '../sharing/BotShareFlow'
 import { BotSharedFromLine } from './BotSharedFromLine'
 import { BotSharingGroup } from './BotSharingPage'
 import { useBotComputerName } from './BotComputerPage'
-import type { BotSettingsHost, BotSettingsPage } from './bot-settings-place'
+import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
@@ -255,14 +255,12 @@ function NotificationsGroup({ bot, update }: { bot: Bot; update: Update }): Reac
 export function BotSettingsRoot({
   bot,
   home,
-  host,
   update,
   open,
   onDeleted
 }: {
   bot: Bot
   home: BotHome | null
-  host: BotSettingsHost
   update: Update
   open: (page: BotSettingsPage) => void
   onDeleted: () => void
@@ -357,7 +355,7 @@ export function BotSettingsRoot({
       <BotProjectBindingGroup bot={bot} update={update} />
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
-      {home ? <BotSoulAndMemoryGroup bot={bot} home={home} host={host} open={open} /> : null}
+      {home ? <BotSoulAndMemoryGroup home={home} open={open} /> : null}
       <AccessGroup bot={bot} open={open} />
       <BotSharingGroup bot={bot} open={open} />
       <NotificationsGroup bot={bot} update={update} />
