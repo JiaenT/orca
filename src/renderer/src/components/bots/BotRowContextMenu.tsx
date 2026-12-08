@@ -5,6 +5,7 @@ import {
   BellOff,
   BellRing,
   Copy,
+  FileCode2,
   Pause,
   Pencil,
   Play,
@@ -27,7 +28,7 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { botErrorMessage } from './bot-presentation'
-import { openBotSettings } from './bot-settings-open'
+import { openBotSettings, openBotSettingsPage } from './bot-settings-open'
 import { useDeleteBot } from './use-delete-bot'
 
 export function BotSidebarRowMenuContent({
@@ -87,6 +88,10 @@ export function BotRowMenuItems({
       <ContextMenuItem onSelect={() => openBotSettings(bot.id)}>
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={() => openBotSettingsPage(bot.id, 'identity')}>
+        <FileCode2 className="size-3.5" />
+        {t('bots.row.identityAndFiles', 'Identity & Files…')}
       </ContextMenuItem>
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>

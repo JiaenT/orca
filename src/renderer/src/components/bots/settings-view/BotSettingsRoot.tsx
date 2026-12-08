@@ -4,7 +4,6 @@ import {
   Activity,
   BookOpen,
   Bot as BotIcon,
-  Brain,
   Eye,
   Laptop,
   Moon,
@@ -12,7 +11,6 @@ import {
   Server,
   Share2,
   Shield,
-  Smile,
   Trash2,
   Users,
   Wrench
@@ -35,7 +33,6 @@ import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotHome } from '../../settings/bots/bot-home-files'
-import { useBotMemoryTopicCount } from '../../settings/bots/use-bot-memory-topics'
 import { useBotNotificationToggles } from '../../settings/bots/use-bot-notification-toggles'
 import { botSkillSourceNames, useBotOwnSkills } from '../../settings/bots/use-bot-skill-projects'
 import { useBotPictureSetting } from '../../settings/bots/use-bot-picture-setting'
@@ -46,7 +43,6 @@ import { botAgentLabel } from '../bot-presentation'
 import {
   countValue,
   lookAroundValue,
-  memoryValue,
   tidyUpValue,
   whoCanAskValue
 } from '../bot-settings-row-states'
@@ -57,10 +53,11 @@ import { BotShareFlow } from '../sharing/BotShareFlow'
 import { BotSharedFromLine } from './BotSharedFromLine'
 import { BotSharingGroup } from './BotSharingPage'
 import { useBotComputerName } from './BotComputerPage'
-import type { BotSettingsPage } from './bot-settings-place'
+import type { BotSettingsHost, BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
+import { BotSoulAndMemoryGroup } from './BotSoulAndMemoryGroup'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
 
@@ -143,34 +140,6 @@ function ScheduleGroup({
             onCheckedChange={() => void update({ tidyUp: { on: !tidyUp.on } })}
           />
         }
-      />
-    </SettingsInsetGroup>
-  )
-}
-
-function SoulAndMemoryGroup({
-  home,
-  open
-}: {
-  home: BotHome
-  open: (page: BotSettingsPage) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const topicFiles = useBotMemoryTopicCount(home)
-  return (
-    <SettingsInsetGroup title={t('bots.settingsView.soulAndMemory', 'Soul and memory')}>
-      <SettingsInsetRow
-        icon={<Smile />}
-        title={t('settings.bots.soul', 'Soul')}
-        page="soul"
-        onOpen={() => open('soul')}
-      />
-      <SettingsInsetRow
-        icon={<Brain />}
-        title={t('settings.bots.memory', 'Memory')}
-        value={memoryValue(topicFiles)}
-        page="memory"
-        onOpen={() => open('memory')}
       />
     </SettingsInsetGroup>
   )
@@ -286,12 +255,14 @@ function NotificationsGroup({ bot, update }: { bot: Bot; update: Update }): Reac
 export function BotSettingsRoot({
   bot,
   home,
+  host,
   update,
   open,
   onDeleted
 }: {
   bot: Bot
   home: BotHome | null
+  host: BotSettingsHost
   update: Update
   open: (page: BotSettingsPage) => void
   onDeleted: () => void
@@ -386,7 +357,7 @@ export function BotSettingsRoot({
       <BotProjectBindingGroup bot={bot} update={update} />
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
-      {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
+      {home ? <BotSoulAndMemoryGroup bot={bot} home={home} host={host} open={open} /> : null}
       <AccessGroup bot={bot} open={open} />
       <BotSharingGroup bot={bot} open={open} />
       <NotificationsGroup bot={bot} update={update} />

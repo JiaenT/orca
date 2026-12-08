@@ -57,7 +57,9 @@ import { CODEX_BROWSER_COMPLETION_PRESENTATION } from '../../../../../../shared/
 
 const BOT_CONTEXT_WORDS: Record<BotContextChange, () => string> = {
   soul: () => translate('components.native-chat.botContext.soul', BOT_CONTEXT_NOTE_COPY.soul),
-  memory: () => translate('components.native-chat.botContext.memory', BOT_CONTEXT_NOTE_COPY.memory)
+  memory: () => translate('components.native-chat.botContext.memory', BOT_CONTEXT_NOTE_COPY.memory),
+  instructions: () =>
+    translate('components.native-chat.botContext.instructions', BOT_CONTEXT_NOTE_COPY.instructions)
 }
 
 function toneClass(tone: NativeChatNoticeTone): string {
@@ -155,7 +157,16 @@ export function NativeChatNoticeRow({
       >
         <button
           type="button"
-          onClick={() => openBotSettings(botId, changed.length === 1 ? changed[0] : undefined)}
+          onClick={() =>
+            openBotSettings(
+              botId,
+              changed.length === 1
+                ? changed[0] === 'instructions'
+                  ? 'identity'
+                  : changed[0]
+                : undefined
+            )
+          }
           className="truncate rounded-sm text-left hover:text-chat-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {changed.map((change) => BOT_CONTEXT_WORDS[change]()).join(' · ')}

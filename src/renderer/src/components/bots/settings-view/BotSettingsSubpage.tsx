@@ -14,6 +14,7 @@ import { BotToolsSection } from '../../settings/bots/BotToolsSection'
 import { botFolderDisplay } from '../bot-presentation'
 import { BotComputerPage } from './BotComputerPage'
 import { BotMemoryTopicFiles } from './BotMemoryTopicFiles'
+import { BotIdentityWorkbench } from '../identity-workbench/BotIdentityWorkbench'
 import type { BotSettingsPlace } from './bot-settings-place'
 import { BotSharingPage } from './BotSharingPage'
 import { BotWhoCanAskPage } from './BotWhoCanAskPage'
@@ -50,6 +51,8 @@ export function BotSettingsSubpage({
   update: Update
 }): React.ReactNode {
   switch (place.page) {
+    case 'identity':
+      return home ? <BotIdentityWorkbench bot={bot} home={home} /> : <NoHome bot={bot} />
     case 'agent':
       return <BotAgentSettings bot={bot} update={update} />
     case 'permissions':

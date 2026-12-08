@@ -1,7 +1,16 @@
 // The top of a bot's Activity tab: its picture (edited in place), name, what it is doing now or does next,
 // and its settings.
 import { useMemo } from 'react'
-import { Copy, MoreHorizontal, Pause, Play, Settings, Share2, UserPlus } from 'lucide-react'
+import {
+  Copy,
+  FileCode2,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Settings,
+  Share2,
+  UserPlus
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { Button } from '@/components/ui/button'
@@ -25,6 +34,7 @@ import { lookedDay } from '../../../../shared/bots/bot-look-around'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { botErrorMessage } from './bot-presentation'
+import { openBotSettingsPage } from './bot-settings-open'
 import { setBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotPictureButton } from './BotPictureButton'
 import { BotPanelHostLine } from './BotPanelHostLine'
@@ -283,6 +293,10 @@ function BotPanelHeaderActions({
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => openBotSettingsPage(bot.id, 'identity')}>
+              <FileCode2 />
+              {t('bots.row.identityAndFiles', 'Identity & Files…')}
+            </DropdownMenuItem>
             {sharingOffered ? (
               <DropdownMenuItem onSelect={() => setSharing('people')}>
                 <UserPlus />

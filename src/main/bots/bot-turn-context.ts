@@ -5,11 +5,9 @@ import { botMemoryChange, isEmptyBotMemoryChange } from '../../shared/bot-memory
 import {
   type BotMemoryTopics,
   botMemoryTopicsKey,
-  botMemoryTopicsUpdateText,
-  botMemoryUpdateText,
   botMemoryKnown,
-  botSoulUpdateText,
   botTurnFingerprint as fingerprint,
+  diffBotHomeTurnUpdates,
   readBotMemoryTopics
 } from './bot-turn-memory-update'
 import type { BotRecentChatsSection } from './bot-recent-chats'
@@ -33,7 +31,7 @@ import {
   turnOpenedAt,
   turnRows
 } from './bot-turn-rows'
-import { botContextNoteBody, type BotContextChange } from '../../shared/bots/bot-context-note'
+import { botContextNoteBody } from '../../shared/bots/bot-context-note'
 import { readBotHomeFiles } from './bot-preamble'
 import type { BotHomeFilesystem } from './bot-home'
 import { type BotMemoryRecord, createBotMemoryRecord, tagBotMemoryFile } from './bot-memory-record'
@@ -172,43 +170,32 @@ export function createBotTurnContext(
         recentChats(stored.botId, sessionId).catch(() => null),
         unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null)
       ])
-      const soul = fingerprint(files.soul)
-      const memory = fingerprint(files.memory)
+      const diff = diffBotHomeTurnUpdates(entry, files, topics)
       const memoryRecord = record.version(entry.botId)
       update(sessionId, {
-        memoryAtStart: memory,
+        memoryAtStart: diff.memory,
         receiptAtStart: { memory: files.memory, topics, version: receiptVersion },
         topicsAtStart: botMemoryTopicsKey(topics),
         ...(entry.topics ? {} : { topics })
       })
       const skillsNow = skillsUpdate(entry)
       const rules = firstRun.rules(entry.botId, sessionId)
-      const memoryNow =
-        memory !== entry.memory ? botMemoryUpdateText(entry.memoryText, files.memory) : null
-      const topicsNow = entry.topics ? botMemoryTopicsUpdateText(entry.topics, topics) : null
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
-      const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
-      // The row names only a file that differs from what the chat last had, not a resume's resend.
-      const hadSoul = entry.soul ?? entry.lastHad.soul
-      const hadMemory = entry.memory ?? entry.lastHad.memory
-      const changed: BotContextChange[] = [
-        ...(soul !== hadSoul ? ['soul' as const] : []),
-        ...((memoryNow && memory !== hadMemory) || topicsNow ? ['memory' as const] : [])
-      ]
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [soulNow, memoryNow, topicsNow, skillsNow?.text, others].filter(Boolean)
+      const updates = [...diff.updates, skillsNow?.text, others].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
       return withOrcaRules(sessionId, entry, held, {
         text: [...(rules ? [rules] : []), ...updates, ...workNotes].join('\n\n'),
-        ...(changed.length > 0
-          ? { note: botContextNoteBody({ botId: entry.botId, changed }) }
+        ...(diff.changed.length > 0
+          ? { note: botContextNoteBody({ botId: entry.botId, changed: diff.changed }) }
           : {}),
         given: withNoteGiven(unanswered, () =>
           update(sessionId, {
-            soul,
-            memory,
+            soul: diff.soul,
+            agentsCustom: diff.agentsCustom,
+            memory: diff.memory,
             memoryText: botMemoryKnown(entry.memoryText, files.memory),
             memoryRecord,
             topics,

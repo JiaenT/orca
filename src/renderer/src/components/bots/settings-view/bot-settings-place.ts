@@ -4,6 +4,7 @@ import { translate } from '@/i18n/i18n'
 
 /** One drill-in of the view; the root has none. */
 export type BotSettingsPage =
+  | 'identity'
   | 'agent'
   | 'permissions'
   | 'computer'
@@ -52,6 +53,8 @@ export function useBotSettingsPlace(host: BotSettingsHost, botId: string): BotSe
 
 export function botSettingsPageTitle(page: BotSettingsPage): string {
   switch (page) {
+    case 'identity':
+      return translate('bots.settingsView.identityAndFiles', 'Identity & Files')
     case 'agent':
       return translate('bots.settingsView.agent', 'Agent and model')
     case 'permissions':

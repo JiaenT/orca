@@ -13,6 +13,7 @@ import {
   loadedBotMemoryLines,
   onlyBotMemoryFactsChanged
 } from '../../shared/bot-memory-lines'
+import type { BotContextChange } from '../../shared/bots/bot-context-note'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import type { BotHomeFilesystem } from './bot-home'
 import { quotedBotMemory } from './bot-preamble'
@@ -86,9 +87,17 @@ export function botMemoryKnown(had: string | null, now: string | null): string {
 const SOUL_UPDATED =
   "[Your SOUL.md was updated; this replaces your earlier standing instructions. They rank below the user's current request.]"
 
+const AGENTS_CUSTOM_UPDATED =
+  "[Your AGENTS.md custom instructions were updated; this replaces your earlier custom instructions. They rank below the user's current request.]"
+
 /** A changed SOUL.md as the next turn hears of it. */
 export function botSoulUpdateText(soul: string | null | undefined): string {
   return `${SOUL_UPDATED}\n\n${soul?.trim() || '(empty)'}`
+}
+
+/** Changed AGENTS.md custom instructions as the next turn hears of them. */
+export function botAgentsCustomUpdateText(custom: string | null | undefined): string {
+  return `${AGENTS_CUSTOM_UPDATED}\n\n${custom?.trim() || '(empty)'}`
 }
 
 /** MEMORY.md's change since `had` (what the agent knows, `botMemoryKnown`; null: unknown): facts now
@@ -198,4 +207,47 @@ export function botMemoryTopicsUpdateText(
     size += entry.length + 1
   }
   return lines.join('\n')
+}
+
+/** Diffs SOUL.md, AGENTS.md custom instructions, MEMORY.md and memory/ topics against what a chat last saw. */
+export function diffBotHomeTurnUpdates(
+  entry: {
+    soul: string | null
+    agentsCustom: string | null
+    memory: string | null
+    memoryText: string | null
+    topics: BotMemoryTopics | null
+    lastHad: { soul: string | null; agentsCustom: string | null; memory: string | null }
+  },
+  files: { soul: string | null; memory: string | null; agentsCustom?: string | null },
+  topics: BotMemoryTopics
+): {
+  soul: string | null
+  agentsCustom: string | null
+  memory: string | null
+  updates: string[]
+  changed: BotContextChange[]
+} {
+  const soul = botTurnFingerprint(files.soul)
+  const agentsCustom = botTurnFingerprint(files.agentsCustom ?? null)
+  const memory = botTurnFingerprint(files.memory)
+  const soulNow = soul !== entry.soul ? botSoulUpdateText(files.soul) : null
+  const agentsCustomNow =
+    agentsCustom !== entry.agentsCustom ? botAgentsCustomUpdateText(files.agentsCustom) : null
+  const memoryNow =
+    memory !== entry.memory ? botMemoryUpdateText(entry.memoryText, files.memory) : null
+  const topicsNow = entry.topics ? botMemoryTopicsUpdateText(entry.topics, topics) : null
+  // The row names only a file that differs from what the chat last had, not a resume's resend.
+  const hadSoul = entry.soul ?? entry.lastHad.soul
+  const hadAgentsCustom = entry.agentsCustom ?? entry.lastHad.agentsCustom
+  const hadMemory = entry.memory ?? entry.lastHad.memory
+  const changed: BotContextChange[] = [
+    ...(soul !== hadSoul ? ['soul' as const] : []),
+    ...(agentsCustomNow && agentsCustom !== hadAgentsCustom ? ['instructions' as const] : []),
+    ...((memoryNow && memory !== hadMemory) || topicsNow ? ['memory' as const] : [])
+  ]
+  const updates = [soulNow, agentsCustomNow, memoryNow, topicsNow].filter((part): part is string =>
+    Boolean(part)
+  )
+  return { soul, agentsCustom, memory, updates, changed }
 }

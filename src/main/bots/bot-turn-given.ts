@@ -14,13 +14,14 @@ import {
 export type BotTurnGiven = BotTurnSkills & {
   folder: string
   soul: string | null
+  agentsCustom: string | null
   memory: string | null
   /** What the agent knows of MEMORY.md (`botMemoryKnown`), so a change sends only its lines; null:
    *  unknown. */
   memoryText: string | null
-  /** The files as the chat last had them. A resume leaves `soul` and `memory` unknown, so it sends
-   *  both; this only tells which of them changed. */
-  lastHad: { soul: string | null; memory: string | null }
+  /** The files as the chat last had them. A resume leaves `soul`, `agentsCustom` and `memory` unknown,
+   *  so it sends what changed; this only tells which of them changed. */
+  lastHad: { soul: string | null; agentsCustom: string | null; memory: string | null }
   /** memory/ as the agent has seen it; null: unknown, so the next turn takes it as seen. */
   topics: BotMemoryTopics | null
   /** memory/ when the running turn started (its key); null: unchecked. */
@@ -55,10 +56,12 @@ export function launchedBotTurnGiven(launch: {
     botId: launch.botId,
     folder: launch.folder,
     soul: delivered ? fingerprint(files.soul) : null,
+    agentsCustom: delivered ? fingerprint(files.agentsCustom ?? null) : null,
     memory: delivered ? fingerprint(files.memory) : null,
     memoryText: delivered ? botMemoryKnown(null, files.memory) : null,
     lastHad: {
       soul: prior?.soul ?? prior?.lastHad.soul ?? null,
+      agentsCustom: prior?.agentsCustom ?? prior?.lastHad.agentsCustom ?? null,
       memory: prior?.memory ?? prior?.lastHad.memory ?? null
     },
     topics: null,

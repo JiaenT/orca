@@ -7,13 +7,14 @@ import type {
 
 export const BOT_CONTEXT_NOTE_PRESENTATION = 'bot-context'
 
-export type BotContextChange = 'soul' | 'memory'
+export type BotContextChange = 'soul' | 'memory' | 'instructions'
 
 export type BotContextNote = { botId: string; changed: BotContextChange[] }
 
 export const BOT_CONTEXT_NOTE_COPY = {
   soul: 'Updated soul applied',
-  memory: 'Memory edited outside this chat'
+  memory: 'Memory edited outside this chat',
+  instructions: 'Updated custom instructions applied'
 } as const
 
 export function botContextNoteText(note: BotContextNote): string {
@@ -43,7 +44,8 @@ export function readBotContextNote(value: unknown): BotContextNote | null {
   const note: Record<string, unknown> = { ...value }
   const changed = Array.isArray(note.changed)
     ? note.changed.filter(
-        (change): change is BotContextChange => change === 'soul' || change === 'memory'
+        (change): change is BotContextChange =>
+          change === 'soul' || change === 'memory' || change === 'instructions'
       )
     : []
   return typeof note.botId === 'string' && changed.length > 0

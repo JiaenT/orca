@@ -2812,6 +2812,7 @@
         "workflow": "Background workflow"
       },
       "botContext": {
+        "instructions": "Updated custom instructions applied",
         "memory": "Memory edited outside this chat",
         "soul": "Updated soul applied"
       },

@@ -2,7 +2,12 @@
 import { useEffect, useState } from 'react'
 import { BOT_MEMORY_ARCHIVE } from '../../../../../shared/bots/bot-memory-archive'
 import { isConfirmedFileNotFoundError } from '../../../../../shared/file-write/file-write-disk-precondition'
-import { type BotHome, botHomeKey, readBotHomeDir } from './bot-home-files'
+import {
+  type BotHome,
+  botHomeKey,
+  readBotHomeDir,
+  subscribeToBotMemoryTopicChanges
+} from './bot-home-files'
 import { useStableBotHome } from './use-bot-home-file'
 
 export type BotMemoryTopics = {
@@ -44,17 +49,26 @@ export function useBotMemoryTopics(listedHome: BotHome): BotMemoryTopics | null 
   }))
   useEffect(() => {
     let live = true
-    readTopics(home).then(
-      (topics) => {
-        cache.set(key, topics)
-        if (live) {
-          setRead({ key, topics })
-        }
-      },
-      () => live && setRead({ key, topics: null })
-    )
+    const load = (): void => {
+      void readTopics(home).then(
+        (topics) => {
+          cache.set(key, topics)
+          if (live) {
+            setRead({ key, topics })
+          }
+        },
+        () => live && setRead({ key, topics: null })
+      )
+    }
+    load()
+    const unsubscribe = subscribeToBotMemoryTopicChanges((changedHome) => {
+      if (botHomeKey(changedHome) === key) {
+        load()
+      }
+    })
     return () => {
       live = false
+      unsubscribe()
     }
   }, [home, key])
   return read.key === key ? read.topics : (cache.get(key) ?? null)

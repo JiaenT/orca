@@ -183,6 +183,49 @@ export function createBotMemoryRecord(
       }))
       return made.removed.length > 0
     },
+    /** Replaces the entire MEMORY.md content and syncs the record so deleted lines stay forgotten. */
+    replace: async (
+      botId: string,
+      folder: string,
+      nextContent: string,
+      by: BotMemoryAuthor,
+      expectedContent?: string
+    ): Promise<{ changed: boolean }> => {
+      const path = join(folder, 'MEMORY.md')
+      let changed = false
+      await after(
+        botId,
+        async (text) => {
+          const current = await fs.readText(path)
+          const disk = current ?? ''
+          if (expectedContent !== undefined && disk !== expectedContent) {
+            throw new Error('MEMORY.md changed on disk. Reload and try again.')
+          }
+          const made = mergeBotMemoryChanges(
+            botMemoryChange(disk, nextContent),
+            text === null ? NO_CHANGE : botMemoryChange(text, nextContent)
+          )
+          changed = !isEmptyBotMemoryChange(made) || disk !== nextContent
+          if (current === null) {
+            const created = await fs.writeText(path, nextContent, { exclusive: true })
+            if (!created) {
+              throw new Error('MEMORY.md kept changing; try again.')
+            }
+          } else if (
+            nextContent !== current &&
+            !(await fs.replaceText(path, current, nextContent))
+          ) {
+            throw new Error('MEMORY.md kept changing; try again.')
+          }
+          if (!isEmptyBotMemoryChange(made)) {
+            noted(botId, by, made)
+          }
+          return nextContent
+        },
+        by.kind === 'bot' ? by.sessionId : undefined
+      )
+      return { changed }
+    },
     /** Puts back what history row `id` changed, leaving alone any fact a later change touched or
      *  that is gone; false when nothing was left to undo. */
     undo: async (botId: string, folder: string, id: string): Promise<boolean> => {

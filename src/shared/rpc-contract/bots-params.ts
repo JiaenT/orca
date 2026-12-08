@@ -89,6 +89,14 @@ export const BotMemoryEdit = lazyZodSchema(() =>
   })
 )
 
+/** Replaces MEMORY.md markdown while syncing the memory record so deleted lines stay forgotten. */
+export const BotMemoryReplace = lazyZodSchema(() =>
+  BotChat.extend({
+    content: z.string().max(200_000),
+    expectedContent: OptionalString
+  })
+)
+
 /** One row of a bot's memory history to undo. */
 export const BotMemoryUndo = lazyZodSchema(() =>
   BotChat.extend({ id: requiredString('Missing change id') })

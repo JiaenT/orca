@@ -241,6 +241,19 @@ export function editBotMemory(
   return callBotRpc(bot, 'bots.memory.edit', { botId: bot.id, text, ...(fact ? { fact } : {}) })
 }
 
+/** Replaces raw MEMORY.md Markdown and keeps the host record aligned so deleted lines stay forgotten. */
+export function replaceBotMemory(
+  bot: BotRef,
+  content: string,
+  expectedContent?: string
+): Promise<{ changed: boolean }> {
+  return callBotRpc(bot, 'bots.memory.replace', {
+    botId: bot.id,
+    content,
+    ...(expectedContent !== undefined ? { expectedContent } : {})
+  })
+}
+
 /** The changes to the bot's MEMORY.md, newest first. */
 export async function readBotMemoryHistory(bot: BotRef): Promise<BotMemoryHistoryView[]> {
   const { rows } = await callBotRpc<{ rows: BotMemoryHistoryView[] }>(bot, 'bots.memory.history', {

@@ -2,6 +2,7 @@
 import { AGENT_STATUS_RULE } from '../../shared/orchestration/mailbox/agent-status-rule'
 import { join } from 'node:path'
 import { isBotAgent, type Bot, type BotAgent } from '../../shared/bot-types'
+import { extractBotCustomAgentsInstructions } from '../../shared/bots/bot-agents-instructions'
 import { BOT_MEMORY_INDEX_LINE_CAP, loadedBotMemoryLines } from '../../shared/bot-memory-lines'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
@@ -179,13 +180,16 @@ export function buildBotPreamble(input: {
   agent: BotAgent
   soul: string | null
   memory: string | null
+  agentsCustom?: string | null
 }): string {
   const { tools, rules } = botRulesSections(input.agent)
+  const customAgents = input.agentsCustom?.trim()
   return [
     `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
     tools,
     `## SOUL.md\n\n${input.soul?.trim() || '(empty)'}`,
     botNameLine(input.name),
+    ...(customAgents ? [`## Custom Instructions (AGENTS.md)\n\n${customAgents}`] : []),
     `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`,
     rules
   ].join('\n\n')
@@ -215,17 +219,22 @@ export function botRulesBlock(agent: BotAgent): string {
   return botRulesSections(agent).block
 }
 
-export type BotHomeFiles = { soul: string | null; memory: string | null }
+export type BotHomeFiles = {
+  soul: string | null
+  memory: string | null
+  agentsCustom?: string | null
+}
 
 export async function readBotHomeFiles(
   fs: Pick<BotHomeFilesystem, 'readText'>,
   folder: string
 ): Promise<BotHomeFiles> {
-  const [soul, memory] = await Promise.all([
+  const [soul, memory, agentsMd] = await Promise.all([
     fs.readText(join(folder, 'SOUL.md')),
-    fs.readText(join(folder, 'MEMORY.md'))
+    fs.readText(join(folder, 'MEMORY.md')),
+    fs.readText(join(folder, 'AGENTS.md'))
   ])
-  return { soul, memory }
+  return { soul, memory, agentsCustom: extractBotCustomAgentsInstructions(agentsMd) || null }
 }
 
 /** Read when a conversation's agent starts; a running chat hears of later edits from its turn context. */

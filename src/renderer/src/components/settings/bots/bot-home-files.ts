@@ -2,9 +2,17 @@
 import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import { readRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
 import { readRuntimeDirectory } from '@/runtime/files/reads/runtime-directory-read'
-import { writeRuntimeFile } from '@/runtime/files/mutations/runtime-file-mutation-client'
+import {
+  deleteRuntimePath,
+  writeRuntimeFile
+} from '@/runtime/files/mutations/runtime-file-mutation-client'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { DirEntry } from '../../../../../shared/file-listing/directory-entry'
+import {
+  isSafeBotMemoryTopicFilename,
+  normalizeBotMemoryTopicFilename
+} from '../../../../../shared/bots/bot-agents-instructions'
+import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
 import type {
   FileWriteDiskPrecondition,
   FileWriteResult
@@ -80,4 +88,45 @@ export async function writeBotHomeFile(
 
 export function readBotHomeDir(home: BotHome, relativePath: string): Promise<DirEntry[]> {
   return readRuntimeDirectory(homeContext(home), botHomePath(home, relativePath))
+}
+
+const topicListeners = new Set<(home: BotHome) => void>()
+
+export function subscribeToBotMemoryTopicChanges(listener: (home: BotHome) => void): () => void {
+  topicListeners.add(listener)
+  return () => topicListeners.delete(listener)
+}
+
+function notifyTopicChanges(home: BotHome): void {
+  topicListeners.forEach((listener) => listener(home))
+}
+
+export async function createBotHomeTopicFile(
+  home: BotHome,
+  rawName: string,
+  initialContent?: string
+): Promise<{ relativePath: string; fileName: string }> {
+  const fileName = normalizeBotMemoryTopicFilename(rawName)
+  if (!fileName) {
+    throw new Error('Use lowercase letters, numbers, "-" or "_", optionally ending in .md.')
+  }
+  const relativePath = `memory/${fileName}`
+  const title = fileName.replace(/\.md$/, '')
+  const result = await writeBotHomeFile(home, relativePath, initialContent ?? `# ${title}\n\n`, {
+    expectedSignature: getDiskBaselineSignature(''),
+    allowMissing: true
+  })
+  if (!result.ok) {
+    throw new Error(`memory/${fileName} already exists.`)
+  }
+  notifyTopicChanges(home)
+  return { relativePath, fileName }
+}
+
+export async function deleteBotHomeTopicFile(home: BotHome, fileName: string): Promise<void> {
+  if (!isSafeBotMemoryTopicFilename(fileName)) {
+    throw new Error('Only custom memory/*.md topic files can be deleted.')
+  }
+  await deleteRuntimePath(homeContext(home), botHomePath(home, `memory/${fileName}`))
+  notifyTopicChanges(home)
 }

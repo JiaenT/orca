@@ -2079,7 +2079,8 @@
         "linkDiscord": "Link Discord",
         "notInstalled": "Not installed"
       },
-      "noDiscordBots": "No bots on Discord yet"
+      "noDiscordBots": "No bots on Discord yet",
+      "paused": "Paused"
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
@@ -23577,7 +23578,8 @@
       },
       "botContext": {
         "soul": "Updated soul applied",
-        "memory": "Memory edited outside this chat"
+        "memory": "Memory edited outside this chat",
+        "instructions": "Updated custom instructions applied"
       },
       "botCreated": {
         "unnamed": "Bot created",
@@ -29453,7 +29455,8 @@
       "disconnected": "Disconnected",
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
-      "permissionNeeded": "Permission needed"
+      "permissionNeeded": "Permission needed",
+      "identityAndFiles": "Identity & Files…"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -32310,7 +32313,8 @@
       "boundProject": "Bound project",
       "boundProjectDetail": "Optional. Leave unset to keep this bot as a standalone folder bot.",
       "standaloneBot": "None (standalone)",
-      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs."
+      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
+      "identityAndFiles": "Identity & Files"
     },
     "items": {
       "activity": {
@@ -32961,6 +32965,42 @@
         "one": "{{bots}} answers on Discord now. It stops until you sign in as @{{username}} again.",
         "many": "{{bots}} answer on Discord now. They stop until you sign in as @{{username}} again."
       }
+    },
+    "identity": {
+      "agentsConflictDescription": "Keep your custom instructions or use what is currently on disk before leaving.",
+      "replaceAgentsConfirm": "Replace custom instructions?",
+      "replaceAgentsConfirmDetail": "Applies the {{role}} rules into the custom section of AGENTS.md.",
+      "apply": "Apply",
+      "systemAndCustom": "System + Custom",
+      "customTab": "Custom",
+      "fullFileTab": "Full file",
+      "copyContent": "Copy",
+      "orcaSystemHeader": "Orca System Header (Auto-synced)",
+      "managedByOrca": "Managed by Orca",
+      "customInstructionsTitle": "Custom Instructions",
+      "managedByYou": "Managed by you",
+      "customInstructionsPlaceholder": "Add standing rules, project constraints, or workflow instructions. Orca preserves everything here and syncs updates on the next turn.",
+      "invalidTopicName": "Use lowercase letters, numbers, \"-\" or \"_\".",
+      "files": "Files",
+      "newTopicFile": "New memory topic file",
+      "topicNameInput": "Memory topic filename",
+      "createTopic": "Create",
+      "loadingTopics": "Loading…",
+      "noTopics": "No topic files yet.",
+      "archiveTag": "Archive",
+      "copied": "Copied to clipboard",
+      "roleTemplate": "Role template",
+      "chooseRoleTemplate": "Apply OPC role preset",
+      "openChat": "Chat",
+      "memoryFactsView": "Facts",
+      "memorySourceView": "Markdown",
+      "memorySourceHint": "Saves through Orca memory record so deleted lines stay forgotten.",
+      "replaceSoulConfirm": "Replace SOUL.md with preset?",
+      "replaceSoulConfirmDetail": "Replaces current SOUL.md content with the {{role}} preset.",
+      "soulSubtitle": "Defines role, tone, workflow, and guardrails",
+      "deleteTopicTitle": "Delete {{file}}?",
+      "deleteTopicDetail": "Removes this topic memory file from the bot home folder.",
+      "deleteTopic": "Delete topic file"
     }
   },
   "plugins": {

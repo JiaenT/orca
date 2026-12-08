@@ -3,6 +3,10 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import {
+  buildBotAgentsSystemHeader,
+  mergeBotAgentsSystemUpdate
+} from '../../shared/bots/bot-agents-instructions'
 import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory-lines'
 import type { Bot } from '../../shared/bot-types'
 import { starterSoul } from '../../shared/bot-soul'
@@ -152,24 +156,18 @@ export const BOT_SHELL_QUOTING =
     ? "write an apostrophe as `''` in PowerShell or `'\\''` in Bash; cmd.exe has no single quotes, so use double quotes there"
     : "write an apostrophe as `'\\''`"
 
-/** Orca owns these and rewrites them whenever they differ. */
-export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
+/** Orca's auto-maintained header above the custom-instructions markers in AGENTS.md. */
+export function botAgentsSystemSection(bot: Pick<Bot, 'name'>): string {
+  return buildBotAgentsSystemHeader(bot.name, BOT_SHELL_QUOTING)
+}
+
+/** Orca owns these headers and rewrites them on drift while preserving custom AGENTS.md instructions. */
+export function generatedBotHomeFiles(bot: Bot, existingAgentsMd?: string | null): BotHomeFile[] {
   const clearedLook = bot.avatarRevision ? null : undefined
   return [
     {
       path: 'AGENTS.md',
-      text: [
-        `# ${bot.name}`,
-        '',
-        `You are ${bot.name}, a bot that runs in Orca. This folder is your home.`,
-        '',
-        '- SOUL.md says who you are and how you work. Change it only when your owner asks.',
-        '- MEMORY.md is your memory: one line per fact, details in memory/<topic>.md.',
-        `- Keep it current: date new lines, never store secrets. Remove or replace a line with \`orca bot memory forget --fact '<its words>'\` (single quotes, so the shell runs nothing in them; ${BOT_SHELL_QUOTING}); a line taken out any other way is put back.`,
-        '',
-        'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.',
-        ''
-      ].join('\n')
+      text: mergeBotAgentsSystemUpdate(existingAgentsMd, botAgentsSystemSection(bot))
     },
     { path: 'CLAUDE.md', text: '@AGENTS.md\n' },
     {
@@ -223,9 +221,11 @@ export async function writeBotHome(
   for (const file of seededBotHomeFiles(bot, soul)) {
     await fs.writeText(join(folder, file.path), file.text, { exclusive: true })
   }
-  for (const file of generatedBotHomeFiles(bot)) {
+  const existingAgentsMd = await fs.readText(join(folder, 'AGENTS.md'))
+  for (const file of generatedBotHomeFiles(bot, existingAgentsMd)) {
     const path = join(folder, file.path)
-    if ((await fs.readText(path)) !== file.text) {
+    const current = file.path === 'AGENTS.md' ? existingAgentsMd : await fs.readText(path)
+    if (current !== file.text) {
       await fs.writeText(path, file.text)
     }
   }

@@ -11,6 +11,7 @@ import {
   BotChat,
   BotMemoryEdit,
   BotMemoryForget,
+  BotMemoryReplace,
   BotMemoryUndo
 } from '../../../../shared/rpc-contract/bots-params'
 import type {
@@ -96,6 +97,23 @@ export const BOT_MEMORY_METHODS = [
         }
       )
       return params.fact === undefined ? { alreadyInMemory: stated } : {}
+    }
+  }),
+  defineMethod({
+    name: 'bots.memory.replace',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotMemoryReplace,
+    handler: async (params, context) => {
+      context.runtime.bots.assertEnabled()
+      const { bot } = namedOrCallerBot(params, context)
+      return context.runtime.bots.memory.replace(
+        bot.id,
+        botHomeFolder(bot),
+        params.content,
+        { kind: 'owner' },
+        params.expectedContent
+      )
     }
   }),
   defineMethod({

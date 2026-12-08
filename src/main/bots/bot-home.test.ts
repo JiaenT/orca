@@ -6,7 +6,12 @@ import type { Bot } from '../../shared/bot-types'
 import { botFolderName } from '../../shared/bots/bot-folder-name'
 import { templateBotFolderName } from '../../shared/bots/bot-template-view'
 import {
+  extractBotCustomAgentsInstructions,
+  updateBotAgentsCustomInstructions
+} from '../../shared/bots/bot-agents-instructions'
+import {
   assertBotOwnsHome,
+  botAgentsSystemSection,
   botsRootFolder,
   isBotsProjectGroup,
   localBotHomeFilesystem as fs,
@@ -96,6 +101,29 @@ describe('bot home', () => {
     await expect(assertBotOwnsHome(fs, join(root, 'missing'), 'bot-2')).resolves.toBeUndefined()
     await expect(writeBotHome(fs, folder, makeBot({ id: 'bot-2' }))).rejects.toThrow(
       'bot_folder_not_owned'
+    )
+  })
+
+  it('preserves owner custom instructions in AGENTS.md markers across bot updates and renames', async () => {
+    const folder = join(root, 'reviewer')
+    const bot = makeBot()
+    await writeBotHome(fs, folder, bot)
+    const agentsPath = join(folder, 'AGENTS.md')
+    const initial = await readFile(agentsPath, 'utf8')
+    const edited = updateBotAgentsCustomInstructions(
+      initial,
+      botAgentsSystemSection(bot),
+      '- Always reply concisely in Chinese.\n- Never touch main directly.'
+    )
+    await writeFile(agentsPath, edited)
+
+    await writeBotHome(fs, folder, makeBot({ name: 'Principal Reviewer', agent: 'codex' }))
+
+    const after = await readFile(agentsPath, 'utf8')
+    expect(after).toContain('# Principal Reviewer')
+    expect(after).toContain('You are Principal Reviewer')
+    expect(extractBotCustomAgentsInstructions(after)).toBe(
+      '- Always reply concisely in Chinese.\n- Never touch main directly.'
     )
   })
 

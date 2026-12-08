@@ -247,7 +247,11 @@ export function BotSettingsView({
         }}
         className={cn(
           '@container/settings-view flex min-w-0 flex-col',
-          host === 'panel' ? 'min-h-0 flex-1' : 'mx-auto w-full max-w-[680px]'
+          host === 'panel'
+            ? 'min-h-0 flex-1'
+            : page === 'identity'
+              ? 'mx-auto w-full max-w-[1040px]'
+              : 'mx-auto w-full max-w-[680px]'
         )}
       >
         <Crumb bot={bot} page={page} host={host} go={(to) => void go(to)} />
@@ -297,6 +301,7 @@ export function BotSettingsView({
                 <BotSettingsRoot
                   bot={bot}
                   home={home}
+                  host={host}
                   update={update}
                   open={open}
                   onDeleted={onDeleted}
