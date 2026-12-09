@@ -1,7 +1,17 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { updateBot } from '@/lib/bot-catalog'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { toast } from 'sonner'
 import type { Bot, BotDelegationPolicy } from '../../../../../shared/bot-types'
 import {
@@ -11,6 +21,8 @@ import {
   DEFAULT_BOT_DELEGATION_POLICY
 } from '../../../../../shared/bots/bot-org'
 import { botErrorMessage } from '../bot-presentation'
+
+const TOP_LEVEL_VALUE = '__top_level__'
 
 function isDelegationPolicy(value: string): value is BotDelegationPolicy {
   return BOT_DELEGATION_POLICIES.some((policy) => policy === value)
@@ -26,6 +38,9 @@ export function BotOrgEditPopover({
   trigger: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const titleInputId = useId()
+  const reportsToId = useId()
+  const policyId = useId()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(bot.title ?? '')
   const [reportsTo, setReportsTo] = useState(bot.reportsTo ?? '')
@@ -78,76 +93,79 @@ export function BotOrgEditPopover({
             </span>
           </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-muted-foreground">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={titleInputId} variant="settings">
               {t('bots.org.fieldTitle', 'Role title')}
-            </span>
-            <input
+            </Label>
+            <Input
+              id={titleInputId}
               type="text"
+              density="compact"
               value={title}
               maxLength={BOT_TITLE_MAX_LENGTH}
               placeholder={t('bots.org.fieldTitlePlaceholder', 'e.g. CEO, PM, Engineer')}
               onChange={(event) => setTitle(event.target.value)}
-              className="h-8 rounded-md border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-ring"
             />
-          </label>
+          </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-muted-foreground">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={reportsToId} variant="settings">
               {t('bots.org.fieldReportsTo', 'Reports to')}
-            </span>
-            <select
-              value={reportsTo}
-              onChange={(event) => setReportsTo(event.target.value)}
-              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-ring"
+            </Label>
+            <Select
+              value={reportsTo || TOP_LEVEL_VALUE}
+              onValueChange={(next) => setReportsTo(next === TOP_LEVEL_VALUE ? '' : next)}
             >
-              <option value="">{t('bots.org.topLevelNone', 'Top-level (None)')}</option>
-              {managerOptions.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.title ? `${candidate.name} (${candidate.title})` : candidate.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger id={reportsToId} size="sm" density="compact" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value={TOP_LEVEL_VALUE}>
+                  {t('bots.org.topLevelNone', 'Top-level (None)')}
+                </SelectItem>
+                {managerOptions.map((candidate) => (
+                  <SelectItem key={candidate.id} value={candidate.id}>
+                    {candidate.title ? `${candidate.name} (${candidate.title})` : candidate.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-muted-foreground">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={policyId} variant="settings">
               {t('bots.org.fieldDelegation', 'Delegation policy')}
-            </span>
-            <select
+            </Label>
+            <Select
               value={policy}
-              onChange={(event) => {
-                if (isDelegationPolicy(event.target.value)) {
-                  setPolicy(event.target.value)
+              onValueChange={(next) => {
+                if (isDelegationPolicy(next)) {
+                  setPolicy(next)
                 }
               }}
-              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-ring"
             >
-              <option value="direct_reports">
-                {t('bots.org.policyDirectReports', 'Direct reports only')}
-              </option>
-              <option value="ask_before_delegate">
-                {t('bots.org.policyAskBefore', 'Ask owner before delegating')}
-              </option>
-              <option value="disabled">{t('bots.org.policyDisabled', 'Disabled')}</option>
-            </select>
-          </label>
+              <SelectTrigger id={policyId} size="sm" density="compact" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="direct_reports">
+                  {t('bots.org.policyDirectReports', 'Direct reports only')}
+                </SelectItem>
+                <SelectItem value="ask_before_delegate">
+                  {t('bots.org.policyAskBefore', 'Ask owner before delegating')}
+                </SelectItem>
+                <SelectItem value="disabled">{t('bots.org.policyDisabled', 'Disabled')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="h-7 rounded-md px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
+            <Button type="button" variant="ghost" size="xs" onClick={() => setOpen(false)}>
               {t('common.cancel', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="h-7 rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" size="xs" disabled={saving}>
               {saving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
-            </button>
+            </Button>
           </div>
         </form>
       </PopoverContent>

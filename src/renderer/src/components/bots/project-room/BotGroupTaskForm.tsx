@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
-  BOT_GROUP_TASK_BRANCH_MAX,
   BOT_GROUP_TASK_CODE_MAX,
   BOT_GROUP_TASK_DESC_MAX,
-  BOT_GROUP_TASK_STATUSES,
   BOT_GROUP_TASK_TITLE_MAX,
   extractTaskCodeFromBranch,
   suggestTaskBranchName,
@@ -14,9 +17,11 @@ import {
 } from '../../../../../shared/bots/bot-group'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
+import { BotGroupTaskBranchFields, type TaskBranchLinkMode } from './BotGroupTaskBranchFields'
+import { TaskAssigneeSelect, TaskStatusSelect } from './BotGroupTaskSelects'
 import type { GroupTaskCreatePayload, GroupTasksController } from './use-bot-group-tasks'
 
-export type TaskBranchLinkMode = 'create' | 'existing' | 'none'
+export type { TaskBranchLinkMode }
 
 function initialBranchMode(
   initialTask: BotGroupTask | undefined,
@@ -59,6 +64,7 @@ export function BotGroupTaskForm({
   onCancel: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const dispatchCheckboxId = useId()
   const isEdit = Boolean(initialTask)
   const initialBranch = initialWorktree
     ? initialWorktree.branch.replace(/^refs\/heads\//, '')
@@ -184,201 +190,91 @@ export function BotGroupTaskForm({
       className="space-y-2.5 rounded-lg border border-border bg-card p-2.5"
     >
       <div className="flex items-center gap-1.5">
-        <input
+        <Input
           type="text"
+          variant="code"
+          density="compact"
           value={code}
           maxLength={BOT_GROUP_TASK_CODE_MAX}
           onChange={(event) => handleCodeChange(event.target.value)}
           placeholder={defaultCode}
           aria-label={t('bots.groups.tasks.fieldCode', 'Task ID')}
-          className="h-7 w-24 shrink-0 rounded border border-border bg-background px-2 font-mono text-[11px] font-medium text-foreground outline-none focus:border-ring"
+          className="w-24 shrink-0"
         />
-        <select
-          value={status}
-          onChange={(event) => {
-            const next = BOT_GROUP_TASK_STATUSES.find((item) => item === event.target.value)
-            if (next) {
-              setStatus(next)
-            }
-          }}
-          aria-label={t('bots.groups.tasks.fieldStatus', 'Status')}
-          className="h-7 flex-1 rounded border border-border bg-background px-2 text-[11px] text-foreground outline-none focus:border-ring"
-        >
-          <option value="todo">{t('bots.groups.tasks.statusTodo', 'Todo')}</option>
-          <option value="in_progress">
-            {t('bots.groups.tasks.statusInProgress', 'In Progress')}
-          </option>
-          <option value="in_review">{t('bots.groups.tasks.statusInReview', 'In Review')}</option>
-          <option value="done">{t('bots.groups.tasks.statusDone', 'Done')}</option>
-        </select>
+        <TaskStatusSelect value={status} onValueChange={setStatus} className="flex-1" />
       </div>
 
-      <input
+      <Input
         type="text"
         required
+        density="compact"
         value={title}
         maxLength={BOT_GROUP_TASK_TITLE_MAX}
         onChange={(event) => setTitle(event.target.value)}
         placeholder={t('bots.groups.tasks.fieldTitlePlaceholder', 'Task summary…')}
-        className="h-7 w-full rounded border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-ring"
       />
 
-      <textarea
+      <Textarea
         value={description}
         rows={2}
         maxLength={BOT_GROUP_TASK_DESC_MAX}
         onChange={(event) => setDescription(event.target.value)}
         placeholder={t('bots.groups.tasks.fieldDescPlaceholder', 'Acceptance criteria or notes…')}
-        className="scrollbar-sleek w-full resize-none rounded border border-border bg-background px-2 py-1.5 text-[11px] text-foreground outline-none focus:border-ring"
       />
 
       <div className="space-y-1">
-        <span className="block text-[10px] font-medium text-muted-foreground">
-          {t('bots.groups.tasks.fieldAssignee', 'Assignee')}
-        </span>
-        <select
+        <Label variant="settings">{t('bots.groups.tasks.fieldAssignee', 'Assignee')}</Label>
+        <TaskAssigneeSelect
           value={assigneeBotId}
-          onChange={(event) => setAssigneeBotId(event.target.value)}
-          className="h-7 w-full rounded border border-border bg-background px-2 text-[11px] text-foreground outline-none focus:border-ring"
-        >
-          <option value="">{t('bots.groups.tasks.unassigned', 'Unassigned')}</option>
-          {memberBots.map((bot) => (
-            <option key={bot.id} value={bot.id}>
-              {bot.title ? `${bot.name} (${bot.title})` : bot.name}
-            </option>
-          ))}
-        </select>
+          memberBots={memberBots}
+          showRoleTitle
+          onValueChange={setAssigneeBotId}
+          className="w-full"
+        />
       </div>
 
       {gitRepos.length > 0 || availableWorktrees.length > 0 ? (
-        <div className="space-y-1.5 rounded border border-border/70 bg-muted/25 p-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] font-medium text-muted-foreground">
-              {t('bots.groups.tasks.fieldBranchSection', 'Git Branch & Worktree')}
-            </span>
-            <div className="flex items-center gap-1 text-[10px]">
-              {gitRepos.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setBranchMode('create')}
-                  className={
-                    branchMode === 'create'
-                      ? 'rounded bg-foreground px-1.5 py-0.5 text-background'
-                      : 'rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground'
-                  }
-                >
-                  {t('bots.groups.tasks.branchModeCreate', 'New branch')}
-                </button>
-              ) : null}
-              {availableWorktrees.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setBranchMode('existing')}
-                  className={
-                    branchMode === 'existing'
-                      ? 'rounded bg-foreground px-1.5 py-0.5 text-background'
-                      : 'rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground'
-                  }
-                >
-                  {t('bots.groups.tasks.branchModeExisting', 'Link existing')}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setBranchMode('none')}
-                className={
-                  branchMode === 'none'
-                    ? 'rounded bg-foreground px-1.5 py-0.5 text-background'
-                    : 'rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground'
-                }
-              >
-                {t('bots.groups.tasks.branchModeNone', 'None')}
-              </button>
-            </div>
-          </div>
-
-          {branchMode === 'create' ? (
-            <div className="space-y-1.5">
-              {gitRepos.length > 1 ? (
-                <select
-                  value={selectedRepoId}
-                  onChange={(event) => setSelectedRepoId(event.target.value)}
-                  className="h-7 w-full rounded border border-border bg-background px-2 text-[11px] text-foreground outline-none focus:border-ring"
-                >
-                  {gitRepos.map((repo) => (
-                    <option key={repo.id} value={repo.id}>
-                      {repo.displayName}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <input
-                type="text"
-                value={branchName}
-                maxLength={BOT_GROUP_TASK_BRANCH_MAX}
-                onChange={(event) => {
-                  setBranchTouched(true)
-                  setBranchName(event.target.value)
-                }}
-                placeholder="feat/bs-1"
-                className="h-7 w-full rounded border border-border bg-background px-2 font-mono text-[11px] text-foreground outline-none focus:border-ring"
-              />
-            </div>
-          ) : null}
-
-          {branchMode === 'existing' ? (
-            <select
-              value={selectedWorktreeId}
-              onChange={(event) => setSelectedWorktreeId(event.target.value)}
-              className="h-7 w-full rounded border border-border bg-background px-2 font-mono text-[11px] text-foreground outline-none focus:border-ring"
-            >
-              <option value="">{t('bots.groups.tasks.selectWorktree', 'Select worktree…')}</option>
-              {availableWorktrees.map((worktree) => {
-                const branchLabel =
-                  worktree.branch.replace(/^refs\/heads\//, '') || worktree.head.slice(0, 7)
-                const repoName = repoNameById.get(worktree.repoId)
-                const linkedTask = boundTaskByWorktreeId.get(worktree.id)
-                const suffix =
-                  linkedTask && linkedTask.id !== initialTask?.id ? ` [${linkedTask.code}]` : ''
-                return (
-                  <option key={worktree.id} value={worktree.id}>
-                    {repoName ? `${branchLabel} · ${repoName}` : branchLabel}
-                    {suffix}
-                  </option>
-                )
-              })}
-            </select>
-          ) : null}
-        </div>
+        <BotGroupTaskBranchFields
+          branchMode={branchMode}
+          onBranchModeChange={setBranchMode}
+          gitRepos={gitRepos}
+          selectedRepoId={selectedRepoId}
+          onRepoChange={setSelectedRepoId}
+          branchName={branchName}
+          onBranchNameChange={(next) => {
+            setBranchTouched(true)
+            setBranchName(next)
+          }}
+          availableWorktrees={availableWorktrees}
+          selectedWorktreeId={selectedWorktreeId}
+          onWorktreeChange={setSelectedWorktreeId}
+          repoNameById={repoNameById}
+          boundTaskByWorktreeId={boundTaskByWorktreeId}
+          editingTaskId={initialTask?.id}
+        />
       ) : null}
 
       {!isEdit && assigneeBotId ? (
-        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id={dispatchCheckboxId}
+            size="sm"
             checked={dispatchOnSave}
-            onChange={(event) => setDispatchOnSave(event.target.checked)}
-            className="size-3.5 accent-foreground"
+            onCheckedChange={(checked) => setDispatchOnSave(checked === true)}
           />
-          <span>{t('bots.groups.tasks.dispatchOnCreate', 'Mention assignee in chat now')}</span>
-        </label>
+          <Label htmlFor={dispatchCheckboxId} variant="settings" className="cursor-pointer">
+            {t('bots.groups.tasks.dispatchOnCreate', 'Mention assignee in chat now')}
+          </Label>
+        </div>
       ) : null}
 
       <div className="flex items-center justify-end gap-1.5 pt-0.5">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-7 rounded px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
+        <Button type="button" variant="ghost" size="xs" onClick={onCancel}>
           {t('common.cancel', 'Cancel')}
-        </button>
-        <button
-          type="submit"
-          disabled={saving || !title.trim()}
-          className="h-7 rounded bg-foreground px-2.5 text-[11px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" size="xs" disabled={saving || !title.trim()}>
           {saving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
-        </button>
+        </Button>
       </div>
     </form>
   )

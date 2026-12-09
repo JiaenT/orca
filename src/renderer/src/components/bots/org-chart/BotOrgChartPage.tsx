@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, GitBranch, Network, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
@@ -81,15 +82,16 @@ export default function BotOrgChartPage(): React.JSX.Element {
     <RailPage>
       <RailPageBand>
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <button
+          <Button
             type="button"
+            variant="ghost-muted"
+            size="icon-toolbar"
             onClick={closeOrgChartPage}
             aria-label={t('bots.org.back', 'Back')}
             title={t('bots.org.back', 'Back')}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <ArrowLeft className="size-4" aria-hidden />
-          </button>
+            <ArrowLeft aria-hidden />
+          </Button>
           <Network className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <h1 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">
             {t('bots.org.pageTitle', 'Org Chart')}
@@ -109,25 +111,22 @@ export default function BotOrgChartPage(): React.JSX.Element {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
+          <Button
             type="button"
+            variant="ghost-muted"
+            size="icon-toolbar"
             onClick={() => void loadDelegations()}
             disabled={loadingFeed}
             aria-label={t('bots.org.refreshDelegations', 'Refresh delegation activity')}
             title={t('bots.org.refreshDelegations', 'Refresh delegation activity')}
-            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className={cn('size-3.5', loadingFeed && 'animate-spin')} aria-hidden />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant={showFeed ? 'secondary' : 'outline'}
+            size="toolbar"
             onClick={() => setShowFeed((open) => !open)}
-            className={cn(
-              'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
-              showFeed
-                ? 'border-border bg-accent text-foreground'
-                : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-            )}
           >
             <GitBranch className="size-3.5" aria-hidden />
             <span>{t('bots.org.delegationsButton', 'Delegations')}</span>
@@ -136,7 +135,7 @@ export default function BotOrgChartPage(): React.JSX.Element {
                 {delegations.length}
               </span>
             ) : null}
-          </button>
+          </Button>
         </div>
       </RailPageBand>
 

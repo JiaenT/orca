@@ -1,4 +1,5 @@
 import { FileText, MessageSquare, SlidersHorizontal, Star } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab, updateBot } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
@@ -86,8 +87,10 @@ export function BotOrgCard({
             ) : null}
           </div>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost-muted"
+          size="icon-xs"
           onClick={handleToggleLead}
           title={
             bot.isLead
@@ -100,13 +103,12 @@ export function BotOrgCard({
               : t('bots.org.starLead', 'Mark as team lead')
           }
           aria-pressed={bot.isLead === true}
-          className={cn(
-            'flex size-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent',
-            bot.isLead ? 'text-theme-accent' : 'text-muted-foreground/60 hover:text-foreground'
-          )}
         >
-          <Star className={cn('size-3.5', bot.isLead && 'fill-current')} aria-hidden />
-        </button>
+          <Star
+            className={cn('size-3.5', bot.isLead && 'fill-current text-theme-accent')}
+            aria-hidden
+          />
+        </Button>
       </div>
 
       <div className="flex items-center justify-center py-5">
@@ -118,40 +120,43 @@ export function BotOrgCard({
           {engineLine}
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
-          <button
+          <Button
             type="button"
+            variant="ghost-muted"
+            size="icon-xs"
             onClick={() => void openBotHomeTab(bot)}
             title={t('bots.org.actionChat', 'Chat')}
             aria-label={t('bots.org.actionChatWith', 'Chat with {{name}}', { name: bot.name })}
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <MessageSquare className="size-3.5" aria-hidden />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost-muted"
+            size="icon-xs"
             onClick={() => openBotSettingsPage(bot.id, 'identity')}
             title={t('bots.org.actionIdentity', 'Identity')}
             aria-label={t('bots.org.actionIdentityOf', 'Open {{name}} identity', {
               name: bot.name
             })}
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <FileText className="size-3.5" aria-hidden />
-          </button>
+          </Button>
           <BotOrgEditPopover
             bot={bot}
             allBots={allBots}
             trigger={
-              <button
+              <Button
                 type="button"
+                variant="ghost-muted"
+                size="icon-xs"
                 title={t('bots.org.actionConfigure', 'Configure reporting line')}
                 aria-label={t('bots.org.actionConfigureOf', 'Configure {{name}} in org chart', {
                   name: bot.name
                 })}
-                className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <SlidersHorizontal className="size-3.5" aria-hidden />
-              </button>
+              </Button>
             }
           />
         </div>

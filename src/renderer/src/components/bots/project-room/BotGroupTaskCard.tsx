@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { ArrowUpRight, AtSign, GitBranch, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
-  BOT_GROUP_TASK_STATUSES,
   suggestTaskBranchName,
   type BotGroupMessage,
   type BotGroupTask,
@@ -12,20 +19,8 @@ import {
 } from '../../../../../shared/bots/bot-group'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
+import { TaskAssigneeSelect, TaskStatusSelect } from './BotGroupTaskSelects'
 import { openWorktreeInTerminal, type GroupTasksController } from './use-bot-group-tasks'
-
-function statusClass(status: BotGroupTaskStatus): string {
-  if (status === 'in_progress') {
-    return 'border-workspace-status-progress/40 bg-workspace-status-progress/15 text-foreground'
-  }
-  if (status === 'in_review') {
-    return 'border-status-warning-border bg-status-warning-background text-status-warning-foreground'
-  }
-  if (status === 'done') {
-    return 'border-border bg-muted/60 text-muted-foreground'
-  }
-  return 'border-border bg-background text-foreground'
-}
 
 export function BotGroupTaskCard({
   task,
@@ -161,71 +156,52 @@ export function BotGroupTaskCard({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <button
+          <Button
             type="button"
+            variant="ghost-muted"
+            size="icon-xs"
             disabled={busy}
             onClick={() => onEdit(task)}
             title={t('bots.groups.tasks.edit', 'Edit task')}
             aria-label={t('bots.groups.tasks.edit', 'Edit task')}
-            className="inline-flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <Pencil className="size-3" aria-hidden />
-          </button>
-          <button
+            <Pencil aria-hidden />
+          </Button>
+          <Button
             type="button"
+            variant="ghost-muted-destructive"
+            size="icon-xs"
             disabled={busy}
             onClick={() => void handleDelete()}
             title={t('bots.groups.tasks.delete', 'Delete task')}
             aria-label={t('bots.groups.tasks.delete', 'Delete task')}
-            className="inline-flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <Trash2 className="size-3" aria-hidden />
-          </button>
+            <Trash2 aria-hidden />
+          </Button>
         </div>
       </div>
 
       <div className="flex items-center gap-1.5">
-        <select
+        <TaskStatusSelect
           value={task.status}
           disabled={busy}
-          onChange={(event) => {
-            const next = BOT_GROUP_TASK_STATUSES.find((item) => item === event.target.value)
-            if (next) {
-              void handleStatusChange(next)
-            }
-          }}
-          aria-label={t('bots.groups.tasks.fieldStatus', 'Status')}
-          className={cn(
-            'h-6 shrink-0 rounded border px-1.5 text-[10px] font-medium outline-none',
-            statusClass(task.status)
-          )}
-        >
-          <option value="todo">{t('bots.groups.tasks.statusTodo', 'Todo')}</option>
-          <option value="in_progress">
-            {t('bots.groups.tasks.statusInProgress', 'In Progress')}
-          </option>
-          <option value="in_review">{t('bots.groups.tasks.statusInReview', 'In Review')}</option>
-          <option value="done">{t('bots.groups.tasks.statusDone', 'Done')}</option>
-        </select>
+          onValueChange={(next) => void handleStatusChange(next)}
+          className="w-24 shrink-0"
+        />
 
-        <select
+        <TaskAssigneeSelect
           value={task.assigneeBotId ?? ''}
+          memberBots={memberBots}
           disabled={busy}
-          onChange={(event) => void handleAssigneeChange(event.target.value)}
-          aria-label={t('bots.groups.tasks.fieldAssignee', 'Assignee')}
-          className="h-6 min-w-0 flex-1 rounded border border-border/75 bg-background px-1.5 text-[11px] text-foreground outline-none"
-        >
-          <option value="">{t('bots.groups.tasks.unassigned', 'Unassigned')}</option>
-          {memberBots.map((bot) => (
-            <option key={bot.id} value={bot.id}>
-              {bot.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={(next) => void handleAssigneeChange(next)}
+          className="min-w-0 flex-1"
+        />
 
         {assigneeBot ? (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="xs"
             disabled={busy}
             onClick={() => void handleDispatch()}
             title={t('bots.groups.tasks.dispatchToBot', 'Send to @{{name}}', {
@@ -234,31 +210,32 @@ export function BotGroupTaskCard({
             aria-label={t('bots.groups.tasks.dispatchToBot', 'Send to @{{name}}', {
               name: assigneeBot.name
             })}
-            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-border/75 bg-background px-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <AtSign className="size-3" aria-hidden />
+            <AtSign aria-hidden />
             <span>{t('bots.groups.tasks.dispatchShort', 'Ask')}</span>
-          </button>
+          </Button>
         ) : null}
       </div>
 
       {displayBranch || task.worktreeId ? (
         <div className="flex items-center gap-1.5 pt-0.5">
           {boundWorktree ? (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => openWorktreeInTerminal(boundWorktree.id, boundWorktree.hostId)}
               title={boundWorktree.path}
-              className="flex min-w-0 flex-1 items-center gap-1.5 rounded border border-border/60 bg-muted/35 px-2 py-1 text-left transition-colors hover:bg-accent/70"
+              className="min-w-0 flex-1 justify-start"
             >
-              <GitBranch className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
+              <GitBranch aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-left font-mono">
                 {displayBranch || boundWorktree.displayName}
               </span>
-              <ArrowUpRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-            </button>
+              <ArrowUpRight className="ml-auto shrink-0 text-muted-foreground" aria-hidden />
+            </Button>
           ) : (
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded border border-border/50 bg-muted/20 px-2 py-1 text-[11px] text-muted-foreground">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/50 bg-muted/20 px-2 py-1 text-xs text-muted-foreground">
               <GitBranch className="size-3 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-mono">
                 {displayBranch ?? task.worktreeId}
@@ -269,39 +246,49 @@ export function BotGroupTaskCard({
       ) : gitRepos.length > 0 || unlinkedWorktrees.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           {gitRepos.length > 0 ? (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               disabled={busy}
               onClick={() => void handleQuickCreateBranch()}
-              className="inline-flex h-6 items-center gap-1 rounded border border-border/75 bg-background px-2 text-[10px] font-medium text-foreground transition-colors hover:bg-accent"
             >
-              <Plus className="size-3" aria-hidden />
+              <Plus aria-hidden />
               <span>{t('bots.groups.tasks.quickCreateBranch', 'New branch')}</span>
-            </button>
+            </Button>
           ) : null}
           {unlinkedWorktrees.length > 0 ? (
-            <select
+            <Select
               value=""
               disabled={busy}
-              onChange={(event) => {
-                if (event.target.value) {
-                  void handleBindWorktree(event.target.value)
+              onValueChange={(next) => {
+                if (next) {
+                  void handleBindWorktree(next)
                 }
               }}
-              aria-label={t('bots.groups.tasks.quickBindExisting', 'Link worktree…')}
-              className="h-6 min-w-0 flex-1 rounded border border-border/75 bg-background px-1.5 font-mono text-[10px] text-muted-foreground outline-none"
             >
-              <option value="">{t('bots.groups.tasks.quickBindExisting', 'Link worktree…')}</option>
-              {unlinkedWorktrees.map((worktree) => {
-                const branchLabel =
-                  worktree.branch.replace(/^refs\/heads\//, '') || worktree.head.slice(0, 7)
-                return (
-                  <option key={worktree.id} value={worktree.id}>
-                    {branchLabel}
-                  </option>
-                )
-              })}
-            </select>
+              <SelectTrigger
+                size="xs"
+                density="compact"
+                aria-label={t('bots.groups.tasks.quickBindExisting', 'Link worktree…')}
+                className="min-w-0 flex-1"
+              >
+                <SelectValue
+                  placeholder={t('bots.groups.tasks.quickBindExisting', 'Link worktree…')}
+                />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {unlinkedWorktrees.map((worktree) => {
+                  const branchLabel =
+                    worktree.branch.replace(/^refs\/heads\//, '') || worktree.head.slice(0, 7)
+                  return (
+                    <SelectItem key={worktree.id} value={worktree.id}>
+                      <span className="font-mono text-xs">{branchLabel}</span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
           ) : null}
         </div>
       ) : null}

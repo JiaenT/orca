@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronDown, ExternalLink, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -29,6 +30,7 @@ export function BotAgentsFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
   const [edited, setEdited] = useState<{ disk: string; custom: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [view, setView] = useState<'custom' | 'full'>('custom')
+  const [systemOpen, setSystemOpen] = useState(false)
 
   const disk = file.disk ?? ''
   const parsed = useMemo(() => splitBotAgentsFile(disk), [disk])
@@ -238,20 +240,34 @@ export function BotAgentsFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
 
         {view === 'custom' ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3 p-3.5">
-            <details className="rounded-md border border-border/60 bg-foreground/[0.025] px-3 py-2 text-xs">
-              <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-muted-foreground select-none">
-                <ChevronDown className="size-3.5" />
-                <span>
-                  {t('bots.identity.orcaSystemHeader', 'Orca System Header (Auto-synced)')}
-                </span>
-                <Badge variant="compactMuted" className="ml-auto">
-                  {t('bots.identity.managedByOrca', 'Managed by Orca')}
-                </Badge>
-              </summary>
-              <pre className="mt-2 whitespace-pre-wrap font-mono text-2xs leading-5 text-muted-foreground">
-                {systemSection}
-              </pre>
-            </details>
+            <div className="rounded-md border border-border/60 bg-foreground/[0.025]">
+              <Collapsible open={systemOpen} onOpenChange={setSystemOpen}>
+                <CollapsibleTrigger variant="summary">
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+                    <ChevronDown
+                      className={cn(
+                        'size-3.5 shrink-0 transition-transform',
+                        systemOpen && 'rotate-180'
+                      )}
+                      aria-hidden
+                    />
+                    <span>
+                      {t('bots.identity.orcaSystemHeader', 'Orca System Header (Auto-synced)')}
+                    </span>
+                  </span>
+                  <Badge variant="compactMuted" className="ml-auto shrink-0">
+                    {t('bots.identity.managedByOrca', 'Managed by Orca')}
+                  </Badge>
+                </CollapsibleTrigger>
+                <CollapsibleContent animation="fade">
+                  <div className="px-2.5 pb-2.5">
+                    <pre className="whitespace-pre-wrap font-mono text-2xs leading-5 text-muted-foreground">
+                      {systemSection}
+                    </pre>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-1.5">
               <div className="flex items-center justify-between">

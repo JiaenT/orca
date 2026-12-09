@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, GitBranch, Plus } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, GitBranch, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
@@ -56,27 +58,29 @@ export function BotGroupTasksSection({
   const unlinkedWorktrees = availableWorktrees.filter(
     (worktree) => !boundTaskByWorktreeId.has(worktree.id)
   )
+  const heading = t('bots.groups.tasks.heading', 'Tasks')
 
   return (
     <section className="space-y-2.5 p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <h3 className="text-xs font-medium text-foreground">
-            {t('bots.groups.tasks.heading', 'Tasks')}
-          </h3>
-          <span className="font-mono text-[11px] text-muted-foreground">Tasks</span>
+          <h3 className="text-xs font-medium text-foreground">{heading}</h3>
+          {heading !== 'Tasks' ? (
+            <span className="font-mono text-[11px] text-muted-foreground">Tasks</span>
+          ) : null}
           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             {tasks.length}
           </span>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           onClick={() => setFormState(formState ? null : { kind: 'create' })}
-          className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
         >
-          <Plus className="size-3" aria-hidden />
+          <Plus aria-hidden />
           <span>{t('bots.groups.tasks.newButton', 'New')}</span>
-        </button>
+        </Button>
       </div>
 
       {formState ? (
@@ -128,59 +132,62 @@ export function BotGroupTasksSection({
 
       {unlinkedWorktrees.length > 0 ? (
         <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => setUnlinkedOpen((open) => !open)}
-            className="flex w-full items-center justify-between gap-2 rounded py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <span className="flex items-center gap-1">
-              {unlinkedOpen ? (
-                <ChevronDown className="size-3" aria-hidden />
-              ) : (
-                <ChevronRight className="size-3" aria-hidden />
-              )}
-              <span>
-                {t('bots.groups.tasks.unlinkedHeading', 'Unlinked worktrees ({{count}})', {
-                  count: unlinkedWorktrees.length
-                })}
+          <Collapsible open={unlinkedOpen} onOpenChange={setUnlinkedOpen}>
+            <CollapsibleTrigger variant="summary">
+              <span className="flex items-center gap-1 text-xs">
+                <ChevronRight
+                  className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90"
+                  aria-hidden
+                />
+                <span>
+                  {t('bots.groups.tasks.unlinkedHeading', 'Unlinked worktrees ({{count}})', {
+                    count: unlinkedWorktrees.length
+                  })}
+                </span>
               </span>
-            </span>
-          </button>
+            </CollapsibleTrigger>
 
-          {unlinkedOpen ? (
-            <div className="mt-1 space-y-1">
-              {unlinkedWorktrees.map((worktree) => {
-                const branchLabel =
-                  worktree.branch.replace(/^refs\/heads\//, '') || worktree.head.slice(0, 7)
-                return (
-                  <div
-                    key={worktree.id}
-                    className="flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/20 px-2 py-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => openWorktreeInTerminal(worktree.id, worktree.hostId)}
-                      title={worktree.path}
-                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left hover:text-foreground"
+            <CollapsibleContent animation="fade">
+              <div className="mt-1 space-y-1">
+                {unlinkedWorktrees.map((worktree) => {
+                  const branchLabel =
+                    worktree.branch.replace(/^refs\/heads\//, '') || worktree.head.slice(0, 7)
+                  return (
+                    <div
+                      key={worktree.id}
+                      className="flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/20 p-1"
                     >
-                      <GitBranch className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
-                        {branchLabel}
-                      </span>
-                      <ArrowUpRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormState({ kind: 'create', fromWorktree: worktree })}
-                      className="shrink-0 rounded border border-border/75 bg-background px-1.5 py-0.5 text-[10px] font-medium text-foreground transition-colors hover:bg-accent"
-                    >
-                      {t('bots.groups.tasks.convertWorktree', 'Create task')}
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => openWorktreeInTerminal(worktree.id, worktree.hostId)}
+                        title={worktree.path}
+                        className="min-w-0 flex-1 justify-start"
+                      >
+                        <GitBranch aria-hidden />
+                        <span className="min-w-0 flex-1 truncate text-left font-mono">
+                          {branchLabel}
+                        </span>
+                        <ArrowUpRight
+                          className="ml-auto shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => setFormState({ kind: 'create', fromWorktree: worktree })}
+                      >
+                        {t('bots.groups.tasks.convertWorktree', 'Create task')}
+                      </Button>
+                    </div>
+                  )
+                })}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       ) : null}
     </section>
