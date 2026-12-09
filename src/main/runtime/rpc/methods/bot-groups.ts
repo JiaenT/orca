@@ -14,6 +14,7 @@ import {
   BotGroupRelayContinue
 } from '../../../../shared/bots/bot-group'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
+import { BOT_GROUP_TASK_METHODS } from './bot-groups-tasks'
 import { defineMethod, type RpcContext } from '../core'
 
 /** Rooms are run by their human owner, on the desktop or a paired device. */
@@ -204,5 +205,6 @@ export const BOT_GROUP_METHODS = [
       context.runtime.bots.assertEnabled()
       return runtimeBotGroups(context.runtime).continueRelay(params)
     }
-  })
+  }),
+  ...BOT_GROUP_TASK_METHODS
 ]

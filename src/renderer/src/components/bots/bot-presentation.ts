@@ -169,6 +169,12 @@ export function botErrorMessage(error: unknown): string {
       'Cannot assign that manager because it would create a reporting cycle.'
     )
   }
+  if (error instanceof Error && error.message === 'bot_group_task_code_taken') {
+    return translate('bots.errors.groupTaskCodeTaken', 'Another task already uses that ID.')
+  }
+  if (error instanceof Error && error.message === 'bot_group_task_not_found') {
+    return translate('bots.errors.groupTaskNotFound', 'That task was removed or not found.')
+  }
   const refusal = readAgentSessionErrorRefusal(error)
   if (refusal) {
     const host = error instanceof RuntimeRpcCallError ? error.target : undefined

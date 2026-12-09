@@ -1,28 +1,26 @@
 import type { Bot } from '../../../../../shared/bot-types'
-import type { BotGroup } from '../../../../../shared/bots/bot-group'
+import type { BotGroup, BotGroupMessage } from '../../../../../shared/bots/bot-group'
 import type { BotGroupSession } from '../BotGroupSessionReader'
 import { BotGroupBriefSection } from './BotGroupBriefSection'
 import { BotGroupMembersSection } from './BotGroupMembersSection'
-import { BotGroupWorktreesSection } from './BotGroupWorktreesSection'
-import type { GroupBriefState } from './use-bot-group-project-room'
+import { BotGroupTasksSection } from './BotGroupTasksSection'
+import type { useBotGroupProjectRoom } from './use-bot-group-project-room'
 
 export function BotGroupProjectPanel({
   group,
   memberBots,
   sessions,
-  brief,
-  savingBrief,
-  onSaveBrief,
+  projectRoom,
   onMentionBot,
+  onDispatched,
   onOpenSettings
 }: {
   group: BotGroup
   memberBots: readonly Bot[]
   sessions: ReadonlyMap<string, BotGroupSession>
-  brief: GroupBriefState
-  savingBrief: boolean
-  onSaveBrief: (content: string) => Promise<boolean>
+  projectRoom: ReturnType<typeof useBotGroupProjectRoom>
   onMentionBot: (botId: string) => void
+  onDispatched: (message: BotGroupMessage) => void
   onOpenSettings: () => void
 }): React.JSX.Element {
   return (
@@ -31,17 +29,23 @@ export function BotGroupProjectPanel({
         group={group}
         memberBots={memberBots}
         sessions={sessions}
+        tasks={projectRoom.tasksController.state.tasks}
         onMentionBot={onMentionBot}
         onOpenSettings={onOpenSettings}
       />
       <BotGroupBriefSection
         group={group}
-        brief={brief}
-        savingBrief={savingBrief}
-        onSaveBrief={onSaveBrief}
+        brief={projectRoom.brief}
+        savingBrief={projectRoom.savingBrief}
+        onSaveBrief={projectRoom.saveBrief}
         onOpenSettings={onOpenSettings}
       />
-      <BotGroupWorktreesSection group={group} />
+      <BotGroupTasksSection
+        group={group}
+        memberBots={memberBots}
+        controller={projectRoom.tasksController}
+        onDispatched={onDispatched}
+      />
     </aside>
   )
 }

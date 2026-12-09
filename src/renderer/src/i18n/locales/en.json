@@ -29623,7 +29623,9 @@
       "unsavedDrafts": "Its folder has unsaved editor changes. Save or close them, then delete again.",
       "orgSelfReport": "A bot cannot report to itself.",
       "orgManagerNotFound": "The selected manager was not found.",
-      "orgCycle": "Cannot assign that manager because it would create a reporting cycle."
+      "orgCycle": "Cannot assign that manager because it would create a reporting cycle.",
+      "groupTaskCodeTaken": "Another task already uses that ID.",
+      "groupTaskNotFound": "That task was removed or not found."
     },
     "slack": {
       "setup": {
@@ -30745,10 +30747,36 @@
         "togglePanel": "Project panel",
         "badgeWithCount": "Project room · {{count}}",
         "badge": "Project room",
-        "pausedBadge": "Relay paused",
-        "worktreesHeading": "Linked Workspaces",
-        "worktreesNoRepo": "Bind a repository to view its active worktrees.",
-        "worktreesEmpty": "No active worktrees found for bound repos."
+        "pausedBadge": "Relay paused"
+      },
+      "tasks": {
+        "statusInProgress": "In Progress",
+        "statusInReview": "In Review",
+        "statusDone": "Done",
+        "statusTodo": "Todo",
+        "edit": "Edit task",
+        "delete": "Delete task",
+        "fieldStatus": "Status",
+        "fieldAssignee": "Assignee",
+        "unassigned": "Unassigned",
+        "dispatchToBot": "Send to @{{name}}",
+        "dispatchShort": "Ask",
+        "quickCreateBranch": "New branch",
+        "quickBindExisting": "Link worktree…",
+        "fieldCode": "Task ID",
+        "fieldTitlePlaceholder": "Task summary…",
+        "fieldDescPlaceholder": "Acceptance criteria or notes…",
+        "fieldBranchSection": "Git Branch & Worktree",
+        "branchModeCreate": "New branch",
+        "branchModeExisting": "Link existing",
+        "branchModeNone": "None",
+        "selectWorktree": "Select worktree…",
+        "dispatchOnCreate": "Mention assignee in chat now",
+        "heading": "Tasks",
+        "newButton": "New",
+        "empty": "No tasks yet. Create a task ID to bind a branch worktree and assign a responsible Agent.",
+        "unlinkedHeading": "Unlinked worktrees ({{count}})",
+        "convertWorktree": "Create task"
       }
     },
     "google": {

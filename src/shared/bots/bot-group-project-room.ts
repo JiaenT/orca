@@ -33,12 +33,13 @@ export function effectiveBotGroupAutoRelayCap(
   return group.autoRelayCap === undefined ? DEFAULT_BOT_GROUP_AUTO_RELAY_CAP : group.autoRelayCap
 }
 
-/** Whether a group is configured as a project room (has bound repos or a non-empty brief). */
+/** Whether a group is configured as a project room (has bound repos, a brief, or tracked tasks). */
 export function isProjectBotGroup(
   group: Pick<BotGroup, 'projectRepoIds'> | null | undefined,
-  briefContent?: string | null
+  briefContent?: string | null,
+  taskCount = 0
 ): boolean {
-  return (group?.projectRepoIds?.length ?? 0) > 0 || Boolean(briefContent?.trim())
+  return (group?.projectRepoIds?.length ?? 0) > 0 || Boolean(briefContent?.trim()) || taskCount > 0
 }
 
 /** Returns the newest unresolved relay-blocked notice unless a newer owner message already took over. */

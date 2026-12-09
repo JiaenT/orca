@@ -29991,10 +29991,36 @@
         "togglePanel": "项目面板",
         "badgeWithCount": "项目群 · {{count}} 个仓库",
         "badge": "项目群",
-        "pausedBadge": "接力已暂停",
-        "worktreesHeading": "关联工作区",
-        "worktreesNoRepo": "绑定仓库后可在此查看其活跃 Worktrees",
-        "worktreesEmpty": "已绑定仓库下暂无活跃 Worktrees"
+        "pausedBadge": "接力已暂停"
+      },
+      "tasks": {
+        "statusInProgress": "开发中",
+        "statusInReview": "待审查",
+        "statusDone": "已完成",
+        "statusTodo": "待办",
+        "edit": "编辑任务",
+        "delete": "删除任务",
+        "fieldStatus": "状态",
+        "fieldAssignee": "负责人",
+        "unassigned": "未指派",
+        "dispatchToBot": "派给 @{{name}}",
+        "dispatchShort": "派活",
+        "quickCreateBranch": "新建分支",
+        "quickBindExisting": "绑定已有…",
+        "fieldCode": "单号",
+        "fieldTitlePlaceholder": "输入任务标题…",
+        "fieldDescPlaceholder": "补充需求说明或验收标准…",
+        "fieldBranchSection": "Git 分支与工作区",
+        "branchModeCreate": "新建分支",
+        "branchModeExisting": "绑定已有",
+        "branchModeNone": "暂不绑定",
+        "selectWorktree": "选择工作区…",
+        "dispatchOnCreate": "创建后立即 @负责人 派活",
+        "heading": "任务",
+        "newButton": "新建",
+        "empty": "暂无任务。新建任务单后即可 1:1 绑定 Git 分支与负责 Agent。",
+        "unlinkedHeading": "未关联工作区 ({{count}})",
+        "convertWorktree": "建任务"
       }
     },
     "settingsView": {
@@ -30861,7 +30887,9 @@
       "folderNotOwned": "无法验证此 bot 的文件夹",
       "orgSelfReport": "Agent 不能将自己设为直属上级。",
       "orgManagerNotFound": "未找到所选的上级 Agent。",
-      "orgCycle": "不能指定该上级，否则会形成循环汇报关系。"
+      "orgCycle": "不能指定该上级，否则会形成循环汇报关系。",
+      "groupTaskCodeTaken": "已有其他任务使用该单号。",
+      "groupTaskNotFound": "该任务不存在或已被删除。"
     },
     "slack": {
       "setup": {

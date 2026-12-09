@@ -31,8 +31,37 @@ export {
   BotGroupDelete,
   BotGroupBriefRead,
   BotGroupBriefWrite,
-  BotGroupRelayContinue
+  BotGroupRelayContinue,
+  BotGroupTasksList,
+  BotGroupTaskCreate,
+  BotGroupTaskUpdate,
+  BotGroupTaskDelete
 } from './bot-group-command-schemas'
+
+export {
+  BOT_GROUP_TASK_STATUSES,
+  BOT_GROUP_TASKS_MAX,
+  BOT_GROUP_TASK_CODE_MAX,
+  BOT_GROUP_TASK_TITLE_MAX,
+  BOT_GROUP_TASK_DESC_MAX,
+  BOT_GROUP_TASK_BRANCH_MAX,
+  BotGroupTaskStatusSchema,
+  BotGroupTaskSchema,
+  BotGroupTasksDocumentSchema,
+  deriveBotGroupTaskPrefix,
+  normalizeTaskCode,
+  suggestNextTaskCode,
+  parsePrefixedTaskSeq,
+  suggestTaskBranchName,
+  sanitizeWorktreeSeedName,
+  extractTaskCodeFromBranch,
+  sortBotGroupTasks,
+  activeTasksForBot,
+  buildTaskDispatchMessage,
+  type BotGroupTask,
+  type BotGroupTaskStatus,
+  type BotGroupTasksDocument
+} from './bot-group-tasks'
 
 export {
   DEFAULT_BOT_GROUP_AUTO_RELAY_CAP,

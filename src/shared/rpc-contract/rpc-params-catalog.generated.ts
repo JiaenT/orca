@@ -21,6 +21,10 @@ import {
   BotGroupReorder,
   BotGroupSend,
   BotGroupStop,
+  BotGroupTaskCreate,
+  BotGroupTaskDelete,
+  BotGroupTaskUpdate,
+  BotGroupTasksList,
   BotGroupTurnRows,
   BotGroupUpdate
 } from '../bots/bot-group'
@@ -1482,6 +1486,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.groups.reorder': BotGroupReorder,
   'bots.groups.send': BotGroupSend,
   'bots.groups.stop': BotGroupStop,
+  'bots.groups.tasks.create': BotGroupTaskCreate,
+  'bots.groups.tasks.delete': BotGroupTaskDelete,
+  'bots.groups.tasks.list': BotGroupTasksList,
+  'bots.groups.tasks.update': BotGroupTaskUpdate,
   'bots.groups.turnRows': BotGroupTurnRows,
   'bots.groups.update': BotGroupUpdate,
   'bots.import.done': BotImportDoneCard,

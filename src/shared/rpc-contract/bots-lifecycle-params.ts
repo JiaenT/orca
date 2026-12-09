@@ -44,6 +44,8 @@ export const BOT_ERROR_CODES = [
   'bot_org_self_report',
   'bot_org_manager_not_found',
   'bot_org_cycle',
+  'bot_group_task_code_taken',
+  'bot_group_task_not_found',
   BOT_OFFER_ALREADY_ANSWERED
 ] as const
 

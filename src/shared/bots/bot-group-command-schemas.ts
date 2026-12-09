@@ -6,6 +6,13 @@ import {
   BotGroupThreadName as ThreadName,
   BotGroupReplyMode
 } from './bot-group-schema'
+import {
+  BOT_GROUP_TASK_BRANCH_MAX,
+  BOT_GROUP_TASK_CODE_MAX,
+  BOT_GROUP_TASK_DESC_MAX,
+  BOT_GROUP_TASK_TITLE_MAX,
+  BotGroupTaskStatusSchema
+} from './bot-group-tasks'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 const GroupId = lazyZodSchema(() => z.object({ groupId: z.string().min(1) }))
@@ -101,4 +108,41 @@ export const BotGroupBriefWrite = lazyZodSchema(() =>
 
 export const BotGroupRelayContinue = lazyZodSchema(() =>
   Room.extend({ messageId: z.string().min(1).optional() })
+)
+
+export const BotGroupTasksList = lazyZodSchema(() => GroupId.extend({}))
+
+export const BotGroupTaskCreate = lazyZodSchema(() =>
+  GroupId.extend({
+    code: z.string().max(BOT_GROUP_TASK_CODE_MAX).optional(),
+    title: z.string().trim().min(1).max(BOT_GROUP_TASK_TITLE_MAX),
+    description: z.string().max(BOT_GROUP_TASK_DESC_MAX).optional(),
+    status: BotGroupTaskStatusSchema.optional(),
+    assigneeBotId: z.string().min(1).nullable().optional(),
+    repoId: z.string().min(1).nullable().optional(),
+    worktreeId: z.string().min(1).nullable().optional(),
+    worktreePath: z.string().min(1).nullable().optional(),
+    branch: z.string().max(BOT_GROUP_TASK_BRANCH_MAX).nullable().optional()
+  })
+)
+
+export const BotGroupTaskUpdate = lazyZodSchema(() =>
+  GroupId.extend({
+    taskId: z.string().min(1),
+    code: z.string().max(BOT_GROUP_TASK_CODE_MAX).optional(),
+    title: z.string().trim().min(1).max(BOT_GROUP_TASK_TITLE_MAX).optional(),
+    description: z.string().max(BOT_GROUP_TASK_DESC_MAX).nullable().optional(),
+    status: BotGroupTaskStatusSchema.optional(),
+    assigneeBotId: z.string().min(1).nullable().optional(),
+    repoId: z.string().min(1).nullable().optional(),
+    worktreeId: z.string().min(1).nullable().optional(),
+    worktreePath: z.string().min(1).nullable().optional(),
+    branch: z.string().max(BOT_GROUP_TASK_BRANCH_MAX).nullable().optional()
+  })
+)
+
+export const BotGroupTaskDelete = lazyZodSchema(() =>
+  GroupId.extend({
+    taskId: z.string().min(1)
+  })
 )

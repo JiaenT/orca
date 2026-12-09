@@ -11,6 +11,7 @@ import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { botErrorText } from '../bot-presentation'
+import { useBotGroupTasks } from './use-bot-group-tasks'
 
 export type GroupBriefState = {
   groupId: string | null
@@ -45,6 +46,7 @@ export function useBotGroupProjectRoom({
   const [panelOverrides, setPanelOverrides] = useState<Record<string, boolean>>({})
   const [relayBusy, setRelayBusy] = useState(false)
   const [savingBrief, setSavingBrief] = useState(false)
+  const tasksController = useBotGroupTasks({ group, threadId, isVisible })
 
   const groupId = group?.id ?? null
   const groupHostId = group?.hostId
@@ -98,8 +100,8 @@ export function useBotGroupProjectRoom({
   )
 
   const isProjectRoom = useMemo(
-    () => isProjectBotGroup(group, brief.content),
-    [group, brief.content]
+    () => isProjectBotGroup(group, brief.content, tasksController.state.tasks.length),
+    [group, brief.content, tasksController.state.tasks.length]
   )
 
   const panelOpen = group ? (panelOverrides[group.id] ?? isProjectRoom) : false
@@ -206,6 +208,7 @@ export function useBotGroupProjectRoom({
 
   return {
     brief,
+    tasksController,
     savingBrief,
     isProjectRoom,
     panelOpen,

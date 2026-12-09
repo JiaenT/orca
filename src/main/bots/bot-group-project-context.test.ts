@@ -10,6 +10,7 @@ import {
   type BotGroupProjectContextHost
 } from './bot-group-project-context'
 import { readBotGroupProjectBrief, writeBotGroupProjectBrief } from './bot-group-project-brief'
+import { createGroupTask, type BotGroupTasksHost } from './bot-group-tasks-store'
 import { botGroupTurnBody } from './bot-group-turn-body'
 import { ownerChatLines } from './bot-memory-tidy-up'
 import type {
@@ -208,5 +209,54 @@ describe('project room brief & context auto-injection', () => {
       }
     ]
     expect(ownerChatLines(items, 0)).toEqual([])
+  })
+
+  it('injects active tasks and member task codes into project room context while omitting done tasks', async () => {
+    const botsRoot = tempBotsRoot()
+    const group = makeGroup({ projectRepoIds: ['repo-1'] })
+    const repo = makeRepo('repo-1', 'big_smart', '/tmp/big_smart')
+    const bots = [makeBot('bot-a', 'Architect', 'claude'), makeBot('bot-b', 'Reviewer', 'codex')]
+    const host: BotGroupTasksHost & BotGroupProjectContextHost = {
+      runtime: {
+        listRepos: () => [repo],
+        bots: { list: () => bots }
+      },
+      store: { get: () => group },
+      changed: () => {}
+    }
+
+    await createGroupTask(
+      host,
+      {
+        groupId: group.id,
+        title: 'Retry timeout',
+        status: 'in_progress',
+        assigneeBotId: 'bot-a',
+        repoId: 'repo-1',
+        worktreeId: 'wt-1',
+        worktreePath: '/tmp/wt-bs-1',
+        branch: 'feat/bs-1'
+      },
+      botsRoot
+    )
+    await createGroupTask(
+      host,
+      {
+        groupId: group.id,
+        code: 'BS-99',
+        title: 'Archived item',
+        status: 'done',
+        assigneeBotId: 'bot-b'
+      },
+      botsRoot
+    )
+
+    const context = await buildBotGroupProjectContext(host, group, botsRoot)
+    expect(context).toContain('- Architect (engine: claude, status: active, tasks: BS-1)')
+    expect(context).toContain('Active tasks:')
+    expect(context).toContain(
+      '- [BS-1] (in_progress) Retry timeout | assignee: Architect | branch: feat/bs-1 | worktree: /tmp/wt-bs-1'
+    )
+    expect(context).not.toContain('BS-99')
   })
 })

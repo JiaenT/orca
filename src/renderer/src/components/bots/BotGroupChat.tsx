@@ -385,10 +385,9 @@ export function BotGroupChat({
               group={group}
               memberBots={memberBots}
               sessions={sessions}
-              brief={projectRoom.brief}
-              savingBrief={projectRoom.savingBrief}
-              onSaveBrief={projectRoom.saveBrief}
+              projectRoom={projectRoom}
               onMentionBot={reply}
+              onDispatched={onSent}
               onOpenSettings={() => setManaging(true)}
             />
           ) : null}
