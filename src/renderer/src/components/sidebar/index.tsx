@@ -47,7 +47,7 @@ import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
 import { WorktreeCardsIntroNotice } from './workspace-card/template/WorktreeCardsIntroNotice'
 import {
-  selectAppRailVisible,
+  selectOpcRailVisible,
   selectRailPageHidesWorkspaceList,
   selectWorkspaceListOpen,
   WORKSPACE_LIST_REGION_ID
@@ -182,10 +182,10 @@ function Sidebar({
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } })
   )
-  const opcRailVisible = !useAppStore(selectAppRailVisible)
+  const opcRailVisible = useAppStore(selectOpcRailVisible)
   const opcSidebarMode = useAppStore((s) => s.opcSidebarMode)
   const botsShown =
-    sidebarBody !== 'agents' && botsEnabled && (!opcRailVisible || opcSidebarMode === 'messages')
+    botsEnabled && (opcRailVisible ? opcSidebarMode === 'messages' : sidebarBody !== 'agents')
   const projectsShown = !opcRailVisible || opcSidebarMode === 'projects'
   // Projects folds only when Bots is shown alongside it.
   const projectsCollapsed = useAppStore(
@@ -239,12 +239,14 @@ function Sidebar({
       <SeveredTerminalDaemonBanner />
       <StalledTerminalDaemonBanner />
       <React.Suspense
-        fallback={sidebarBody === 'agents' ? <div className="min-h-0 flex-1" /> : null}
+        fallback={
+          !opcRailVisible && sidebarBody === 'agents' ? <div className="min-h-0 flex-1" /> : null
+        }
       >
         <ActivityThreadCollapseContext.Provider value={agentsCollapseState}>
           <SidebarActivityBody
             inbox={activityInbox}
-            active={sidebarBody === 'agents'}
+            active={!opcRailVisible && sidebarBody === 'agents'}
             readFilter={agentReadFilter}
             setReadFilter={setAgentReadFilter}
             groupBy={agentGroupBy}
@@ -259,7 +261,7 @@ function Sidebar({
           />
         </ActivityThreadCollapseContext.Provider>
       </React.Suspense>
-      {sidebarBody !== 'agents' && (
+      {(opcRailVisible || sidebarBody !== 'agents') && (
         <>
           {projectsCollapsed ? null : (
             <>
@@ -341,12 +343,14 @@ function Sidebar({
               <div className="relative mt-auto shrink-0">
                 <SetupScriptPromptCard />
 
-                <SidebarToolbar
-                  workspaceBoardAvailable={workspaceBoardAvailable}
-                  workspaceBoardOpen={workspaceBoardOpen}
-                  workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
-                  onWorkspaceBoardToggle={toggleWorkspaceBoard}
-                />
+                {opcRailVisible ? null : (
+                  <SidebarToolbar
+                    workspaceBoardAvailable={workspaceBoardAvailable}
+                    workspaceBoardOpen={workspaceBoardOpen}
+                    workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
+                    onWorkspaceBoardToggle={toggleWorkspaceBoard}
+                  />
+                )}
               </div>
             </>
           )}

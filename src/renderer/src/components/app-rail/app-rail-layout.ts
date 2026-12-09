@@ -11,6 +11,12 @@ type AppRailSettingsState = {
   settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
 }
 
+export const OPC_RAIL_FULL_PAGE_IDS = ['inbox', 'org-chart'] as const
+
+export function selectOpcRailVisible(state: Pick<UISlice, 'activeView'>): boolean {
+  return state.activeView !== 'settings'
+}
+
 export function selectAppRailVisible(state: AppRailSettingsState): boolean {
   return state.settings?.experimentalAppRail === true
 }
@@ -40,6 +46,9 @@ type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
 
 /** A rail destination is open with the rail on: the page fills the width and the workspace list body collapses. */
 export function selectRailPageHidesWorkspaceList(state: AppRailPageState): boolean {
+  if (OPC_RAIL_FULL_PAGE_IDS.some((id) => id === state.activeView)) {
+    return true
+  }
   return (
     selectAppRailVisible(state) && APP_RAIL_DESTINATION_IDS.some((id) => id === state.activeView)
   )

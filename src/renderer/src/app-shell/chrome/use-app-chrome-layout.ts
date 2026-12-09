@@ -14,8 +14,7 @@ import {
   OPC_RAIL_EXPANDED_WIDTH
 } from '../../components/opc/OpcPrimaryRail'
 import {
-  selectAppRailVisible,
-  selectAppRailWidth,
+  selectOpcRailVisible,
   selectRailPageHidesWorkspaceList
 } from '../../components/app-rail/app-rail-layout'
 import {
@@ -30,19 +29,17 @@ export function useAppChromeLayout() {
   const activeView = useAppStore((s) => s.activeView)
   const savedSidebarOpen = useAppStore((s) => s.sidebarOpen)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
-  const appRailVisible = useAppStore(selectAppRailVisible)
-  const opcRailVisible = !appRailVisible && activeView !== 'settings'
+  const opcRailVisible = useAppStore(selectOpcRailVisible)
+  // In Orca OPC, OpcPrimaryRail takes over the left rail regardless of experimentalAppRail.
+  const appRailVisible = false
   const opcRailExpanded = useAppStore((s) => s.opcRailExpanded)
   const opcRailWidth = opcRailVisible
     ? opcRailExpanded
       ? OPC_RAIL_EXPANDED_WIDTH
       : OPC_RAIL_COLLAPSED_WIDTH
     : 0
-  const listHiddenByOpcRailPage =
-    opcRailVisible && (activeView === 'inbox' || activeView === 'org-chart')
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
-  const listHiddenByRailPage =
-    useAppStore(selectRailPageHidesWorkspaceList) || listHiddenByOpcRailPage
+  const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
@@ -50,9 +47,8 @@ export function useAppChromeLayout() {
   const isFullScreen = useAppStore((s) => s.isFullScreen)
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const settings = useAppStore((s) => s.settings)
-  // Zero while the rail auto-hides: it floats over the content instead of taking a column.
-  const appRailWidth = useAppStore(selectAppRailWidth)
-  const effectiveRailWidth = appRailVisible ? appRailWidth : opcRailWidth
+  const appRailWidth = 0
+  const effectiveRailWidth = opcRailWidth
   const activePendingCreationId = useAppStore((s) => s.activePendingCreationId)
   // Booleans only: App owns this hook, and raw active ids would re-render the whole app on every workspace switch.
   const { hasActiveWorktree, hasTabBar, activeTabCanExpand, effectiveActiveTabExpanded } =
@@ -109,7 +105,7 @@ export function useAppChromeLayout() {
   // Fit terminals before paint in the width-change frame to avoid transient wrong sizes.
   useLayoutEffect(() => {
     window.dispatchEvent(new CustomEvent(SYNC_FIT_PANES_EVENT))
-  }, [sidebarOpen, rightSidebarOpen, appRailWidth, opcRailWidth])
+  }, [sidebarOpen, rightSidebarOpen, opcRailWidth])
 
   const titlebarLeftControlsRef = useRef<HTMLDivElement | null>(null)
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
@@ -135,7 +131,6 @@ export function useAppChromeLayout() {
     showSidebar,
     leftTitlebarChromeLayout.isFloating,
     sidebarOpen,
-    appRailWidth,
     opcRailWidth
   ])
 

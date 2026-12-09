@@ -19,7 +19,10 @@ import {
 import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
-import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
+import {
+  selectAppRailVisible,
+  selectOpcRailVisible
+} from '../../components/app-rail/app-rail-layout'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
@@ -69,7 +72,8 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
     liveTitlebarControls.add(controls)
     return () => {
       liveTitlebarControls.delete(controls)
-      if (!selectAppRailVisible(useAppStore.getState())) {
+      const state = useAppStore.getState()
+      if (!selectOpcRailVisible(state) && !selectAppRailVisible(state)) {
         return
       }
       // Why: a removed subtree's layout cleanups run before its nodes leave the DOM, so focus is still readable.

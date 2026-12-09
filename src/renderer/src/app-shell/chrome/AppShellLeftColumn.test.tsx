@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import { selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
 import { showWorkspaceListThen } from '@/components/app-rail/app-rail-navigation'
 import { AppShellLeftColumn } from './AppShellLeftColumn'
 import { useAppChromeLayout } from './use-app-chrome-layout'
@@ -29,7 +30,8 @@ function Host(): React.JSX.Element {
     <AppShellLeftColumn
       layout={layout}
       titlebarLeftControls={<div />}
-      rail={<div />}
+      rail={<div data-legacy-rail-probe="" />}
+      opcRail={<div data-opc-rail-probe="" />}
       list={<ListProbe />}
     />
   )
@@ -115,6 +117,28 @@ it('keeps the list instance across rail flag flips while the header is mounted',
     act(() => setRail(false))
     act(() => setRail(true))
     expect(mounts).toBe(1)
+    cleanup()
+    useAppStore.setState(initial, true)
+  }
+})
+
+it('renders OpcPrimaryRail ahead of legacy AppRail and collapses the list on OPC full pages', () => {
+  for (const railFlag of [true, false]) {
+    mounts = 0
+    const container = start({ ...ACTIVE_WORKSPACE, sidebarOpen: true }, railFlag)
+    expect(container.querySelector('[data-opc-rail-probe]')).not.toBeNull()
+    expect(container.querySelector('[data-legacy-rail-probe]')).toBeNull()
+
+    act(() => useAppStore.getState().openInboxPage())
+    expect(selectWorkspaceListOpen(useAppStore.getState())).toBe(false)
+    expect(mounts).toBe(1)
+    expect(probeInColumn(container)).toBe(true)
+
+    act(() => useAppStore.getState().openOrgChartPage())
+    expect(selectWorkspaceListOpen(useAppStore.getState())).toBe(false)
+    expect(mounts).toBe(1)
+    expect(probeInColumn(container)).toBe(true)
+
     cleanup()
     useAppStore.setState(initial, true)
   }

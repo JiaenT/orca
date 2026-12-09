@@ -51,7 +51,8 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       writeStorageKey(OPC_SIDEBAR_MODE_KEY, mode)
       set((state) => ({
         opcSidebarMode: mode,
-        ...(state.activeView === 'inbox' || state.activeView === 'org-chart'
+        sidebarBody: 'workspaces',
+        ...(state.activeView !== 'terminal'
           ? { activeView: 'terminal' as const, sidebarOpen: true }
           : !state.sidebarOpen
             ? { sidebarOpen: true }

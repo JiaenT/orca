@@ -29,9 +29,9 @@ export function AppShellLeftColumn({
   opcRail?: React.ReactNode
   list: React.ReactNode
 }): React.JSX.Element {
-  const railOn = layout.appRailVisible
-  const opcRailOn = !railOn && layout.opcRailVisible
-  const hasRail = railOn || opcRailOn
+  const opcRailOn = layout.opcRailVisible
+  const railOn = !opcRailOn && layout.appRailVisible
+  const hasRail = opcRailOn || railOn
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
   const listInColumn = layout.showSidebar && (hasRail || shouldMount)
   const listDirect = layout.showSidebar && !hasRail && !shouldMount
@@ -87,10 +87,10 @@ export function AppShellLeftColumn({
         {header}
         {hasRail ? (
           // One stable position across views so a page switch never remounts the rail and drops keyboard focus.
-          <div key={railOn ? 'app-rail' : 'opc-rail'} className="flex min-h-0 shrink-0 flex-col">
+          <div key={opcRailOn ? 'opc-rail' : 'app-rail'} className="flex min-h-0 shrink-0 flex-col">
             {/* The left titlebar covers this gap so the traffic-light row spans rail and list. */}
             {shouldMount ? <div className="h-(--app-header-height) shrink-0" /> : null}
-            {railOn ? rail : opcRail}
+            {opcRailOn ? opcRail : rail}
           </div>
         ) : null}
         {listInColumn ? (
