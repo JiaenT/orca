@@ -1,7 +1,7 @@
 import { botErrorText } from './bot-presentation'
-import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
+import { botRefKey } from '@/lib/bot-hosts'
 import { useTranslate } from '@/i18n/use-translate'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +14,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useBots } from '@/lib/bot-catalog'
-import { effectiveBotGroupAutoRelayCap, type BotGroup } from '../../../../shared/bots/bot-group'
+import {
+  effectiveBotGroupAutoRelayCap,
+  effectiveBotGroupPmoApprovalMode,
+  type BotGroup
+} from '../../../../shared/bots/bot-group'
 import type { Bot } from '../../../../shared/bot-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
@@ -23,20 +27,15 @@ import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { BotGroupFaceCluster } from './BotGroupFaceCluster'
 import { groupMemberKeys, mixable, withUnlistedMembers } from './bot-group-members-dialog-roster'
-import {
-  BOT_GROUP_NAME_MAX_LENGTH,
-  botGroupMissing,
-  botGroupPickOrder,
-  botGroupUnchanged
-} from '../../../../shared/bots/bot-group-pick'
+import { BOT_GROUP_NAME_MAX_LENGTH } from '../../../../shared/bots/bot-group-pick'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { BotGroupProjectSettingsSection } from './project-room/BotGroupProjectSettingsSection'
+import type { BotGroupPmoDraftState } from './project-room/BotGroupPmoSettingsControl'
 import {
-  groupDialogMissingText,
-  sameOrderedIds,
+  evaluateBotGroupDialogPick,
   saveBotGroupDialog,
-  suggestGroupName
+  useGroupDialogBriefState
 } from './bot-group-members-dialog-helpers'
 
 export function BotGroupMembersDialog({
@@ -64,14 +63,18 @@ export function BotGroupMembersDialog({
   const savedKeys = useMemo(() => (group ? groupMemberKeys(group) : []), [group])
   const savedRepoIds = useMemo(() => group?.projectRepoIds ?? [], [group])
   const savedAutoRelayCap = group ? effectiveBotGroupAutoRelayCap(group) : 4
+  const savedPmoChoice = group?.pmoBotId ?? null
+  const savedPmoApprovalMode = effectiveBotGroupPmoApprovalMode(group)
   const [name, setName] = useState(group?.name ?? '')
   // In pick order, by host-qualified key: the picture and the suggested name follow it.
   const [selected, setSelected] = useState<string[]>(savedKeys)
   const [projectRepoIds, setProjectRepoIds] = useState<string[]>([...savedRepoIds])
   const [autoRelayCap, setAutoRelayCap] = useState<number | null>(savedAutoRelayCap)
-  const [loadedBrief, setLoadedBrief] = useState('')
-  const [projectBrief, setProjectBrief] = useState('')
-  const briefDirtyRef = useRef(false)
+  const [pmoState, setPmoState] = useState<BotGroupPmoDraftState>({
+    choice: savedPmoChoice,
+    approvalMode: savedPmoApprovalMode
+  })
+  const { loadedBrief, projectBrief, onChangeProjectBrief } = useGroupDialogBriefState(group)
   const [query, setQuery] = useState('')
   const [filterUsed, setFilterUsed] = useState(false)
   const [popped, setPopped] = useState<string | null>(null)
@@ -79,54 +82,30 @@ export function BotGroupMembersDialog({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const deleteGroup = useBotGroupDelete()
-
-  const groupId = group?.id
-  const groupHostId = group?.hostId
-  useEffect(() => {
-    if (!groupId || !groupHostId) {
-      return
-    }
-    let cancelled = false
-    void callBotRpc<{ content: string }>({ hostId: groupHostId }, 'bots.groups.brief.read', {
-      groupId
-    })
-      .then((res) => {
-        if (!cancelled) {
-          setLoadedBrief(res.content)
-          setProjectBrief((current) => (briefDirtyRef.current ? current : res.content))
-        }
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [groupId, groupHostId])
   const defaultKey =
     group?.replyMode.kind === 'bot'
       ? botRefKey({ hostId: group.hostId, id: group.replyMode.botId })
       : null
   const removedDefault = defaultKey !== null && !selected.includes(defaultKey)
   const defaultName = allBots.find((bot) => botRefKey(bot) === defaultKey)?.name
-  const order = botGroupPickOrder(savedKeys, selected)
-  const picked = order.flatMap((key) => allBots.find((bot) => botRefKey(bot) === key) ?? [])
-  const pickHosts = new Set(picked.map((bot) => bot.hostId))
-  // Bots on several computers make a room here, which needs one of this computer's own.
-  const hostedHere = group ? group.hostId === LOCAL_EXECUTION_HOST_ID : pickHosts.size > 1
-  const needsLocal =
-    canMix && hostedHere && order.length > 0 && !pickHosts.has(LOCAL_EXECUTION_HOST_ID)
-  const suggestion = name ? null : suggestGroupName(picked.map((bot) => bot.name))
-  const missing = needsLocal
-    ? group
-      ? t('bots.groups.needsLocalBot', 'This group needs at least one bot on this computer.')
-      : t('bots.groups.pickLocalBot', 'Pick a bot on this computer')
-    : groupDialogMissingText(botGroupMissing(order.length, name, group !== undefined))
-  const groupSettingsUnchanged =
-    group !== undefined &&
-    botGroupUnchanged({ name: group.name, botIds: savedKeys }, name, order) &&
-    sameOrderedIds(projectRepoIds, savedRepoIds) &&
-    autoRelayCap === savedAutoRelayCap
-  const briefChanged = projectBrief !== loadedBrief
-  const unchanged = group !== undefined && groupSettingsUnchanged && !briefChanged
+  const { order, picked, suggestion, missing, groupSettingsUnchanged, briefChanged, unchanged } =
+    evaluateBotGroupDialogPick({
+      group,
+      name,
+      savedKeys,
+      selected,
+      allBots,
+      canMix,
+      pmoState,
+      savedPmoChoice,
+      savedPmoApprovalMode,
+      projectRepoIds,
+      savedRepoIds,
+      autoRelayCap,
+      savedAutoRelayCap,
+      projectBrief,
+      loadedBrief
+    })
   const shownBots = filterByName(allBots, query, (bot) => bot.name)
   // Keep the controls from moving mid-click after the user has interacted with search.
   const showFilter = allBots.length > FILTER_FROM || (!group && (query !== '' || filterUsed))
@@ -176,6 +155,8 @@ export function BotGroupMembersDialog({
         allBots,
         order,
         canMix,
+        pmoChoice: pmoState.choice,
+        pmoApprovalMode: pmoState.approvalMode,
         projectRepoIds,
         autoRelayCap,
         projectBrief,
@@ -326,15 +307,16 @@ export function BotGroupMembersDialog({
           ) : null}
         </div>
         <BotGroupProjectSettingsSection
+          allBots={allBots}
+          canAssignPmo={!group || group.hostId === LOCAL_EXECUTION_HOST_ID}
+          pmoState={pmoState}
+          onChangePmoState={setPmoState}
           projectRepoIds={projectRepoIds}
           onChangeRepoIds={setProjectRepoIds}
           autoRelayCap={autoRelayCap}
           onChangeAutoRelayCap={setAutoRelayCap}
           projectBrief={projectBrief}
-          onChangeProjectBrief={(value) => {
-            briefDirtyRef.current = true
-            setProjectBrief(value)
-          }}
+          onChangeProjectBrief={onChangeProjectBrief}
           disabled={saving}
         />
         {removedDefault ? (

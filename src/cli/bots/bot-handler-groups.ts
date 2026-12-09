@@ -7,6 +7,19 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot.js')).BOT_HANDLERS
   },
   {
+    name: 'bot-pmo',
+    keys: [
+      'bot pmo brief read',
+      'bot pmo brief write',
+      'bot pmo add-members',
+      'bot pmo task create',
+      'bot pmo task update',
+      'bot approve request',
+      'bot approve list'
+    ],
+    load: async () => (await import('./bot-pmo.js')).BOT_PMO_HANDLERS
+  },
+  {
     name: 'bot-create',
     keys: ['bot create'],
     load: async () => (await import('./bot-create.js')).BOT_CREATE_HANDLERS

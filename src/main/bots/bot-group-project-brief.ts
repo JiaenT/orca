@@ -56,19 +56,34 @@ export async function writeBotGroupProjectBrief(
 }
 
 export function buildBotGroupProjectCreateFields(
-  input: Pick<z.infer<typeof BotGroupCreate>, 'projectRepoIds' | 'autoRelayCap'>
-): Pick<BotGroup, 'projectRepoIds' | 'autoRelayCap'> {
+  input: Pick<
+    z.infer<typeof BotGroupCreate>,
+    'projectRepoIds' | 'autoRelayCap' | 'pmoBotId' | 'pmoApprovalMode'
+  >
+): Pick<BotGroup, 'projectRepoIds' | 'autoRelayCap' | 'pmoBotId' | 'pmoApprovalMode'> {
   const projectRepoIds = normalizeBotGroupProjectRepoIds(input.projectRepoIds)
+  const pmoBotId = input.pmoBotId?.trim() ? input.pmoBotId.trim() : undefined
   return {
     ...(projectRepoIds.length > 0 ? { projectRepoIds } : {}),
-    ...(input.autoRelayCap !== undefined ? { autoRelayCap: input.autoRelayCap } : {})
+    ...(input.autoRelayCap !== undefined ? { autoRelayCap: input.autoRelayCap } : {}),
+    ...(pmoBotId ? { pmoBotId } : {}),
+    ...(pmoBotId && input.pmoApprovalMode ? { pmoApprovalMode: input.pmoApprovalMode } : {})
   }
 }
 
 export function buildBotGroupProjectUpdateFields(
-  previous: Pick<BotGroup, 'projectRepoIds' | 'autoRelayCap' | 'relayPaused'>,
-  input: Pick<z.infer<typeof BotGroupUpdate>, 'projectRepoIds' | 'autoRelayCap' | 'relayPaused'>
-): Pick<BotGroup, 'projectRepoIds' | 'autoRelayCap' | 'relayPaused'> {
+  previous: Pick<
+    BotGroup,
+    'projectRepoIds' | 'autoRelayCap' | 'relayPaused' | 'pmoBotId' | 'pmoApprovalMode'
+  >,
+  input: Pick<
+    z.infer<typeof BotGroupUpdate>,
+    'projectRepoIds' | 'autoRelayCap' | 'relayPaused' | 'pmoBotId' | 'pmoApprovalMode'
+  >
+): Pick<
+  BotGroup,
+  'projectRepoIds' | 'autoRelayCap' | 'relayPaused' | 'pmoBotId' | 'pmoApprovalMode'
+> {
   const nextRepoIds =
     input.projectRepoIds !== undefined
       ? normalizeBotGroupProjectRepoIds(input.projectRepoIds)
@@ -77,9 +92,23 @@ export function buildBotGroupProjectUpdateFields(
   const autoRelayCap = input.autoRelayCap !== undefined ? input.autoRelayCap : previous.autoRelayCap
   const relayPaused =
     input.relayPaused !== undefined ? (input.relayPaused ? true : undefined) : previous.relayPaused
+  const pmoBotId =
+    input.pmoBotId === null
+      ? undefined
+      : input.pmoBotId !== undefined
+        ? input.pmoBotId.trim() || undefined
+        : previous.pmoBotId
+  const pmoApprovalMode =
+    !pmoBotId || input.pmoApprovalMode === null
+      ? undefined
+      : input.pmoApprovalMode !== undefined
+        ? input.pmoApprovalMode
+        : previous.pmoApprovalMode
   return {
     projectRepoIds,
     autoRelayCap,
-    relayPaused
+    relayPaused,
+    pmoBotId,
+    pmoApprovalMode
   }
 }

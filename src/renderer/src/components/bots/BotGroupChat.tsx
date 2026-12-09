@@ -383,6 +383,7 @@ export function BotGroupChat({
           {group && projectRoom.panelOpen ? (
             <BotGroupProjectPanel
               group={group}
+              threadId={threadId}
               memberBots={memberBots}
               sessions={sessions}
               projectRoom={projectRoom}

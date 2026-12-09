@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/workspace/identity/person-workspace-key'
 import { useAppStore } from '@/store'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
 import { cn } from '@/lib/class-names'
@@ -106,7 +107,16 @@ export function BotRow({
       <BotSidebarRow
         avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
         name={bot.name}
-        nameMark={shareLine ? <BotShareMark line={shareLine} /> : null}
+        nameMark={
+          bot.isProjectManager || shareLine ? (
+            <span className="inline-flex shrink-0 items-center gap-1">
+              {bot.isProjectManager ? (
+                <Badge variant="compactWarning">{t('bots.org.badgePmo', 'PMO')}</Badge>
+              ) : null}
+              {shareLine ? <BotShareMark line={shareLine} /> : null}
+            </span>
+          ) : null
+        }
         workspaceId={workspaceId}
         hostId={bot.hostId}
         status={offline ? null : status}

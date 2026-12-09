@@ -30,7 +30,9 @@ export function BotGroupPeerRequestLine({
                   )
                 : line.kind === 'relay-paused'
                   ? t('bots.groups.projectRoom.relayPausedLine', 'Auto-relay paused.')
-                  : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
+                  : line.kind === 'approval-notice'
+                    ? line.text
+                    : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
     </p>
   )
 }

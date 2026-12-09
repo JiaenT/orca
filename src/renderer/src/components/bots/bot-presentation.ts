@@ -175,6 +175,21 @@ export function botErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message === 'bot_group_task_not_found') {
     return translate('bots.errors.groupTaskNotFound', 'That task was removed or not found.')
   }
+  if (error instanceof Error && error.message === 'bot_approval_not_found') {
+    return translate('bots.errors.approvalNotFound', 'That approval request was not found.')
+  }
+  if (error instanceof Error && error.message === 'bot_approval_already_resolved') {
+    return translate(
+      'bots.errors.approvalAlreadyResolved',
+      'That approval request was already resolved.'
+    )
+  }
+  if (error instanceof Error && error.message === 'bot_pmo_forbidden') {
+    return translate(
+      'bots.errors.pmoForbidden',
+      'Only the assigned PMO Agent of this room can perform that action.'
+    )
+  }
   const refusal = readAgentSessionErrorRefusal(error)
   if (refusal) {
     const host = error instanceof RuntimeRpcCallError ? error.target : undefined

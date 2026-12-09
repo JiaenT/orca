@@ -1,11 +1,18 @@
 import { useState } from 'react'
-import { ArrowUpRight, FolderGit2, Pencil } from 'lucide-react'
+import { ArrowUpRight, FolderGit2, Pencil, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
+import { callBotRpc } from '@/lib/bot-hosts'
+import { refreshBotGroups } from '@/lib/bot-group-list'
 import { useAppStore } from '@/store'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import type { BotGroup } from '../../../../../shared/bots/bot-group'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { BotGroup, BotGroupMessage } from '../../../../../shared/bots/bot-group'
+import { botErrorText } from '../bot-presentation'
 import type { GroupBriefState } from './use-bot-group-project-room'
 
 function shortRepoPath(fullPath: string): string {
@@ -14,15 +21,21 @@ function shortRepoPath(fullPath: string): string {
 
 export function BotGroupBriefSection({
   group,
+  threadId,
+  memberBots,
   brief,
   savingBrief,
   onSaveBrief,
+  onDispatched,
   onOpenSettings
 }: {
   group: BotGroup
+  threadId?: string
+  memberBots: readonly Bot[]
   brief: GroupBriefState
   savingBrief: boolean
   onSaveBrief: (content: string) => Promise<boolean>
+  onDispatched: (message: BotGroupMessage) => void
   onOpenSettings: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -30,11 +43,16 @@ export function BotGroupBriefSection({
   const worktreesByRepo = useAppStore(selectWorktreesByRepo)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [refreshingBrief, setRefreshingBrief] = useState(false)
 
   const boundRepos = (group.projectRepoIds ?? []).flatMap((repoId) => {
     const repo = repos.find((candidate) => candidate.id === repoId)
     return repo ? [repo] : []
   })
+
+  const pmoBot = group.pmoBotId
+    ? memberBots.find((candidate) => candidate.id === group.pmoBotId)
+    : undefined
 
   const openRepoWorkspace = (repoId: string): void => {
     const candidates = (worktreesByRepo[repoId] ?? []).filter((worktree) => !worktree.isArchived)
@@ -61,6 +79,37 @@ export function BotGroupBriefSection({
     }
   }
 
+  const handleAskPmoRefresh = async (): Promise<void> => {
+    if (!pmoBot || refreshingBrief) {
+      return
+    }
+    setRefreshingBrief(true)
+    try {
+      const prompt = `@${pmoBot.name} ${t(
+        'bots.groups.projectRoom.pmoRefreshBriefPrompt',
+        'Please review the recent discussion and active tasks in this room, update PROJECT.md as a concise Onepage using `orca bot pmo brief write --group {{groupId}}`, and summarize what changed.',
+        { groupId: group.id }
+      )}`
+      const { message } = await callBotRpc<{ message: BotGroupMessage }>(
+        group,
+        'bots.groups.send',
+        {
+          groupId: group.id,
+          ...(threadId ? { threadId } : {}),
+          revision: group.revision,
+          messageId: createBrowserUuid(),
+          text: prompt
+        }
+      )
+      onDispatched(message)
+      await refreshBotGroups()
+    } catch (error) {
+      toast.error(botErrorText(error))
+    } finally {
+      setRefreshingBrief(false)
+    }
+  }
+
   return (
     <section className="space-y-2.5 p-3">
       <div className="flex items-center justify-between gap-2">
@@ -70,61 +119,77 @@ export function BotGroupBriefSection({
           </h3>
           <span className="font-mono text-[11px] text-muted-foreground">PROJECT.md</span>
         </div>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <Button type="button" variant="ghost-muted" size="xs" onClick={onOpenSettings}>
           {t('bots.groups.projectRoom.bindAction', 'Bind')}
-        </button>
+        </Button>
       </div>
 
       {boundRepos.length > 0 ? (
         <div className="space-y-1">
           {boundRepos.map((repo) => (
-            <button
+            <Button
               key={repo.id}
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => openRepoWorkspace(repo.id)}
-              className="flex w-full items-center gap-2 rounded-md border border-border/60 bg-background/50 px-2 py-1.5 text-left transition-colors hover:bg-accent/60"
+              className="w-full justify-start"
             >
-              <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium text-foreground">
-                  {repo.displayName}
-                </div>
-                <div className="truncate font-mono text-[11px] text-muted-foreground">
-                  {shortRepoPath(repo.path)}
-                </div>
-              </div>
-              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
+              <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-left" title={shortRepoPath(repo.path)}>
+                {repo.displayName}
+              </span>
+              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            </Button>
           ))}
         </div>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={onOpenSettings}
-          className="flex w-full items-center justify-center rounded-md border border-dashed border-border/80 px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+          className="w-full"
         >
           {t('bots.groups.projectRoom.bindRepoEmpty', '+ Bind project repository')}
-        </button>
+        </Button>
       )}
 
       <div className="rounded-md border border-border/60 bg-background/45 p-2.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            {t('bots.groups.projectRoom.briefLabel', 'Pinned brief')}
-          </span>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {t('bots.groups.projectRoom.briefLabel', 'Pinned brief')}
+            </span>
+            {pmoBot ? (
+              <Badge variant="compactWarning">
+                {t('bots.groups.projectRoom.pmoOwnerTag', 'PMO: {{name}}', { name: pmoBot.name })}
+              </Badge>
+            ) : null}
+          </div>
           {!editing ? (
-            <button
-              type="button"
-              onClick={startEdit}
-              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Pencil className="size-3" />
-              <span>{t('bots.groups.projectRoom.editBrief', 'Edit')}</span>
-            </button>
+            <div className="flex items-center gap-1">
+              {pmoBot ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={refreshingBrief}
+                  onClick={() => void handleAskPmoRefresh()}
+                >
+                  <Sparkles aria-hidden />
+                  <span>
+                    {refreshingBrief
+                      ? t('bots.groups.projectRoom.refreshingBrief', 'Updating…')
+                      : t('bots.groups.projectRoom.refreshBrief', 'Update brief')}
+                  </span>
+                </Button>
+              ) : null}
+              <Button type="button" variant="ghost-muted" size="xs" onClick={startEdit}>
+                <Pencil aria-hidden />
+                <span>{t('bots.groups.projectRoom.editBrief', 'Edit')}</span>
+              </Button>
+            </div>
           ) : null}
         </div>
         {editing ? (
@@ -151,6 +216,7 @@ export function BotGroupBriefSection({
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <Button
+                type="button"
                 variant="ghost"
                 size="xs"
                 disabled={savingBrief}
@@ -158,26 +224,27 @@ export function BotGroupBriefSection({
               >
                 {t('bots.groups.cancel', 'Cancel')}
               </Button>
-              <Button size="xs" disabled={savingBrief} onClick={() => void handleSave()}>
+              <Button
+                type="button"
+                size="xs"
+                disabled={savingBrief}
+                onClick={() => void handleSave()}
+              >
                 {savingBrief ? t('bots.groups.saving', 'Saving…') : t('bots.groups.save', 'Save')}
               </Button>
             </div>
           </div>
         ) : brief.content.trim() ? (
-          <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-foreground/90 scrollbar-sleek">
+          <p className="scrollbar-sleek max-h-40 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-foreground/90">
             {brief.content}
           </p>
         ) : (
-          <button
-            type="button"
-            onClick={startEdit}
-            className="w-full text-left text-xs leading-relaxed text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {t(
               'bots.groups.projectRoom.briefEmptyHint',
               'Record goals, constraints, and roles here so every bot starts aligned.'
             )}
-          </button>
+          </p>
         )}
       </div>
     </section>

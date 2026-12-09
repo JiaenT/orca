@@ -68,11 +68,51 @@ export {
   BOT_GROUP_AUTO_RELAY_CAP_OPTIONS,
   BOT_GROUP_PROJECT_REPOS_MAX,
   BOT_GROUP_PROJECT_BRIEF_MAX_CHARS,
+  DEFAULT_BOT_GROUP_PMO_APPROVAL_MODE,
   normalizeBotGroupProjectRepoIds,
   effectiveBotGroupAutoRelayCap,
+  effectiveBotGroupPmoApprovalMode,
   isProjectBotGroup,
   findActiveRelayBlockedMessage
 } from './bot-group-project-room'
+
+export {
+  BOT_PMO_SKILL_NAME,
+  BOT_PMO_SKILL_RELATIVE_PATH,
+  DEFAULT_PMO_BOT_NAME,
+  DEFAULT_PMO_TITLE,
+  DEFAULT_PMO_BOT_SEED,
+  buildBotPmoSkillMarkdown
+} from './bot-pmo-skill'
+
+export {
+  BOT_APPROVAL_KINDS,
+  BOT_APPROVAL_STATUSES,
+  BOT_APPROVALS_MAX,
+  BOT_APPROVAL_TITLE_MAX,
+  BOT_APPROVAL_SUMMARY_MAX,
+  BOT_APPROVAL_NOTE_MAX,
+  BotApprovalKindSchema,
+  BotApprovalStatusSchema,
+  BotApprovalPayloadSchema,
+  BotApprovalRecordSchema,
+  BotApprovalsDocumentSchema,
+  BotApprovalsListParams,
+  BotApprovalCreateParams,
+  BotApprovalResolveParams,
+  BotInboxNeedsYouParams,
+  BotPmoBriefReadParams,
+  BotPmoBriefWriteParams,
+  BotPmoAddMembersParams,
+  BotPmoTaskCreateParams,
+  BotPmoTaskUpdateParams,
+  type BotApprovalKind,
+  type BotApprovalStatus,
+  type BotApprovalPayload,
+  type BotApprovalRecord,
+  type BotApprovalsDocument,
+  type BotInboxNeedsYouItem
+} from './bot-inbox-approvals'
 
 export {
   botGroupSavedTurnNoReplyKind,
@@ -95,6 +135,7 @@ export type {
   BotGroupMember,
   BotGroupMessage,
   BotGroupMessageImage,
+  BotGroupPmoApprovalMode,
   BotGroupRelayBlocked,
   BotGroupRemoteAsk,
   BotGroupRemoteMember,

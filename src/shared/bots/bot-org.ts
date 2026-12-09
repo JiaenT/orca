@@ -15,6 +15,7 @@ export type BotOrgFields = {
   title?: string
   reportsTo?: string
   isLead?: boolean
+  isProjectManager?: boolean
   delegationPolicy?: BotDelegationPolicy
 }
 
@@ -182,13 +183,26 @@ export function buildBotOrgInstructionsSection(
       ? allBots.find((candidate) => candidate.id === bot.reportsTo)
       : undefined
   const reports = directReportsOf(bot.id, allBots)
-  if (!bot.title && !bot.isLead && !manager && reports.length === 0 && !bot.delegationPolicy) {
+  if (
+    !bot.title &&
+    !bot.isLead &&
+    !bot.isProjectManager &&
+    !manager &&
+    reports.length === 0 &&
+    !bot.delegationPolicy
+  ) {
     return null
   }
 
   const lines: string[] = ['## Organization & Reporting']
-  if (bot.title || bot.isLead) {
-    const roleLabel = [bot.title, bot.isLead ? 'Team Lead' : null].filter(Boolean).join(' · ')
+  if (bot.title || bot.isLead || bot.isProjectManager) {
+    const roleLabel = [
+      bot.title,
+      bot.isLead ? 'Team Lead' : null,
+      bot.isProjectManager ? 'PMO' : null
+    ]
+      .filter(Boolean)
+      .join(' · ')
     lines.push(`- Role: ${roleLabel}`)
   }
   if (manager) {
@@ -208,5 +222,14 @@ export function buildBotOrgInstructionsSection(
     lines.push('- Direct reports: none')
   }
   lines.push(policyInstructionLine(effectiveBotDelegationPolicy(bot)))
+  if (bot.isProjectManager) {
+    lines.push(
+      '',
+      '## Project Management (PMO)',
+      '- Built-in skill installed at `skills/project-management/SKILL.md` — read and follow it in every project room.',
+      '- Keep each room’s `PROJECT.md` Onepage concise (Goal, Current Milestone, Key Progress newest-first, Blockers & Risks); never copy chat transcripts.',
+      `- Always manage briefs, tasks, and member requests via \`${cliCommand} bot pmo …\` and \`${cliCommand} bot approve request …\`; never edit PROJECT.md or tasks.json directly on disk.`
+    )
+  }
   return lines.join('\n')
 }

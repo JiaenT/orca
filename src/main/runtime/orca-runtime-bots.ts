@@ -299,6 +299,11 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     this.botChangeNotices.changed({ kinds: ['access'] })
   }
 
+  /** This host's Inbox approvals changed; windows and phones re-read them. */
+  notifyBotApprovalsChanged(): void {
+    this.botChangeNotices.changed({ kinds: ['approvals'] })
+  }
+
   /** A group's room, members or latest message changed; windows and phones re-read the groups, and
    *  open rooms of `groupIds` (every room when absent) re-read their page. */
   notifyBotGroupsChanged(groupIds?: readonly string[]): void {

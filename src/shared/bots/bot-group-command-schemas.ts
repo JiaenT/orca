@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT } from '../agent-session/agent-session-attachments'
 import { BotNameSchema } from './bot-record-schemas'
 import {
+  BotGroupPmoApprovalModeSchema,
   BotGroupRemoteBotsSchema as RemoteBots,
   BotGroupThreadName as ThreadName,
   BotGroupReplyMode
@@ -27,7 +28,9 @@ export const BotGroupCreate = lazyZodSchema(() =>
     remoteBots: RemoteBots.optional(),
     projectRepoIds: z.array(z.string().min(1)).max(24).optional(),
     autoRelayCap: z.union([z.number().int().min(1).max(64), z.null()]).optional(),
-    projectBrief: z.string().max(32_768).optional()
+    projectBrief: z.string().max(32_768).optional(),
+    pmoBotId: z.string().min(1).nullable().optional(),
+    pmoApprovalMode: BotGroupPmoApprovalModeSchema.nullable().optional()
   })
 )
 
@@ -64,7 +67,9 @@ export const BotGroupUpdate = lazyZodSchema(() =>
     replyMode: BotGroupReplyMode.optional(),
     projectRepoIds: z.array(z.string().min(1)).max(24).optional(),
     autoRelayCap: z.union([z.number().int().min(1).max(64), z.null()]).optional(),
-    relayPaused: z.boolean().optional()
+    relayPaused: z.boolean().optional(),
+    pmoBotId: z.string().min(1).nullable().optional(),
+    pmoApprovalMode: BotGroupPmoApprovalModeSchema.nullable().optional()
   })
 )
 

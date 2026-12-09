@@ -19,6 +19,9 @@ const badgeVariants = cva(
         /** Compact outlined metadata tag (11px), e.g. Modified status in shortcut rows. */
         compactOutline:
           'border-border text-2xs text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        /** Compact warm warning tag (11px), e.g. PMO role badge. */
+        compactWarning:
+          'border-status-warning-border bg-status-warning-background text-2xs text-status-warning-text',
         /** Compact muted outlined tag (11px), e.g. Disabled status in shortcut rows. */
         compactMuted: 'border-border text-2xs text-muted-foreground',
         /** Compact subtle-bordered muted tag (11px), e.g. terminal routing hints in shortcut rows. */

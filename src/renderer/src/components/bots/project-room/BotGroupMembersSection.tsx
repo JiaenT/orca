@@ -1,4 +1,6 @@
 import { AtSign, FileText } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
@@ -66,13 +68,9 @@ export function BotGroupMembersSection({
             {totalCount}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <Button type="button" variant="ghost-muted" size="xs" onClick={onOpenSettings}>
           {t('bots.groups.projectRoom.manage', 'Manage')}
-        </button>
+        </Button>
       </div>
       <div className="space-y-1">
         {memberBots.map((bot) => {
@@ -107,6 +105,9 @@ export function BotGroupMembersSection({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-xs font-medium text-foreground">{bot.name}</span>
+                  {group.pmoBotId === bot.id ? (
+                    <Badge variant="compactWarning">{t('bots.org.badgePmo', 'PMO')}</Badge>
+                  ) : null}
                   <span
                     className={`size-1.5 shrink-0 rounded-full ${dotClass}`}
                     title={statusLabel}
@@ -119,8 +120,10 @@ export function BotGroupMembersSection({
                 </div>
                 {primaryTask ? (
                   <div className="mt-1 flex items-center gap-1">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs-compact"
                       onClick={() => {
                         if (primaryWorktree) {
                           openWorktreeInTerminal(primaryWorktree.id, primaryWorktree.hostId)
@@ -129,12 +132,11 @@ export function BotGroupMembersSection({
                         }
                       }}
                       title={primaryTask.title}
-                      className="inline-flex max-w-full items-center gap-1 rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 text-[10px] text-foreground transition-colors hover:bg-accent"
                     >
                       <span className="shrink-0">{taskStatusLabel(primaryTask.status)}</span>
                       <span>·</span>
                       <span className="truncate font-mono font-semibold">{primaryTask.code}</span>
-                    </button>
+                    </Button>
                     {assignedTasks.length > 1 ? (
                       <span className="font-mono text-[10px] text-muted-foreground">
                         +{assignedTasks.length - 1}
@@ -144,24 +146,26 @@ export function BotGroupMembersSection({
                 ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-0.5">
-                <button
+                <Button
                   type="button"
+                  variant="ghost-muted"
+                  size="icon-xs"
                   title={mentionTitle}
                   aria-label={mentionTitle}
                   onClick={() => onMentionBot(bot.id)}
-                  className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
                 >
-                  <AtSign className="size-3.5" />
-                </button>
-                <button
+                  <AtSign aria-hidden />
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost-muted"
+                  size="icon-xs"
                   title={identityTitle}
                   aria-label={identityTitle}
                   onClick={() => openBotSettingsPage(bot.id, 'identity')}
-                  className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
                 >
-                  <FileText className="size-3.5" />
-                </button>
+                  <FileText aria-hidden />
+                </Button>
               </div>
             </div>
           )

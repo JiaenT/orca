@@ -1,9 +1,10 @@
-import type { BotGroup, BotGroupMessage } from './bot-group-schema'
+import type { BotGroup, BotGroupMessage, BotGroupPmoApprovalMode } from './bot-group-schema'
 
 export const DEFAULT_BOT_GROUP_AUTO_RELAY_CAP = 4
 export const BOT_GROUP_AUTO_RELAY_CAP_OPTIONS = [2, 4, 8, null] as const
 export const BOT_GROUP_PROJECT_REPOS_MAX = 24
 export const BOT_GROUP_PROJECT_BRIEF_MAX_CHARS = 32_768
+export const DEFAULT_BOT_GROUP_PMO_APPROVAL_MODE: BotGroupPmoApprovalMode = 'approve'
 
 /** Normalizes bound repo IDs: trims, removes empties, deduplicates in order, and caps length. */
 export function normalizeBotGroupProjectRepoIds(repoIds: readonly string[] | undefined): string[] {
@@ -33,13 +34,25 @@ export function effectiveBotGroupAutoRelayCap(
   return group.autoRelayCap === undefined ? DEFAULT_BOT_GROUP_AUTO_RELAY_CAP : group.autoRelayCap
 }
 
-/** Whether a group is configured as a project room (has bound repos, a brief, or tracked tasks). */
+/** Effective approval policy for PMO actions inside a project group. */
+export function effectiveBotGroupPmoApprovalMode(
+  group: Pick<BotGroup, 'pmoApprovalMode'> | null | undefined
+): BotGroupPmoApprovalMode {
+  return group?.pmoApprovalMode ?? DEFAULT_BOT_GROUP_PMO_APPROVAL_MODE
+}
+
+/** Whether a group is configured as a project room (has bound repos, a PMO, a brief, or tracked tasks). */
 export function isProjectBotGroup(
-  group: Pick<BotGroup, 'projectRepoIds'> | null | undefined,
+  group: Pick<BotGroup, 'projectRepoIds' | 'pmoBotId'> | null | undefined,
   briefContent?: string | null,
   taskCount = 0
 ): boolean {
-  return (group?.projectRepoIds?.length ?? 0) > 0 || Boolean(briefContent?.trim()) || taskCount > 0
+  return (
+    (group?.projectRepoIds?.length ?? 0) > 0 ||
+    Boolean(group?.pmoBotId) ||
+    Boolean(briefContent?.trim()) ||
+    taskCount > 0
+  )
 }
 
 /** Returns the newest unresolved relay-blocked notice unless a newer owner message already took over. */

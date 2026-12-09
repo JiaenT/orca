@@ -15,6 +15,7 @@ export {
   cutBotGroupThreadTitle,
   BotGroupLatestSchema,
   BotGroupPeerScopeSchema,
+  BotGroupPmoApprovalModeSchema,
   BotGroupRemoteBotsSchema,
   BotGroupRemoteMemberSchema,
   BotGroupReplyMode,
@@ -25,6 +26,7 @@ export {
   type BotGroupLatest,
   type BotGroupMember,
   type BotGroupPeerScope,
+  type BotGroupPmoApprovalMode,
   type BotGroupRemoteMember,
   type BotGroupThread,
   type LegacyBotGroup
@@ -160,6 +162,15 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     pausedAfter: z.number().int().positive().optional(),
     /** Guardrail notice stored when auto-relay was blocked by cap or pause switch. */
     relayBlocked: BotGroupRelayBlockedSchema.optional().catch(undefined),
+    /** Resolution notice posted when an Inbox approval tied to this room settles. */
+    approvalNotice: z
+      .object({
+        approvalId: z.string(),
+        decision: z.enum(['approved', 'rejected']),
+        text: z.string()
+      })
+      .optional()
+      .catch(undefined),
     /** A member's line for a change to its items made outside the room, such as the owner's answer: a
      *  request of its own, like a person's post, that hand-offs, peer mail and Stop attach to. */
     fromItems: z.literal(true).optional(),

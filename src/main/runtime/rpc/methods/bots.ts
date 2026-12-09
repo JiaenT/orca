@@ -25,6 +25,8 @@ import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat
 import { BOT_CREATE_METHOD } from './bots-create'
 import { BOT_DELETE_METHOD } from './bots-delete'
 import { BOT_ORG_METHODS } from './bots-org'
+import { BOT_APPROVAL_METHODS } from './bots-approvals'
+import { BOT_PMO_METHODS } from './bots-pmo'
 import { updateBot } from './bots-update'
 import { BOT_AGENT_CHOICES_METHOD, hostOffersNewChatAgent } from './bots-agent-choices'
 import { BOT_CHATS_METHODS, botChatsSummary, readBotChats } from './bots-chats'
@@ -244,6 +246,8 @@ export const BOT_METHODS = [
     })
   }),
   ...BOT_ORG_METHODS,
+  ...BOT_APPROVAL_METHODS,
+  ...BOT_PMO_METHODS,
   BOT_DELETE_METHOD,
   ...BOT_KICKOFF_METHODS,
   defineMethod({

@@ -29991,7 +29991,20 @@
         "togglePanel": "项目面板",
         "badgeWithCount": "项目群 · {{count}} 个仓库",
         "badge": "项目群",
-        "pausedBadge": "接力已暂停"
+        "pausedBadge": "接力已暂停",
+        "pendingApprovalsHeading": "待审批事项",
+        "pmoRefreshBriefPrompt": "请结合本群近期讨论和任务看板进展，使用 `orca bot pmo brief write --group {{groupId}}` 精炼更新 PROJECT.md（保持一页纸结构），并简要汇报更新内容。",
+        "pmoOwnerTag": "PMO：{{name}}",
+        "refreshingBrief": "更新中…",
+        "refreshBrief": "更新简报",
+        "pmoToggleLabel": "拉入项目管家（PMO）维护项目与 Onepage",
+        "pmoToggleHint": "授予唯一 PROJECT.md 写权限，并自动配备内置项目管理 Skill。",
+        "pmoAgentLabel": "PMO Agent",
+        "pmoReuseOption": "{{name}}（PMO · 复用）",
+        "pmoCreateOption": "+ 新建并拉入一位 PMO Agent",
+        "pmoApprovalModeLabel": "拉人与建单策略",
+        "pmoModeApprove": "进收件箱审批（默认）",
+        "pmoModeAuto": "允许 PMO 自主执行"
       },
       "tasks": {
         "statusInProgress": "开发中",
@@ -30896,7 +30909,10 @@
       "orgManagerNotFound": "未找到所选的上级 Agent。",
       "orgCycle": "不能指定该上级，否则会形成循环汇报关系。",
       "groupTaskCodeTaken": "已有其他任务使用该单号。",
-      "groupTaskNotFound": "该任务不存在或已被删除。"
+      "groupTaskNotFound": "该任务不存在或已被删除。",
+      "approvalNotFound": "未找到该审批单。",
+      "approvalAlreadyResolved": "该审批单已处理完成。",
+      "pmoForbidden": "只有本群指定的 PMO Agent 才能执行该操作。"
     },
     "slack": {
       "setup": {
@@ -31305,7 +31321,10 @@
       "fieldDelegation": "派活权限",
       "policyDirectReports": "仅限直属下属（默认）",
       "policyAskBefore": "派活前需我确认",
-      "policyDisabled": "禁止派活"
+      "policyDisabled": "禁止派活",
+      "badgePmo": "PMO",
+      "fieldPmoRole": "项目管家（PMO）",
+      "fieldPmoHint": "自动配备内置项目管理 Skill，可在多个项目群中复用。"
     }
   },
   "speechModelUpdate": {
@@ -31710,7 +31729,37 @@
     "inbox": {
       "pageTitle": "收件箱",
       "emptyPendingTitle": "全部处理完毕",
-      "emptyPendingDesc": "待审批事项与 Agent 提问会统一汇聚到这里。"
+      "emptyPendingDesc": "待审批事项与 Agent 提问会统一汇聚到这里。",
+      "kindAddMembers": "拉人组队",
+      "kindCreateTask": "建单派活",
+      "kindDelegateHandoff": "跨人派活",
+      "kindDecision": "决策拍板",
+      "statusPending": "待处理",
+      "statusApproved": "已批准",
+      "statusRejected": "已驳回",
+      "statusFailed": "执行失败",
+      "detailMembers": "拟拉入成员",
+      "detailAssignee": "负责人",
+      "detailBranch": "分支",
+      "detailRecommendation": "建议方案",
+      "resolveFailed": "执行失败。",
+      "approvedToast": "已批准并执行。",
+      "rejectedToast": "已驳回。",
+      "notePlaceholder": "可选备注或驳回原因…",
+      "rejecting": "驳回中…",
+      "reject": "驳回",
+      "approving": "执行中…",
+      "approveAndExecute": "批准并执行",
+      "resolutionNoteLabel": "处理备注",
+      "errorLabel": "错误信息",
+      "replyToAgent": "去回复",
+      "tabPending": "待处理（{{count}}）",
+      "tabResolved": "已处理（{{count}}）",
+      "refresh": "刷新收件箱",
+      "sectionApprovals": "待审批事项",
+      "sectionNeedsYou": "Agent 需要你",
+      "emptyResolvedTitle": "暂无已处理记录",
+      "emptyResolvedDesc": "已批准和已驳回的审批单会保留在这里。"
     }
   }
 }

@@ -1,6 +1,7 @@
 import type { Bot } from '../../shared/bot-types'
 import {
   activeTasksForBot,
+  effectiveBotGroupPmoApprovalMode,
   sortBotGroupTasks,
   type BotGroup,
   type BotGroupTask
@@ -63,12 +64,20 @@ export async function buildBotGroupProjectContext(
   ])
   const briefText = brief.content.trim()
   const activeTasks = sortBotGroupTasks(tasksDoc.tasks.filter((task) => task.status !== 'done'))
-  if (matchedRepos.length === 0 && briefText.length === 0 && tasksDoc.tasks.length === 0) {
+  if (
+    matchedRepos.length === 0 &&
+    briefText.length === 0 &&
+    tasksDoc.tasks.length === 0 &&
+    !group.pmoBotId
+  ) {
     return undefined
   }
 
   const allBots = groups.runtime.bots?.list?.() ?? []
   const botNamesById = new Map(allBots.map((bot) => [bot.id, bot.name]))
+  const pmoBot = group.pmoBotId
+    ? allBots.find((candidate) => candidate.id === group.pmoBotId)
+    : null
   const localMemberLines = group.members.flatMap((member) => {
     const bot = allBots.find((candidate) => candidate.id === member.botId)
     if (!bot) {
@@ -76,15 +85,21 @@ export async function buildBotGroupProjectContext(
     }
     const status = bot.paused ? 'paused' : 'active'
     const assignedCodes = activeTasksForBot(activeTasks, bot.id).map((task) => task.code)
+    const pmoNote = group.pmoBotId === bot.id ? ', role: PMO' : ''
     const tasksNote = assignedCodes.length > 0 ? `, tasks: ${assignedCodes.join(', ')}` : ''
-    return [`- ${bot.name} (engine: ${bot.agent}, status: ${status}${tasksNote})`]
+    return [`- ${bot.name} (engine: ${bot.agent}, status: ${status}${pmoNote}${tasksNote})`]
   })
   const remoteMemberLines = (group.remoteMembers ?? []).map(
     (member) => `- ${member.name} (engine: ${member.agent}, host: ${member.computer})`
   )
   const memberLines = [...localMemberLines, ...remoteMemberLines]
 
-  const sections: string[] = []
+  const sections: string[] = [`Group ID: ${group.id}`]
+  if (pmoBot) {
+    sections.push(
+      `Project Manager (PMO): ${pmoBot.name} (approvalMode: ${effectiveBotGroupPmoApprovalMode(group)})\nNote: Only ${pmoBot.name} may update PROJECT.md using \`orca bot pmo brief write --group ${group.id}\`.`
+    )
+  }
   if (matchedRepos.length > 0) {
     sections.push(
       `Bound projects:\n${matchedRepos

@@ -30,6 +30,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     u.title !== undefined ||
     u.reportsTo !== undefined ||
     u.isLead !== undefined ||
+    u.isProjectManager !== undefined ||
     u.delegationPolicy !== undefined
   ) {
     ownerOnly(
@@ -63,7 +64,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     await botToolRelay.revokeHostMcp(bot.id, home)
     context.runtime.notifyMcpServersChanged()
   }
-  if (params.updates.agent !== undefined) {
+  if (params.updates.agent !== undefined || params.updates.isProjectManager !== undefined) {
     void linkBotOwnSkills(botHomeFolder(bot), { agent: bot.agent }).catch(() => {})
   }
   if (params.updates.paused === true) {

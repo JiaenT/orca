@@ -259,4 +259,31 @@ describe('project room brief & context auto-injection', () => {
     )
     expect(context).not.toContain('BS-99')
   })
+
+  it('includes group ID, PMO header, and PMO member role in project room context', async () => {
+    const botsRoot = tempBotsRoot()
+    const group = makeGroup({
+      projectRepoIds: ['repo-1'],
+      pmoBotId: 'bot-pmo',
+      pmoApprovalMode: 'approve',
+      members: [
+        { botId: 'bot-pmo', sessionId: 'bot-group-member-pmo' },
+        { botId: 'bot-a', sessionId: 'bot-group-member-a' }
+      ]
+    })
+    const repo = makeRepo('repo-1', 'big_smart', '/tmp/big_smart')
+    const pmoBot: Bot = { ...makeBot('bot-pmo', 'PMO', 'claude'), isProjectManager: true }
+    const bots = [pmoBot, makeBot('bot-a', 'Architect', 'claude')]
+    const host: BotGroupProjectContextHost = {
+      runtime: {
+        listRepos: () => [repo],
+        bots: { list: () => bots }
+      }
+    }
+
+    const context = await buildBotGroupProjectContext(host, group, botsRoot)
+    expect(context).toContain('Group ID: group-1')
+    expect(context).toContain('Project Manager (PMO): PMO (approvalMode: approve)')
+    expect(context).toContain('- PMO (engine: claude, status: active, role: PMO)')
+  })
 })

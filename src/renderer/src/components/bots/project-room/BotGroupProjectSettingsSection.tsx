@@ -1,15 +1,26 @@
-import { Check, FolderGit2 } from 'lucide-react'
+import { FolderGit2 } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import type { Bot } from '../../../../../shared/bot-types'
 import {
   BOT_GROUP_AUTO_RELAY_CAP_OPTIONS,
   BOT_GROUP_PROJECT_BRIEF_MAX_CHARS
 } from '../../../../../shared/bots/bot-group'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import {
+  BotGroupPmoSettingsControl,
+  type BotGroupPmoDraftState
+} from './BotGroupPmoSettingsControl'
 
 export function BotGroupProjectSettingsSection({
+  allBots,
+  canAssignPmo,
+  pmoState,
+  onChangePmoState,
   projectRepoIds,
   onChangeRepoIds,
   autoRelayCap,
@@ -18,6 +29,10 @@ export function BotGroupProjectSettingsSection({
   onChangeProjectBrief,
   disabled
 }: {
+  allBots: readonly Bot[]
+  canAssignPmo: boolean
+  pmoState: BotGroupPmoDraftState
+  onChangePmoState: (next: BotGroupPmoDraftState) => void
   projectRepoIds: readonly string[]
   onChangeRepoIds: (repoIds: string[]) => void
   autoRelayCap: number | null
@@ -44,6 +59,15 @@ export function BotGroupProjectSettingsSection({
 
   return (
     <div className="space-y-3 border-t border-border/70 pt-3">
+      {canAssignPmo ? (
+        <BotGroupPmoSettingsControl
+          allBots={allBots}
+          value={pmoState}
+          onChange={onChangePmoState}
+          disabled={disabled}
+        />
+      ) : null}
+
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <Label>
@@ -58,25 +82,30 @@ export function BotGroupProjectSettingsSection({
           </span>
         </div>
         {localRepos.length > 0 ? (
-          <div className="scrollbar-sleek max-h-28 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-background/40 p-1">
+          <div className="scrollbar-sleek max-h-28 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-background/40 p-1.5">
             {localRepos.map((repo) => {
               const checked = projectRepoIds.includes(repo.id)
+              const repoCheckId = `bot-group-repo-${repo.id}`
               return (
-                <button
+                <div
                   key={repo.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => toggleRepo(repo.id)}
-                  className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors ${
-                    checked
-                      ? 'bg-accent text-foreground'
-                      : 'text-muted-foreground hover:bg-accent/50'
-                  }`}
+                  className="flex items-center gap-2 rounded px-1.5 py-1 hover:bg-accent/50"
                 >
-                  <FolderGit2 className="size-3.5 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
-                  {checked ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
-                </button>
+                  <Checkbox
+                    id={repoCheckId}
+                    checked={checked}
+                    disabled={disabled}
+                    onCheckedChange={() => toggleRepo(repo.id)}
+                  />
+                  <Label
+                    htmlFor={repoCheckId}
+                    variant="dialog"
+                    className="min-w-0 flex-1 cursor-pointer"
+                  >
+                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
+                  </Label>
+                </div>
               )
             })}
           </div>
@@ -92,30 +121,35 @@ export function BotGroupProjectSettingsSection({
 
       <div className="space-y-1.5">
         <Label>{t('bots.groups.projectRoom.autoRelayCapLabel', 'Auto-relay round cap')}</Label>
-        <div className="grid grid-cols-4 gap-1 rounded-md border border-border/70 bg-background/40 p-1">
+        <ToggleGroup
+          type="single"
+          variant="segmented-card"
+          size="sm"
+          disabled={disabled}
+          value={autoRelayCap === null ? 'unlimited' : String(autoRelayCap)}
+          onValueChange={(next) => {
+            if (!next) {
+              return
+            }
+            onChangeAutoRelayCap(next === 'unlimited' ? null : Number(next))
+          }}
+          className="w-full grid-cols-4"
+        >
           {BOT_GROUP_AUTO_RELAY_CAP_OPTIONS.map((option) => {
-            const active = autoRelayCap === option
             const label =
               option === null
                 ? t('bots.groups.projectRoom.capUnlimited', 'Unlimited')
                 : t('bots.groups.projectRoom.capRounds', '{{count}} rounds', { count: option })
             return (
-              <button
+              <ToggleGroupItem
                 key={String(option)}
-                type="button"
-                disabled={disabled}
-                onClick={() => onChangeAutoRelayCap(option)}
-                className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                value={option === null ? 'unlimited' : String(option)}
               >
                 {label}
-              </button>
+              </ToggleGroupItem>
             )
           })}
-        </div>
+        </ToggleGroup>
       </div>
 
       <div className="space-y-1.5">

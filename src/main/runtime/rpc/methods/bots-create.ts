@@ -8,6 +8,8 @@ import { ownerOnly } from './bots-caller-gates'
 import { createBotFromShare } from '../../../bots/sharing/bot-share-create'
 import { botTemplateCreation, createBotFromTemplate } from '../../../bots/bot-template-create'
 import { botShareCreateDeps } from './bots-share-create-deps'
+import { botHomeFolder } from '../../../bots/bot-home'
+import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
 import { defineMethod, InvalidArgumentError } from '../core'
 
 export const BOT_CREATE_METHOD = defineMethod({
@@ -55,6 +57,9 @@ export const BOT_CREATE_METHOD = defineMethod({
       bot = await createBotFromTemplate(botShareCreateDeps(runtime), { ...params, fromTemplate })
     } else {
       bot = await runtime.bots.create(params)
+    }
+    if (bot.isProjectManager) {
+      void linkBotOwnSkills(botHomeFolder(bot), { agent: bot.agent }).catch(() => {})
     }
     if (bot.projectId) {
       runtime.notifyMcpServersChanged?.()

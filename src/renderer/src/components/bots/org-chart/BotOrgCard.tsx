@@ -1,4 +1,5 @@
 import { FileText, MessageSquare, SlidersHorizontal, Star } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab, updateBot } from '@/lib/bot-catalog'
@@ -67,8 +68,13 @@ export function BotOrgCard({
     >
       <div className="flex items-start justify-between gap-2 px-4 pt-3.5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-semibold leading-tight text-foreground">
-            {bot.name}
+          <div className="flex items-center gap-1.5">
+            <span className="min-w-0 truncate text-[13px] font-semibold leading-tight text-foreground">
+              {bot.name}
+            </span>
+            {bot.isProjectManager ? (
+              <Badge variant="compactWarning">{t('bots.org.badgePmo', 'PMO')}</Badge>
+            ) : null}
           </div>
           {bot.title ? (
             <div className="mt-0.5 truncate text-xs text-muted-foreground">{bot.title}</div>

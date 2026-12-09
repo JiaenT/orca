@@ -278,6 +278,8 @@ export const BotSchema = lazyZodSchema(() =>
     reportsTo: z.string().min(1).optional().catch(undefined),
     /** Whether this bot is starred as a team lead in the org chart. */
     isLead: z.boolean().optional().catch(undefined),
+    /** Whether this bot acts as a project manager (PMO) with the built-in project-management skill. */
+    isProjectManager: z.boolean().optional().catch(undefined),
     /** Delegation governance policy for orchestration handoffs. */
     delegationPolicy: BotDelegationPolicySchema.optional().catch(undefined),
     createdAt: z.number(),

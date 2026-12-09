@@ -11,6 +11,11 @@ import {
 import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory-lines'
 import type { Bot } from '../../shared/bot-types'
 import { starterSoul } from '../../shared/bot-soul'
+import {
+  BOT_PMO_SKILL_RELATIVE_PATH,
+  buildBotPmoSkillMarkdown
+} from '../../shared/bots/bot-pmo-skill'
+import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { normalizeRuntimePathForComparison } from '../../shared/file-access/cross-platform-path'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
@@ -164,6 +169,8 @@ export function botAgentsSystemSection(bot: Pick<Bot, 'name'>, orgSection?: stri
   return extra ? `${base}\n\n${extra}` : base
 }
 
+export const BOT_HOME_ORCA_CLI = process.platform === 'win32' ? 'orca' : ORCA_CLI_SHELL_LAUNCHER
+
 /** Orca owns these headers and rewrites them on drift while preserving custom AGENTS.md instructions. */
 export function generatedBotHomeFiles(
   bot: Bot,
@@ -171,7 +178,7 @@ export function generatedBotHomeFiles(
   orgSection?: string | null
 ): BotHomeFile[] {
   const clearedLook = bot.avatarRevision ? null : undefined
-  return [
+  const files: BotHomeFile[] = [
     {
       path: 'AGENTS.md',
       text: mergeBotAgentsSystemUpdate(existingAgentsMd, botAgentsSystemSection(bot, orgSection))
@@ -186,6 +193,7 @@ export function generatedBotHomeFiles(
           ...(bot.title ? { title: bot.title } : {}),
           ...(bot.reportsTo ? { reportsTo: bot.reportsTo } : {}),
           ...(bot.isLead ? { isLead: true } : {}),
+          ...(bot.isProjectManager ? { isProjectManager: true } : {}),
           ...(bot.delegationPolicy ? { delegationPolicy: bot.delegationPolicy } : {}),
           agent: bot.agent,
           avatar: bot.avatar,
@@ -204,6 +212,13 @@ export function generatedBotHomeFiles(
       )}\n`
     }
   ]
+  if (bot.isProjectManager) {
+    files.push({
+      path: BOT_PMO_SKILL_RELATIVE_PATH,
+      text: buildBotPmoSkillMarkdown(bot.name, BOT_HOME_ORCA_CLI)
+    })
+  }
+  return files
 }
 
 /** The user's own; written only when missing, so a re-created bot keeps its soul and memory. A bot
@@ -246,7 +261,16 @@ export async function writeBotHome(
     const path = join(folder, file.path)
     const current = file.path === 'AGENTS.md' ? existingAgentsMd : await fs.readText(path)
     if (current !== file.text) {
+      if (file.path.includes('/')) {
+        await fs.makeDirectory(dirname(path))
+      }
       await fs.writeText(path, file.text)
+    }
+  }
+  if (!bot.isProjectManager) {
+    const pmoSkillPath = join(folder, BOT_PMO_SKILL_RELATIVE_PATH)
+    if ((await fs.readText(pmoSkillPath)) !== null) {
+      await fs.removeTree(dirname(pmoSkillPath)).catch(() => undefined)
     }
   }
 }

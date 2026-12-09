@@ -35,6 +35,7 @@ export function botOrgChanged(before: Bot, after: Bot): boolean {
     before.title !== after.title ||
     before.reportsTo !== after.reportsTo ||
     before.isLead !== after.isLead ||
+    before.isProjectManager !== after.isProjectManager ||
     before.delegationPolicy !== after.delegationPolicy
   )
 }

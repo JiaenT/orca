@@ -105,6 +105,8 @@ export const BotGroupLatestSchema = lazyZodSchema(() =>
   })
 )
 
+export const BotGroupPmoApprovalModeSchema = lazyZodSchema(() => z.enum(['approve', 'auto']))
+
 export const BotGroupSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
@@ -132,6 +134,10 @@ export const BotGroupSchema = lazyZodSchema(() =>
       .catch(undefined),
     /** Owner pause switch that blocks queued and next auto-relay handoffs immediately. */
     relayPaused: z.boolean().optional().catch(undefined),
+    /** Optional assigned PMO bot id with exclusive PROJECT.md write authority. */
+    pmoBotId: z.string().min(1).optional().catch(undefined),
+    /** Whether PMO member-adds and task creation queue in Inbox ('approve') or run directly ('auto'). */
+    pmoApprovalMode: BotGroupPmoApprovalModeSchema.optional().catch(undefined),
     /** Listed beside the record, never in it: its place in the sidebar, set by a drag. */
     sidebarOrder: z.number().int().nonnegative().optional(),
     /** Listed beside the record, never in it. Older hosts list neither. */
@@ -161,6 +167,7 @@ export const LegacyBotGroupSchema = lazyZodSchema(() =>
 )
 
 export type BotGroupReplyMode = z.infer<typeof BotGroupReplyMode>
+export type BotGroupPmoApprovalMode = z.infer<typeof BotGroupPmoApprovalModeSchema>
 export type BotGroupMember = z.infer<typeof BotGroupMemberSchema>
 export type BotGroupRemoteMember = z.infer<typeof BotGroupRemoteMemberSchema>
 export type BotGroupThread = z.infer<typeof BotGroupThreadSchema>

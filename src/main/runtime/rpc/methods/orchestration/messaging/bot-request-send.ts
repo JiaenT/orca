@@ -16,8 +16,6 @@ import { requestAskersOf } from '../../../../../bots/bot-request-askers-of'
 import type { BotRequestAdmission } from '../../../../orchestration/db/bot-requests/bot-request-store'
 import {
   BOT_REQUEST_TYPE_REFUSAL,
-  botNotFound,
-  botRequestRefusal,
   isBotRequestPurpose
 } from '../../../../../bots/bot-request-policy'
 import { generateId } from '../../../../orchestration/db/generated-id'
@@ -29,9 +27,9 @@ import {
   readActingSender,
   receivingBot,
   refuse,
-  toOtherChat,
   type ActingMail
 } from './bot-recipient'
+import { checkBotRequestTarget, maybeQueueDelegatedHandoffApproval } from './bot-request-preflight'
 import { exposeMessage } from './mailbox-message-receipt'
 import { botChatMailReachNow } from '../../bots-chats'
 import { resolveItem } from '../../bots-items-write-support'
@@ -122,31 +120,20 @@ async function admitBotRequestMail(
   const chain = botRequestChain(db, acting.sessionId, acting.turn)
   const inGroup = isBotGroupMemberSession(acting.sessionId)
   /** Checked now and again just before storing, after every wait, against the bot as it is then. */
-  const check = () => {
-    const allBots = runtime.bots.list()
-    const bot = allBots.find((entry) => entry.id === receiving.bot.id)
-    const senderBot = acting.bot
-      ? (allBots.find((entry) => entry.id === acting.bot?.id) ?? acting.bot)
-      : null
-    const refusal = bot
-      ? botRequestRefusal({
-          enabled: runtime.bots.enabled(),
-          target: bot,
-          senderBotId: acting.bot?.id ?? null,
-          senderBot,
-          allBots,
-          toOtherChat: toOtherChat(receiving, acting.sessionId),
-          type: params.type,
-          fromWorker: acting.worker !== undefined,
-          inGroup
-        })
-      : botNotFound(receiving.bot.name, allBots)
-    if (refusal || !bot || !isBotRequestPurpose(params.type)) {
-      return refuse(refusal ?? BOT_REQUEST_TYPE_REFUSAL)
-    }
-    return { bot, purpose: params.type }
+  const check = () => checkBotRequestTarget({ runtime, params, receiving, acting }, inGroup)
+  const initial = check()
+  const queued = await maybeQueueDelegatedHandoffApproval(
+    { runtime, params, receiving, acting },
+    initial,
+    inGroup
+  )
+  if (queued) {
+    return queued
   }
-  const { bot: target, purpose } = check()
+  if (initial.refusal || !initial.bot || !isBotRequestPurpose(params.type)) {
+    return refuse(initial.refusal ?? BOT_REQUEST_TYPE_REFUSAL)
+  }
+  const { bot: target, purpose } = { bot: initial.bot, purpose: params.type }
   const groupScope = isBotGroupMemberSession(acting.sessionId)
     ? await runtimeBotGroups(runtime).peerScope(acting.sessionId, target.id, acting.turn)
     : null
@@ -236,7 +223,10 @@ async function admitBotRequestMail(
       throw new OrchestrationError(recipient.code, recipient.message)
     }
     // The bot may have been paused or removed while the Chat was found.
-    check()
+    const checked = check()
+    if (checked.refusal || !checked.bot || !isBotRequestPurpose(params.type)) {
+      return refuse(checked.refusal ?? BOT_REQUEST_TYPE_REFUSAL)
+    }
     runtimeBotGroups(runtime).assertPeerScope(groupScope)
     const mail = {
       id: messageId,

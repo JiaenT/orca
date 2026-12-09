@@ -63,7 +63,10 @@ export async function createBotGroup(
       ...home,
       members,
       ...(remoteMembers.length > 0 ? { remoteMembers } : {}),
-      ...buildBotGroupProjectCreateFields(input),
+      ...buildBotGroupProjectCreateFields({
+        ...input,
+        pmoBotId: input.pmoBotId && input.botIds.includes(input.pmoBotId) ? input.pmoBotId : null
+      }),
       replyMode: { kind: 'bot', botId: bots[0].id },
       createdAt: Date.now()
     }
@@ -223,7 +226,15 @@ async function retireMembers(groups: BotGroupRuntime, next: BotGroup): Promise<B
     replyMode:
       replyMode.kind === 'bot' && !next.members.some((member) => member.botId === replyMode.botId)
         ? { kind: 'mentions' }
-        : replyMode
+        : replyMode,
+    pmoBotId:
+      next.pmoBotId && !next.members.some((member) => member.botId === next.pmoBotId)
+        ? undefined
+        : next.pmoBotId,
+    pmoApprovalMode:
+      next.pmoBotId && !next.members.some((member) => member.botId === next.pmoBotId)
+        ? undefined
+        : next.pmoApprovalMode
   }
   const kept = new Set(
     botGroupRoomMembers(group)

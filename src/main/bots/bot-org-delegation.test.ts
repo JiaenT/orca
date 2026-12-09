@@ -198,6 +198,43 @@ describe('bot-org delegation, home sync & turn hot-reload', () => {
     expect('title' in plainJson).toBe(false)
     expect('reportsTo' in plainJson).toBe(false)
     expect('delegationPolicy' in plainJson).toBe(false)
+
+    // PMO bots materialize skills/project-management/SKILL.md and prune it when unassigned.
+    let removedTreePath: string | null = null
+    const pmo = makeBot({ id: 'pmo', name: 'PMO', title: 'PMO', isProjectManager: true })
+    const pmoSection = buildBotOrgInstructionsSection(pmo, [pmo], 'orca')
+    await writeBotHome(
+      {
+        ...fs,
+        removeTree: async (p: string) => {
+          removedTreePath = p
+        }
+      },
+      '/tmp/bot-home-pmo',
+      pmo,
+      undefined,
+      pmoSection
+    )
+    expect(files.get(join('/tmp/bot-home-pmo', 'skills/project-management/SKILL.md'))).toContain(
+      '"${ORCA_CLI_COMMAND:-orca}" bot pmo brief write'
+    )
+    expect(files.get(join('/tmp/bot-home-pmo', 'AGENTS.md'))).toContain(
+      '## Project Management (PMO)'
+    )
+
+    await writeBotHome(
+      {
+        ...fs,
+        removeTree: async (p: string) => {
+          removedTreePath = p
+        }
+      },
+      '/tmp/bot-home-pmo',
+      { ...pmo, isProjectManager: false },
+      undefined,
+      null
+    )
+    expect(removedTreePath).toContain('project-management')
   })
 
   it('hot-reloads org context mid-session when reporting lines change', async () => {

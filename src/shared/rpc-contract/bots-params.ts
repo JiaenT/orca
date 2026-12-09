@@ -227,6 +227,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     title,
     reportsTo,
     isLead,
+    isProjectManager,
     delegationPolicy,
     ...rest
   } = updates
@@ -250,6 +251,11 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     delete next.isLead
   } else if (isLead === true) {
     next.isLead = true
+  }
+  if (isProjectManager === false) {
+    delete next.isProjectManager
+  } else if (isProjectManager === true) {
+    next.isProjectManager = true
   }
   if (delegationPolicy === null) {
     delete next.delegationPolicy

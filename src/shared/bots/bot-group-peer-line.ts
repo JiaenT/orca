@@ -8,10 +8,14 @@ export type BotGroupPeerLine =
   | { kind: 'items'; bot: string }
   | { kind: 'paused'; count: number }
   | { kind: 'relay-paused' }
+  | { kind: 'approval-notice'; text: string }
 
 /** A row with no stored requester or replier (older ones too) is a plain follow-up: the room's
  *  loaded history cannot say which peer, if any, it answered. */
 export function botGroupPeerLine(message: BotGroupMessage): BotGroupPeerLine {
+  if (message.approvalNotice) {
+    return { kind: 'approval-notice', text: message.approvalNotice.text }
+  }
   if (message.relayBlocked?.reason === 'paused') {
     return { kind: 'relay-paused' }
   }

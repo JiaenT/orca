@@ -29625,7 +29625,10 @@
       "orgManagerNotFound": "The selected manager was not found.",
       "orgCycle": "Cannot assign that manager because it would create a reporting cycle.",
       "groupTaskCodeTaken": "Another task already uses that ID.",
-      "groupTaskNotFound": "That task was removed or not found."
+      "groupTaskNotFound": "That task was removed or not found.",
+      "approvalNotFound": "That approval request was not found.",
+      "approvalAlreadyResolved": "That approval request was already resolved.",
+      "pmoForbidden": "Only the assigned PMO Agent of this room can perform that action."
     },
     "slack": {
       "setup": {
@@ -30747,7 +30750,20 @@
         "togglePanel": "Project panel",
         "badgeWithCount": "Project room · {{count}}",
         "badge": "Project room",
-        "pausedBadge": "Relay paused"
+        "pausedBadge": "Relay paused",
+        "pendingApprovalsHeading": "Pending Approvals",
+        "pmoRefreshBriefPrompt": "Please review the recent discussion and active tasks in this room, update PROJECT.md as a concise Onepage using `orca bot pmo brief write --group {{groupId}}`, and summarize what changed.",
+        "pmoOwnerTag": "PMO: {{name}}",
+        "refreshingBrief": "Updating…",
+        "refreshBrief": "Update brief",
+        "pmoToggleLabel": "Assign a PMO to maintain this project & Onepage",
+        "pmoToggleHint": "Grants exclusive PROJECT.md write access and built-in project-management skills.",
+        "pmoAgentLabel": "PMO Agent",
+        "pmoReuseOption": "{{name}} (PMO · reuse)",
+        "pmoCreateOption": "+ Create & add a new PMO Agent",
+        "pmoApprovalModeLabel": "Staffing & task policy",
+        "pmoModeApprove": "Inbox approval (default)",
+        "pmoModeAuto": "PMO auto-execute"
       },
       "tasks": {
         "statusInProgress": "In Progress",
@@ -33129,7 +33145,10 @@
       "fieldDelegation": "Delegation policy",
       "policyDirectReports": "Direct reports only",
       "policyAskBefore": "Ask owner before delegating",
-      "policyDisabled": "Disabled"
+      "policyDisabled": "Disabled",
+      "badgePmo": "PMO",
+      "fieldPmoRole": "Project Manager (PMO)",
+      "fieldPmoHint": "Equips the built-in project-management skill and can be reused across rooms."
     }
   },
   "plugins": {
@@ -33691,7 +33710,37 @@
     "inbox": {
       "pageTitle": "Inbox",
       "emptyPendingTitle": "All caught up",
-      "emptyPendingDesc": "Pending PMO approvals and Agent questions will appear here."
+      "emptyPendingDesc": "Pending PMO approvals and Agent questions will appear here.",
+      "kindAddMembers": "Add members",
+      "kindCreateTask": "Create task",
+      "kindDelegateHandoff": "Delegation",
+      "kindDecision": "Decision",
+      "statusPending": "Pending",
+      "statusApproved": "Approved",
+      "statusRejected": "Rejected",
+      "statusFailed": "Failed",
+      "detailMembers": "Members",
+      "detailAssignee": "Assignee",
+      "detailBranch": "Branch",
+      "detailRecommendation": "Recommendation",
+      "resolveFailed": "Execution failed.",
+      "approvedToast": "Approved and executed.",
+      "rejectedToast": "Rejected.",
+      "notePlaceholder": "Optional note or rejection reason…",
+      "rejecting": "Rejecting…",
+      "reject": "Reject",
+      "approving": "Executing…",
+      "approveAndExecute": "Approve & execute",
+      "resolutionNoteLabel": "Note",
+      "errorLabel": "Error",
+      "replyToAgent": "Reply",
+      "tabPending": "Pending ({{count}})",
+      "tabResolved": "Resolved ({{count}})",
+      "refresh": "Refresh inbox",
+      "sectionApprovals": "Approvals",
+      "sectionNeedsYou": "Agent Needs you",
+      "emptyResolvedTitle": "No resolved approvals yet",
+      "emptyResolvedDesc": "Approved and rejected items will stay recorded here."
     }
   }
 }

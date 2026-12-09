@@ -46,6 +46,9 @@ export const BOT_ERROR_CODES = [
   'bot_org_cycle',
   'bot_group_task_code_taken',
   'bot_group_task_not_found',
+  'bot_approval_not_found',
+  'bot_approval_already_resolved',
+  'bot_pmo_forbidden',
   BOT_OFFER_ALREADY_ANSWERED
 ] as const
 
@@ -73,6 +76,10 @@ export const BotCreate = lazyZodSchema(() =>
     handOff: HandedWorkspaces.optional(),
     /** Made in Hand to bot: its first turn is the hand-over (`bots.takeOver`), sent once the workspace moved. */
     takingOver: z.literal(true).optional(),
+    /** Optional organization title, e.g. PMO, CEO, Engineer. */
+    title: z.string().max(BOT_TITLE_MAX_LENGTH).optional(),
+    /** Whether this bot is created with the PMO role and built-in project-management skill. */
+    isProjectManager: z.boolean().optional(),
     /** What the new bot is for, from a template or a proposal: seeded into its SOUL.md before its first turn. */
     seed: BotProposalSeedSchema.optional(),
     /** The bot-create card the owner accepted: the proposing bot and that card's id. */
@@ -200,6 +207,7 @@ export const BotUpdate = lazyZodSchema(() =>
         title: z.string().max(BOT_TITLE_MAX_LENGTH).nullable().optional(),
         reportsTo: z.string().min(1).nullable().optional(),
         isLead: z.boolean().optional(),
+        isProjectManager: z.boolean().optional(),
         delegationPolicy: BotDelegationPolicySchema.nullable().optional()
       })
       // Strict so a phone's unknown key fails the phone gate instead of being dropped.

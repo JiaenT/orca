@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -41,12 +42,14 @@ export function BotOrgEditPopover({
   const titleInputId = useId()
   const reportsToId = useId()
   const policyId = useId()
+  const pmoId = useId()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(bot.title ?? '')
   const [reportsTo, setReportsTo] = useState(bot.reportsTo ?? '')
   const [policy, setPolicy] = useState<BotDelegationPolicy>(
     bot.delegationPolicy ?? DEFAULT_BOT_DELEGATION_POLICY
   )
+  const [isProjectManager, setIsProjectManager] = useState(bot.isProjectManager === true)
   const [saving, setSaving] = useState(false)
 
   const handleOpenChange = (nextOpen: boolean): void => {
@@ -55,6 +58,7 @@ export function BotOrgEditPopover({
       setTitle(bot.title ?? '')
       setReportsTo(bot.reportsTo ?? '')
       setPolicy(bot.delegationPolicy ?? DEFAULT_BOT_DELEGATION_POLICY)
+      setIsProjectManager(bot.isProjectManager === true)
     }
   }
 
@@ -71,6 +75,7 @@ export function BotOrgEditPopover({
       await updateBot(bot, {
         title: nextTitle ? nextTitle : null,
         reportsTo: reportsTo ? reportsTo : null,
+        isProjectManager,
         delegationPolicy: policy
       })
       setOpen(false)
@@ -157,6 +162,26 @@ export function BotOrgEditPopover({
                 <SelectItem value="disabled">{t('bots.org.policyDisabled', 'Disabled')}</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="flex items-start gap-2 rounded-md border border-border/70 bg-muted/25 p-2">
+            <Checkbox
+              id={pmoId}
+              checked={isProjectManager}
+              onCheckedChange={(checked) => setIsProjectManager(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <Label htmlFor={pmoId} variant="dialog" className="cursor-pointer">
+                {t('bots.org.fieldPmoRole', 'Project Manager (PMO)')}
+              </Label>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {t(
+                  'bots.org.fieldPmoHint',
+                  'Equips the built-in project-management skill and can be reused across rooms.'
+                )}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">

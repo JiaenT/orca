@@ -10,6 +10,9 @@ import {
 } from '../ai-vault/search/ai-vault-search-contract'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
+  BotApprovalCreateParams,
+  BotApprovalResolveParams,
+  BotApprovalsListParams,
   BotGroupBriefRead,
   BotGroupBriefWrite,
   BotGroupCreate,
@@ -26,7 +29,13 @@ import {
   BotGroupTaskUpdate,
   BotGroupTasksList,
   BotGroupTurnRows,
-  BotGroupUpdate
+  BotGroupUpdate,
+  BotInboxNeedsYouParams,
+  BotPmoAddMembersParams,
+  BotPmoBriefReadParams,
+  BotPmoBriefWriteParams,
+  BotPmoTaskCreateParams,
+  BotPmoTaskUpdateParams
 } from '../bots/bot-group'
 import { BotOfferAnswerParams } from '../bots/bot-offer-answers'
 import {
@@ -1414,6 +1423,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.access.redeem': BotAccessRedeem,
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
+  'bots.approvals.create': BotApprovalCreateParams,
+  'bots.approvals.list': BotApprovalsListParams,
+  'bots.approvals.resolve': BotApprovalResolveParams,
   'bots.avatar.read': BotAvatarRead,
   'bots.avatar.slackIcon.upload': BotSlackIconUpload,
   'bots.avatar.slackIcon.wanted': BotSlackIconWanted,
@@ -1495,6 +1507,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.import.done': BotImportDoneCard,
   'bots.import.plan': BotImportPlanCard,
   'bots.import.sources': BotImportSources,
+  'bots.inbox.needsYou': BotInboxNeedsYouParams,
   'bots.items.add': BotItemsAdd,
   'bots.items.cancel': BotItemsCancel,
   'bots.items.comment': BotItemsComment,
@@ -1534,6 +1547,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reservation': BotOfferKey,
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.pmo.addMembers': BotPmoAddMembersParams,
+  'bots.pmo.brief.read': BotPmoBriefReadParams,
+  'bots.pmo.brief.write': BotPmoBriefWriteParams,
+  'bots.pmo.task.create': BotPmoTaskCreateParams,
+  'bots.pmo.task.update': BotPmoTaskUpdateParams,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,

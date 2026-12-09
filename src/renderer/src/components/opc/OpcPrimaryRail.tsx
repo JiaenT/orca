@@ -11,7 +11,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotsEnabled } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
+import { useOpcInboxBadgeCount } from '@/lib/opc-inbox-store'
 import { useAppStore } from '@/store/index'
 
 export const OPC_RAIL_COLLAPSED_WIDTH = 56
@@ -72,12 +74,15 @@ function RailNavButton({
 
 export function OpcPrimaryRail({
   style,
-  inboxCount = 0
+  inboxCount
 }: {
   style?: React.CSSProperties
   inboxCount?: number
 }): React.JSX.Element {
   const t = useTranslate()
+  const botsEnabled = useBotsEnabled()
+  const liveInboxCount = useOpcInboxBadgeCount(botsEnabled && inboxCount === undefined)
+  const resolvedInboxCount = inboxCount ?? liveInboxCount
   const activeView = useAppStore((s) => s.activeView)
   const opcRailExpanded = useAppStore((s) => s.opcRailExpanded)
   const opcSidebarMode = useAppStore((s) => s.opcSidebarMode)
@@ -113,7 +118,7 @@ export function OpcPrimaryRail({
             active={activeView === 'inbox'}
             icon={<Inbox className="size-4 shrink-0" aria-hidden />}
             label={inboxLabel}
-            badgeCount={inboxCount}
+            badgeCount={resolvedInboxCount}
             onClick={openInboxPage}
           />
           <RailNavButton

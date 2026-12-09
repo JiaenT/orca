@@ -20,6 +20,8 @@ export type BotRosterEntry = {
   name: string
   agent: BotAgent
   paused: boolean
+  title?: string
+  isProjectManager?: boolean
   /** SOUL.md's first paragraph, cut to about 120 characters; null until the bot is set up. */
   specialty: string | null
   /** The places its connectors are linked to; linked is not proof the app is installed there. */
@@ -100,13 +102,16 @@ export function botRosterFields(
     | 'linearWorkspaces'
     | 'github'
     | 'discordServers'
-  >
+  > &
+    Partial<Pick<Bot, 'title' | 'isProjectManager'>>
 ): Omit<BotRosterEntry, 'specialty'> {
   return {
     id: bot.id,
     name: bot.name,
     agent: bot.agent,
     paused: bot.paused,
+    ...(bot.title ? { title: bot.title } : {}),
+    ...(bot.isProjectManager ? { isProjectManager: true } : {}),
     linked: botLinkedPlaces(bot)
   }
 }
