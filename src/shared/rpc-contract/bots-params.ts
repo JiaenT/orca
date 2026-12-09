@@ -19,6 +19,7 @@ import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-pri
 import type { BotCreate, BotDelete, BotUpdate } from './bots-lifecycle-params'
 
 export * from './bots-lifecycle-params'
+export { BotWorktreeWorkbenchParams } from '../bots/bot-worktree-workbench'
 
 /** The bot's Activity rows, as its host builds them. */
 export const BotActivityRead = lazyZodSchema(() =>

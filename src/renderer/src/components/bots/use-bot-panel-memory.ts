@@ -1,5 +1,8 @@
 // A bot's page opens with its panel showing until the owner closes it there; Orca then remembers, per bot.
 // Leaving bots puts back how the panel was before, so other workspaces keep their own choice.
+import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
+import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
+import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { useBotForWorkspace } from './bot-workspace'
@@ -52,7 +55,8 @@ export function botPanelStep(
   previous: BotPanelFrame,
   current: BotPanelFrame,
   beforeBots: boolean | null,
-  closedBots: ReadonlySet<string>
+  closedBots: ReadonlySet<string>,
+  leavingToGitWorktree = false
 ): BotPanelStep {
   const requested =
     current.routeRequestId !== previous.routeRequestId || current.open !== previous.open
@@ -63,6 +67,9 @@ export function botPanelStep(
       return requested || wanted === current.open
         ? { beforeBots: before }
         : { open: wanted, beforeBots: before }
+    }
+    if (!requested && leavingToGitWorktree) {
+      return { beforeBots: null, ...(current.open ? { open: false } : {}) }
     }
     return requested || beforeBots === null || beforeBots === current.open
       ? { beforeBots: null }
@@ -77,9 +84,15 @@ export function botPanelStep(
 }
 
 export function useBotPanelMemory(): void {
-  const bot = useBotForWorkspace(useAppStore((s) => s.activeWorktreeId))
+  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
+  const bot = useBotForWorkspace(activeWorktreeId)
   useResetOtherBotConnectorPage(bot)
   const botId = bot?.id ?? null
+  const isGitWorktreeTarget =
+    activeWorktreeId !== null &&
+    parseWorkspaceKey(activeWorktreeId)?.type !== 'folder' &&
+    !isFloatingWorkspaceId(activeWorktreeId) &&
+    !isPersonWorkspaceKey(activeWorktreeId)
   const open = useAppStore((s) => s.rightSidebarOpen)
   const routeRequestId = useAppStore((s) => s.rightSidebarRouteRequestId)
   const last = useRef<BotPanelFrame>({ botId: null, open, routeRequestId })
@@ -88,7 +101,13 @@ export function useBotPanelMemory(): void {
   // Why an effect: the panel follows navigation, which arrives from many places outside this hook.
   useEffect(() => {
     const current = { botId, open, routeRequestId }
-    const step = botPanelStep(last.current, current, beforeBots.current, readClosed())
+    const step = botPanelStep(
+      last.current,
+      current,
+      beforeBots.current,
+      readClosed(),
+      isGitWorktreeTarget
+    )
     last.current = current
     beforeBots.current = step.beforeBots
     if (step.remember) {
@@ -97,5 +116,5 @@ export function useBotPanelMemory(): void {
     if (step.open !== undefined) {
       useAppStore.getState().setRightSidebarOpen(step.open)
     }
-  }, [botId, open, routeRequestId])
+  }, [botId, isGitWorktreeTarget, open, routeRequestId])
 }

@@ -59,6 +59,14 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
             : {})
       }))
     },
+    opcWorktreeModeByWorktree: {},
+    setOpcWorktreeMode: (worktreeId, mode) =>
+      set((state) => ({
+        opcWorktreeModeByWorktree: {
+          ...state.opcWorktreeModeByWorktree,
+          [worktreeId]: mode
+        }
+      })),
     openActivityPage: () => {
       set((state) => ({
         activeView: 'activity',

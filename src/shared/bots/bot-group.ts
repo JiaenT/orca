@@ -115,6 +115,17 @@ export {
 } from './bot-inbox-approvals'
 
 export {
+  BotWorktreeWorkbenchParams,
+  type BotWorktreeWorkbenchInput,
+  type BotWorktreeParticipant,
+  type BotWorktreeLinkedTask,
+  type BotWorktreeCandidateGroup,
+  type BotWorktreeGroupMessage,
+  type BotWorktreeAgentSession,
+  type BotWorktreeWorkbenchSnapshot
+} from './bot-worktree-workbench'
+
+export {
   botGroupSavedTurnNoReplyKind,
   botGroupSavedTurnStatus,
   botGroupTurnEndFields,

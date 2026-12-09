@@ -310,7 +310,14 @@ export function AppWorkspaceShell(props: {
                             'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
                           )}
                         >
-                          <Terminal />
+                          <Terminal
+                            collapsedSidebarHeaderWidth={
+                              layout.leftTitlebarChromeLayout.isFloating
+                                ? layout.collapsedSidebarHeaderWidth
+                                : 0
+                            }
+                            rightSidebarOpen={layout.rightSidebarOpen}
+                          />
                         </RecoverableRenderErrorBoundary>
                       </Suspense>
                     </TerminalWorkbenchContainer>

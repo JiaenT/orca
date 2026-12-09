@@ -21,6 +21,8 @@ import type {
   AutomationsPageVisitMode
 } from './automations-page-location'
 
+export type OpcWorktreeWorkbenchMode = 'activity' | 'diff' | 'terminal'
+
 /** Open an automation (runId null) or one of its runs once its host's list has loaded. */
 export type PendingAutomationRunNavigation = {
   automationId: string
@@ -200,6 +202,8 @@ export type UISliceCore = {
   toggleOpcRailExpanded: () => void
   opcSidebarMode: 'messages' | 'projects'
   setOpcSidebarMode: (mode: 'messages' | 'projects') => void
+  opcWorktreeModeByWorktree: Record<string, OpcWorktreeWorkbenchMode>
+  setOpcWorktreeMode: (worktreeId: string, mode: OpcWorktreeWorkbenchMode) => void
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined

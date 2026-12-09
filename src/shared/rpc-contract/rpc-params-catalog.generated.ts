@@ -35,7 +35,8 @@ import {
   BotPmoBriefReadParams,
   BotPmoBriefWriteParams,
   BotPmoTaskCreateParams,
-  BotPmoTaskUpdateParams
+  BotPmoTaskUpdateParams,
+  BotWorktreeWorkbenchParams
 } from '../bots/bot-group'
 import { BotOfferAnswerParams } from '../bots/bot-offer-answers'
 import {
@@ -1605,6 +1606,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.update': BotUpdate,
   'bots.work.forget': BotWorkForget,
   'bots.work.list': BotWorkList,
+  'bots.worktree.workbench': BotWorktreeWorkbenchParams,
   'browser.addWordToDictionary': PageMenuWord,
   'browser.back': ExpectUrlBrowserTarget,
   'browser.capture.start': BrowserTarget,

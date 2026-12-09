@@ -850,6 +850,7 @@
     "bots.upNext.unseen",
     "bots.work.forget",
     "bots.work.list",
+    "bots.worktree.workbench",
     "browser.extensionList",
     "browser.extensionReload",
     "browser.identity.get",
