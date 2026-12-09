@@ -60,11 +60,13 @@ export type BotMemoryEdits = {
 export function BotMemoryList({
   file,
   edits,
-  onOpenAsFile
+  onOpenAsFile,
+  hideFileHeader = false
 }: {
   file: Pick<BotHomeFile, 'refresh'> & { disk: string }
   edits: BotMemoryEdits
   onOpenAsFile?: () => void
+  hideFileHeader?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [quickAdd, setQuickAdd] = useState('')
@@ -215,43 +217,47 @@ export function BotMemoryList({
 
       <SettingsInsetGroup
         title={
-          <span className="inline-flex items-center gap-1">
-            <span className="font-mono text-2xs">MEMORY.md</span>
-            {onOpenAsFile ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="muted-field-icon"
-                    size="icon-xs"
-                    aria-label={openAsFileLabel}
-                    onClick={onOpenAsFile}
-                  >
-                    <ExternalLink className="size-3" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={4}>
-                  {openAsFileLabel}
-                </TooltipContent>
-              </Tooltip>
-            ) : null}
-          </span>
+          hideFileHeader ? undefined : (
+            <span className="inline-flex items-center gap-1">
+              <span className="font-mono text-2xs">MEMORY.md</span>
+              {onOpenAsFile ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="muted-field-icon"
+                      size="icon-xs"
+                      aria-label={openAsFileLabel}
+                      onClick={onOpenAsFile}
+                    >
+                      <ExternalLink className="size-3" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={4}>
+                    {openAsFileLabel}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+            </span>
+          )
         }
         action={
-          <div className="flex items-center gap-2 text-2xs text-muted-foreground">
-            <span className="tabular-nums">
-              {t('settings.bots.memoryLines', '{{count}} / {{cap}} lines', {
-                count: lines,
-                cap: BOT_MEMORY_INDEX_LINE_CAP
-              })}
-            </span>
-            <div className="h-1 w-10 overflow-hidden rounded-full bg-foreground/10">
-              <div
-                className="h-full rounded-full bg-foreground/60 transition-[width]"
-                style={{ width: `${pct}%` }}
-              />
+          hideFileHeader ? undefined : (
+            <div className="flex items-center gap-2 text-2xs text-muted-foreground">
+              <span className="tabular-nums">
+                {t('settings.bots.memoryLines', '{{count}} / {{cap}} lines', {
+                  count: lines,
+                  cap: BOT_MEMORY_INDEX_LINE_CAP
+                })}
+              </span>
+              <div className="h-1 w-10 overflow-hidden rounded-full bg-foreground/10">
+                <div
+                  className="h-full rounded-full bg-foreground/60 transition-[width]"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
             </div>
-          </div>
+          )
         }
       >
         {editorOnTop ? editor : null}

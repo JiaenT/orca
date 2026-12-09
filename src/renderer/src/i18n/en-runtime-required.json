@@ -1887,6 +1887,10 @@
       "needsYouHeading_one": "1 thing needs you",
       "needsYouHeading_other": "{{count}} things need you"
     },
+    "identity": {
+      "memoryFactCount_one": "{{count}} fact",
+      "memoryFactCount_other": "{{count}} facts"
+    },
     "items": {
       "activity": {
         "onPr": "on PR #{{number}}",

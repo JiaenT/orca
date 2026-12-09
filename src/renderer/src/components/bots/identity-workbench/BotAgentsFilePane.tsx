@@ -154,6 +154,7 @@ export function BotAgentsFilePane({ bot, home }: { bot: Bot; home: BotHome }): R
             <span className="text-xs font-semibold text-foreground" title="AGENTS.md">
               {t('bots.identity.systemFileLabel', 'System')}
             </span>
+            <span className="font-mono text-2xs text-muted-foreground/75">AGENTS.md</span>
             <Badge variant="compactOutline">
               {t('bots.identity.systemAndCustom', 'System + Custom')}
             </Badge>

@@ -1,5 +1,4 @@
 import { Loader2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
@@ -61,27 +60,26 @@ export function BotSoulFilePane({ bot, home }: { bot: Bot; home: BotHome }): Rea
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2">
-          <Badge variant="compactOutline">
-            {t('bots.identity.managedByYou', 'Managed by you')}
-          </Badge>
-          <span className="text-2xs text-muted-foreground">
-            {t('bots.identity.soulSubtitle', 'Defines role, tone, workflow, and guardrails')}
+    <BotSoulEditor
+      key={disk}
+      file={{ ...soul, disk }}
+      label={t('settings.bots.soul', 'Soul')}
+      unifiedCard
+      headerTitle={
+        <>
+          <span className="text-xs font-semibold text-foreground" title="SOUL.md">
+            {t('bots.identity.soulFileLabel', 'Soul')}
           </span>
-        </div>
-        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-2xs text-muted-foreground/75">SOUL.md</span>
+        </>
+      }
+      headerActions={
+        <>
           <BotRoleTemplateMenu onSelect={(tpl) => void applyTemplate(tpl)} />
           <CopyContentButton text={disk} label={t('bots.identity.copyContent', 'Copy')} />
-        </div>
-      </div>
-      <BotSoulEditor
-        key={disk}
-        file={{ ...soul, disk }}
-        label={t('settings.bots.soul', 'Soul')}
-        onOpenAsFile={() => openBotHomeFileTab(bot, home, 'SOUL.md')}
-      />
-    </div>
+        </>
+      }
+      onOpenAsFile={() => openBotHomeFileTab(bot, home, 'SOUL.md')}
+    />
   )
 }

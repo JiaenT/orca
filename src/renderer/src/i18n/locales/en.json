@@ -32987,7 +32987,6 @@
       "topicNameInput": "Memory topic filename",
       "createTopic": "Create",
       "loadingTopics": "Loading…",
-      "noTopics": "No topic files yet.",
       "archiveTag": "Archive",
       "copied": "Copied to clipboard",
       "roleTemplate": "Role template",
@@ -32998,14 +32997,18 @@
       "memorySourceHint": "Saves through Orca memory record so deleted lines stay forgotten.",
       "replaceSoulConfirm": "Replace soul with preset?",
       "replaceSoulConfirmDetail": "Replaces current soul content with the {{role}} preset.",
-      "soulSubtitle": "Defines role, tone, workflow, and guardrails",
       "deleteTopicTitle": "Delete {{file}}?",
       "deleteTopicDetail": "Removes this topic memory file from the bot home folder.",
       "deleteTopic": "Delete topic file",
       "systemFileLabel": "System",
       "soulFileLabel": "Soul",
       "memoryFileLabel": "Memory",
-      "topicFilesFolder": "Topic files"
+      "openFolder": "Open folder",
+      "memoryTreeEmptyHint": "Short facts live in MEMORY.md; longer notes go in memory/*.md",
+      "newNote": "New note",
+      "memoryHistoryView": "History",
+      "memoryFactCount_one": "{{count}} fact",
+      "memoryFactCount_other": "{{count}} facts"
     }
   },
   "plugins": {

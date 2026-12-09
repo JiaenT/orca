@@ -5,9 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
-import { parseBotMemoryFacts } from '../../../../../shared/bot-memory-lines'
 import type { BotHome } from '../../settings/bots/bot-home-files'
-import { useBotHomeFile } from '../../settings/bots/use-bot-home-file'
 import type { BotIdentityInitialFile } from '../settings-view/bot-settings-place'
 import { BotAvatar } from '../BotAvatar'
 import { botAgentLabel } from '../bot-presentation'
@@ -31,14 +29,11 @@ export function BotIdentityWorkbench({
 }): React.JSX.Element {
   const t = useTranslate()
   const [selected, setSelected] = useState<BotIdentityFileSelection>({ kind: initialFile })
-  const memoryPreview = useBotHomeFile(home, 'MEMORY.md')
-  const memoryCount =
-    memoryPreview.disk !== null ? parseBotMemoryFacts(memoryPreview.disk).length : null
   const model = bot.launch?.model
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border/70 bg-foreground/[0.025] px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-0.5 py-0.5">
         <div className="flex min-w-0 items-center gap-3">
           <BotAvatar bot={bot} size="large" className="size-11 rounded-xl text-base" />
           <div className="min-w-0">
@@ -67,12 +62,7 @@ export function BotIdentityWorkbench({
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 @xl/settings-view:grid-cols-[200px_minmax(0,1fr)] @2xl/settings-view:grid-cols-[240px_minmax(0,1fr)]">
-        <BotIdentityFileTree
-          home={home}
-          selected={selected}
-          memoryCount={memoryCount}
-          onSelect={setSelected}
-        />
+        <BotIdentityFileTree bot={bot} home={home} selected={selected} onSelect={setSelected} />
 
         <div className="min-w-0">
           {selected.kind === 'agents' ? <BotAgentsFilePane bot={bot} home={home} /> : null}

@@ -14,24 +14,14 @@ import { BotMemoryHistory } from './BotMemoryHistory'
 import { type BotMemoryEdits, BotMemoryList } from './BotMemoryList'
 import type { BotHomeFile } from './use-bot-home-file'
 
-/** A bot's memory in Settings: what it knows, and every change to it with Undo. */
-export function BotMemoryPanel({
-  bot: listed,
-  file,
-  defaultTab = 'facts',
-  onOpenAsFile,
-  children
-}: {
-  bot: BotRef
-  file: Pick<BotHomeFile, 'refresh'> & { disk: string }
-  defaultTab?: 'facts' | 'history'
-  onOpenAsFile?: () => void
-  /** After the facts, on What it knows: the topic files. */
-  children?: React.ReactNode
-}): React.JSX.Element {
+/** Shared add / reword / forget / history callbacks for MEMORY.md editors. */
+export function useBotMemoryActions(listed: BotRef): {
+  edits: BotMemoryEdits
+  load: () => ReturnType<typeof readBotMemoryHistory>
+  undo: (id: string) => ReturnType<typeof undoBotMemoryChange>
+} {
   const t = useTranslate()
   const bot = useStableBotRef(listed)
-  const factCount = useMemo(() => parseBotMemoryFacts(file.disk).length, [file.disk])
   const edits = useMemo<BotMemoryEdits>(
     () => ({
       add: async (text) => {
@@ -49,6 +39,27 @@ export function BotMemoryPanel({
   )
   const load = useCallback(() => readBotMemoryHistory(bot), [bot])
   const undo = useCallback((id: string) => undoBotMemoryChange(bot, id), [bot])
+  return { edits, load, undo }
+}
+
+/** A bot's memory in Settings: what it knows, and every change to it with Undo. */
+export function BotMemoryPanel({
+  bot: listed,
+  file,
+  defaultTab = 'facts',
+  onOpenAsFile,
+  children
+}: {
+  bot: BotRef
+  file: Pick<BotHomeFile, 'refresh'> & { disk: string }
+  defaultTab?: 'facts' | 'history'
+  onOpenAsFile?: () => void
+  /** After the facts, on What it knows: the topic files. */
+  children?: React.ReactNode
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { edits, load, undo } = useBotMemoryActions(listed)
+  const factCount = useMemo(() => parseBotMemoryFacts(file.disk).length, [file.disk])
   return (
     <Tabs defaultValue={defaultTab}>
       <TabsList size="sm" className="w-full">
