@@ -16,7 +16,8 @@ const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'artifacts',
   'mobile',
   'plugins',
-  'org-chart'
+  'org-chart',
+  'inbox'
 ])
 
 export function canShowRightSidebarForView(activeView: ActiveView): boolean {

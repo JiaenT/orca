@@ -30021,7 +30021,14 @@
         "empty": "暂无任务。新建任务单后即可 1:1 绑定 Git 分支与负责 Agent。",
         "unlinkedHeading": "未关联工作区 ({{count}})",
         "convertWorktree": "建任务"
-      }
+      },
+      "sectionTitle": "项目与群聊",
+      "noGroupsHint": "暂无群聊。",
+      "projectBadge": "项目"
+    },
+    "agents": {
+      "sectionTitle": "员工",
+      "noAgentsHint": "暂无 Agent。"
     },
     "settingsView": {
       "pathCopied": "路径已复制",
@@ -31688,6 +31695,22 @@
     "removal": {
       "gitUnconfirmed": "无法通过 Git 确认，因此未能完成清理",
       "replacementCheckoutKept": "新的仓库副本正在使用此文件夹，因此保留了该文件夹"
+    }
+  },
+  "opc": {
+    "rail": {
+      "navigationLabel": "OPC 导航",
+      "inbox": "收件箱",
+      "messages": "消息",
+      "projects": "代码",
+      "expand": "展开导航",
+      "collapse": "收起导航",
+      "settings": "设置"
+    },
+    "inbox": {
+      "pageTitle": "收件箱",
+      "emptyPendingTitle": "全部处理完毕",
+      "emptyPendingDesc": "待审批事项与 Agent 提问会统一汇聚到这里。"
     }
   }
 }

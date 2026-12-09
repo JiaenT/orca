@@ -1,9 +1,12 @@
-import React, { useCallback, useRef } from 'react'
+import React, { useCallback, useMemo, useRef } from 'react'
+import { FolderPlus, Loader2 } from 'lucide-react'
+import type { Modifier } from '@dnd-kit/core'
 import { useAppStore } from '@/store'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
+import type { SidebarProjectDropAffordance } from './project-admission/drop/sidebar-project-drop'
 import {
   SIDEBAR_BOTS_MIN_HEIGHT,
   SIDEBAR_PROJECTS_MIN_LIST_HEIGHT,
@@ -238,6 +241,71 @@ export function SidebarBotsSplit({
           />
         </div>
       )}
+    </div>
+  )
+}
+
+export const sidebarSectionDragModifiers: Modifier[] = [
+  ({ draggingNodeRect, scrollableAncestorRects: [viewport], transform }) => ({
+    ...transform,
+    x: 0,
+    y:
+      draggingNodeRect && viewport
+        ? Math.max(
+            viewport.top - draggingNodeRect.top,
+            Math.min(transform.y, viewport.bottom - draggingNodeRect.bottom)
+          )
+        : transform.y
+  })
+]
+
+export function useSidebarAgentsCollapseState(): {
+  collapsedGroupKeys: ReadonlySet<string>
+  onToggleGroupCollapse: (groupKey: string) => void
+} {
+  const [collapsedGroupKeys, setCollapsedGroupKeys] = React.useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  return useMemo(
+    () => ({
+      collapsedGroupKeys,
+      onToggleGroupCollapse: (groupKey: string) =>
+        setCollapsedGroupKeys((prev) => {
+          const next = new Set(prev)
+          if (next.has(groupKey)) {
+            next.delete(groupKey)
+          } else {
+            next.add(groupKey)
+          }
+          return next
+        })
+    }),
+    [collapsedGroupKeys]
+  )
+}
+
+export function SidebarDropAffordanceOverlay({
+  affordance
+}: {
+  affordance: SidebarProjectDropAffordance
+}): React.JSX.Element | null {
+  if (!affordance.visible) {
+    return null
+  }
+  return (
+    <div
+      className={cn(
+        'pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-1.5 rounded-md border bg-worktree-sidebar-accent/95 px-4 text-center text-worktree-sidebar-accent-foreground shadow-xs',
+        affordance.tone === 'blocked' ? 'border-destructive/70' : 'border-worktree-sidebar-ring/70'
+      )}
+    >
+      {affordance.tone === 'busy' ? (
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      ) : (
+        <FolderPlus className="size-5 text-muted-foreground" />
+      )}
+      <div className="text-sm font-medium">{affordance.label}</div>
+      <div className="text-xs text-muted-foreground">{affordance.description}</div>
     </div>
   )
 }

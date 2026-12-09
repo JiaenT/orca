@@ -132,7 +132,8 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     showSidebar,
     showTitlebarAppName,
     activeView,
-    appRailWidth
+    appRailWidth,
+    opcRailWidth
   } = layout
 
   return (
@@ -171,7 +172,11 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           // The floating header spans the docked rail too, so start past it, inside the content card.
           <div
             className="pl-2"
-            style={leftTitlebarChromeLayout.isFloating ? { marginLeft: appRailWidth } : undefined}
+            style={
+              leftTitlebarChromeLayout.isFloating
+                ? { marginLeft: appRailWidth + opcRailWidth }
+                : undefined
+            }
           />
         )}
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (

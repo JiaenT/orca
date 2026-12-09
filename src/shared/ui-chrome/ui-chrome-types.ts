@@ -140,3 +140,4 @@ export type TopLevelView =
   | 'artifacts'
   | 'mobile'
   | 'org-chart'
+  | 'inbox'

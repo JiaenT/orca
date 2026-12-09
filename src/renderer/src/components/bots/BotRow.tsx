@@ -138,7 +138,16 @@ export function BotRow({
               unread={isUnread}
               now={now}
               down={down}
-              leading={hostPill}
+              leading={
+                hostPill || bot.title ? (
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    {hostPill}
+                    {bot.title ? (
+                      <span className="max-w-20 truncate text-muted-foreground">{bot.title} ·</span>
+                    ) : null}
+                  </span>
+                ) : null
+              }
               trailing={
                 upNextNew > 0 && !offline ? (
                   <BotUpNextCount

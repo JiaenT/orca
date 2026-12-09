@@ -76,6 +76,7 @@ const EMPTY_TASKS: GroupTasksState = {
 export function openWorktreeInTerminal(worktreeId: string, hostId?: ExecutionHostId): void {
   const store = useAppStore.getState()
   if (store.setActiveWorktree(worktreeId, hostId)) {
+    store.setOpcSidebarMode('projects')
     store.setActiveView('terminal')
   }
 }

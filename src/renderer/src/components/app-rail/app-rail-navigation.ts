@@ -17,6 +17,7 @@ type PageCloseActions = Pick<
   | 'closeMobilePage'
   | 'closePluginsPage'
   | 'closeOrgChartPage'
+  | 'closeInboxPage'
 >
 
 /** The store API the rail navigates through (the real `useAppStore`, or a fake in tests). */
@@ -35,7 +36,8 @@ const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageC
   space: 'closeSpacePage',
   mobile: 'closeMobilePage',
   plugins: 'closePluginsPage',
-  'org-chart': 'closeOrgChartPage'
+  'org-chart': 'closeOrgChartPage',
+  inbox: 'closeInboxPage'
 }
 
 /** Nearest earlier entry that is a live workspace (folder workspaces included), never a page view. */

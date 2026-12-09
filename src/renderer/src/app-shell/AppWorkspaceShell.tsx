@@ -10,6 +10,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
+import { OpcPrimaryRail } from '../components/opc/OpcPrimaryRail'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -44,6 +45,7 @@ const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/Work
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const BotOrgChartPage = lazy(() => import('../components/bots/org-chart/BotOrgChartPage'))
+const OpcInboxPage = lazy(() => import('../components/opc/OpcInboxPage'))
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
     default: module.HandToBotFlow
@@ -154,6 +156,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       {activeView === 'org-chart' ? <BotOrgChartPage /> : null}
+      {activeView === 'inbox' ? <OpcInboxPage /> : null}
       <BotShareReceiveMount />
       <BotTemplatesMount />
       <HandToBotMount />
@@ -199,6 +202,7 @@ export function AppWorkspaceShell(props: {
   // Without a left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
     !layout.appRailVisible &&
+    !layout.opcRailVisible &&
     !(layout.showSidebar && layout.sidebarOpen) &&
     layout.activeView !== 'settings'
   // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
@@ -235,7 +239,7 @@ export function AppWorkspaceShell(props: {
                 style={
                   layout.listHiddenByRailPage && layout.savedSidebarOpen
                     ? {
-                        width: layout.appRailWidth + layout.sidebarWidth,
+                        width: layout.appRailWidth + layout.opcRailWidth + layout.sidebarWidth,
                         alignSelf: 'stretch',
                         marginRight: 0
                       }
@@ -257,6 +261,7 @@ export function AppWorkspaceShell(props: {
                   style={layout.leftSidebarStyle}
                 />
               }
+              opcRail={<OpcPrimaryRail style={layout.leftSidebarStyle} />}
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
             />
             <div

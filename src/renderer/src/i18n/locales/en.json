@@ -30777,7 +30777,14 @@
         "empty": "No tasks yet. Create a task ID to bind a branch worktree and assign a responsible Agent.",
         "unlinkedHeading": "Unlinked worktrees ({{count}})",
         "convertWorktree": "Create task"
-      }
+      },
+      "sectionTitle": "Project Rooms & Groups",
+      "noGroupsHint": "No groups yet.",
+      "projectBadge": "Project"
+    },
+    "agents": {
+      "sectionTitle": "Agents",
+      "noAgentsHint": "No Agents yet."
     },
     "google": {
       "turnOn": {
@@ -33669,6 +33676,22 @@
       "open": "Open",
       "alwaysAllow": "Always allow {{host}}",
       "cancel": "Cancel"
+    }
+  },
+  "opc": {
+    "rail": {
+      "navigationLabel": "OPC Navigation",
+      "inbox": "Inbox",
+      "messages": "Messages",
+      "projects": "Code",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "settings": "Settings"
+    },
+    "inbox": {
+      "pageTitle": "Inbox",
+      "emptyPendingTitle": "All caught up",
+      "emptyPendingDesc": "Pending PMO approvals and Agent questions will appear here."
     }
   }
 }

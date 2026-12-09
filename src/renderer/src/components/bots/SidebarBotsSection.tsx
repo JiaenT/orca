@@ -5,7 +5,6 @@ import {
   ROOT_PROJECT_GROUP_HEADER_BUCKET,
   type ProjectGroupHeaderDragItem
 } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
-import { WorktreeSidebarDropIndicator } from '@/components/sidebar/worktree-list/drag/WorktreeSidebarDropIndicator'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
@@ -20,11 +19,8 @@ import {
   folderWorkspaceKey,
   getActiveSidebarWorkspaceId
 } from '../../../../shared/workspace/identity/workspace-scope'
-import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import { botSidebarEntryKey, getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { readBotHostState } from '@/lib/bot-catalog-snapshot'
-import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
-import { BotGroupRow } from './BotGroupRow'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
 import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
@@ -49,16 +45,20 @@ import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
-import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
+import { SidebarBotsFlatList, SidebarMessagesSplit } from './SidebarMessagesSplit'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
 
 /** Lists bots from this computer and paired servers in the sidebar. */
 export function SidebarBotsSection({
   onOpenBot,
-  reorderable = false
+  reorderable = false,
+  splitGroupsAndBots = false,
+  hideOrgChartEntry = false
 }: {
   onOpenBot: () => void
   reorderable?: boolean
+  splitGroupsAndBots?: boolean
+  hideOrgChartEntry?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const hasRequests = useSharedBotRequests().length > 0
@@ -69,6 +69,7 @@ export function SidebarBotsSection({
     s.activeView === 'tasks' ||
     s.activeView === 'activity' ||
     s.activeView === 'org-chart' ||
+    s.activeView === 'inbox' ||
     selectActiveBotGroupRoomId(s) !== null
       ? null
       : getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
@@ -238,14 +239,41 @@ export function SidebarBotsSection({
   const collapseLabel = collapsed
     ? t('bots.section.expand', 'Expand Bots')
     : t('bots.section.collapse', 'Collapse Bots')
+  const sharedListProps = {
+    entries,
+    bots,
+    activeGroupId: activeGroupId ?? null,
+    activeWorkspaceId,
+    draggable,
+    dropIndicatorY: drag.state.draggingGroupId !== null ? drag.state.dropIndicatorY : null,
+    pendingRenameKey,
+    onClearPendingRename: (entryId: string) =>
+      setPendingRenameKey((current) => (current === entryId ? null : current)),
+    onOpen: onOpenBot,
+    onManageMembers: (group: BotGroup) => setEditingGroup(group),
+    onDeleteGroup: (group: BotGroup) => void deleteGroup(group),
+    buildDrag: (entryId: string, index: number) =>
+      draggable
+        ? {
+            index,
+            dragging: drag.state.draggingGroupId === entryId,
+            settling: drag.state.draggingGroupId !== null,
+            offset: drag.state.previewOffsetsById?.get(entryId) ?? 0,
+            onPointerDown: (event: React.PointerEvent<HTMLElement>) =>
+              drag.onHandlePointerDown(event, entryId)
+          }
+        : undefined
+  }
 
   return (
     // The sidebar's SidebarBotsSplit owns this section's height cap.
     // While searching it fills the held split, so the search area can center an empty result.
-    <div className={cn('flex min-h-0 flex-col', searchOpen && 'grow')}>
+    <div className={cn('flex min-h-0 flex-col', (searchOpen || splitGroupsAndBots) && 'grow')}>
       {/* Each folded face is a button of its own above the shared fold button. */}
       <SidebarSectionHeader
-        title={t('bots.section.title', 'Bots')}
+        title={
+          splitGroupsAndBots ? t('opc.rail.messages', 'Messages') : t('bots.section.title', 'Bots')
+        }
         sectionId="bots"
         reorderable={reorderable}
         fold={{
@@ -325,7 +353,7 @@ export function SidebarBotsSection({
           >
             {/* Shares offered to this account sit first, where each agent will join the list. */}
             {collapsed ? null : <SharedBotRequestRows />}
-            {!collapsed && !searchOpen && bots.length > 0 ? (
+            {!collapsed && !searchOpen && !hideOrgChartEntry && bots.length > 0 ? (
               <BotOrgChartSidebarEntry botCount={bots.length} onOpen={onOpenBot} />
             ) : null}
             {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
@@ -339,54 +367,18 @@ export function SidebarBotsSection({
               collapsed || hasRequests || !knownNoBot ? null : (
                 <SidebarBotsEmptyState onNewBot={openNewBot} />
               )
-            ) : collapsed ? null : (
-              <>
-                <BotSidebarVirtualRows
-                  entries={entries}
-                  draggingId={drag.state.draggingGroupId}
-                  revealId={pendingRenameKey ?? reveal.request?.target.entryKey}
-                  renderEntry={(entry, index) => {
-                    const entryDrag: BotSidebarEntryDrag | undefined = draggable
-                      ? {
-                          index,
-                          dragging: drag.state.draggingGroupId === entry.id,
-                          settling: drag.state.draggingGroupId !== null,
-                          offset: drag.state.previewOffsetsById?.get(entry.id) ?? 0,
-                          onPointerDown: (event) => drag.onHandlePointerDown(event, entry.id)
-                        }
-                      : undefined
-                    return entry.kind === 'group' ? (
-                      <BotSidebarDragFrame id={entry.id} drag={entryDrag}>
-                        <BotGroupRow
-                          group={entry.group}
-                          home={entry.home}
-                          members={botGroupMemberBots(entry.group, bots)}
-                          isActive={activeGroupId === entry.group.id}
-                          onOpen={onOpenBot}
-                          onManageMembers={() => setEditingGroup(entry.group)}
-                          onDelete={() => void deleteGroup(entry.group)}
-                          dragHandle={draggable}
-                        />
-                      </BotSidebarDragFrame>
-                    ) : (
-                      <BotSidebarEntry
-                        bot={entry.bot}
-                        home={entry.home}
-                        isActive={activeWorkspaceId === folderWorkspaceKey(entry.home.id)}
-                        onOpen={onOpenBot}
-                        drag={entryDrag}
-                        beginRename={pendingRenameKey === entry.id}
-                        onBeginRenameConsumed={() =>
-                          setPendingRenameKey((current) => (current === entry.id ? null : current))
-                        }
-                      />
-                    )
-                  }}
-                />
-                {drag.state.draggingGroupId !== null && drag.state.dropIndicatorY !== null ? (
-                  <WorktreeSidebarDropIndicator y={drag.state.dropIndicatorY} />
-                ) : null}
-              </>
+            ) : collapsed ? null : splitGroupsAndBots && !searchOpen ? (
+              <SidebarMessagesSplit
+                {...sharedListProps}
+                onNewGroup={() => setEditingGroup('new')}
+                onNewBot={openNewBot}
+              />
+            ) : (
+              <SidebarBotsFlatList
+                {...sharedListProps}
+                revealTargetKey={reveal.request?.target.entryKey}
+                draggingId={drag.state.draggingGroupId}
+              />
             )}
           </div>
         </BotsRevealProvider>

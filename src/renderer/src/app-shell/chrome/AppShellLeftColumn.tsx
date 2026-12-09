@@ -5,6 +5,7 @@ import type { AppChromeLayout } from './use-app-chrome-layout'
 type LeftColumnLayout = Pick<
   AppChromeLayout,
   | 'appRailVisible'
+  | 'opcRailVisible'
   | 'showSidebar'
   | 'sidebarOpen'
   | 'listHiddenByRailPage'
@@ -13,31 +14,27 @@ type LeftColumnLayout = Pick<
 >
 
 /**
- * The left titlebar, the optional app rail and the workspace list.
- * Why one keyed slot with the rail on: the list (its focus, local state, and dialogs such as Workspace details with an
- * unsaved draft, plus the Workspace Board) must survive view changes, so with the rail on it always sits in the
- * column's keyed viewport. An active workspace, a rail page or the header mounting must never move it, because moving
- * it would remount it. On a rail page the viewport collapses to zero width.
- * With the rail off the DOM is exactly the plain sidebar layout (the column viewport when the header mounts, else
- * direct). A rail flag flip therefore keeps the list only while the header is mounted; with no header it remounts
- * once. That is accepted: the in-app toggle lives on Settings, where the list is not mounted, and at startup the
- * header is mounted because the list defaults open.
+ * The left titlebar, the optional app/OPC rail and the workspace list.
  */
 export function AppShellLeftColumn({
   layout,
   titlebarLeftControls,
   rail,
+  opcRail,
   list
 }: {
   layout: LeftColumnLayout
   titlebarLeftControls: React.ReactNode
   rail: React.ReactNode
+  opcRail?: React.ReactNode
   list: React.ReactNode
 }): React.JSX.Element {
   const railOn = layout.appRailVisible
+  const opcRailOn = !railOn && layout.opcRailVisible
+  const hasRail = railOn || opcRailOn
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
-  const listInColumn = layout.showSidebar && (railOn || shouldMount)
-  const listDirect = layout.showSidebar && !railOn && !shouldMount
+  const listInColumn = layout.showSidebar && (hasRail || shouldMount)
+  const listDirect = layout.showSidebar && !hasRail && !shouldMount
   // The header follows the chrome layout, not the list's slot: with the rail on the list is always in the column.
   const header =
     listInColumn && shouldMount ? (
@@ -45,7 +42,7 @@ export function AppShellLeftColumn({
         key="titlebar-left"
         // The floating header covers the center border; restore the seam and size to its own controls.
         className={
-          railOn
+          hasRail
             ? // Why: first in the DOM so Tab follows the screen (titlebar, rail, list); spans rail and list from this
               // column's live width, so drag resizes still track.
               `titlebar-left absolute top-0 left-0 z-10${
@@ -58,7 +55,7 @@ export function AppShellLeftColumn({
               }`
         }
         style={
-          railOn
+          hasRail
             ? layout.sidebarOpen
               ? layout.leftSidebarStyle
               : undefined
@@ -74,7 +71,7 @@ export function AppShellLeftColumn({
       </div>
     ) : null
   const column =
-    railOn || listInColumn ? (
+    hasRail || listInColumn ? (
       // Remove the collapsed header from flex layout so panes reclaim the left edge.
       <div
         key="left-column"
@@ -82,18 +79,18 @@ export function AppShellLeftColumn({
         data-app-left-column=""
         data-sidebar-tinted={layout.sidebarOpen && layout.leftSidebarStyle ? '' : undefined}
         className={
-          railOn
+          hasRail
             ? 'relative flex min-h-0 shrink-0 flex-row'
             : `flex min-h-0 flex-col shrink-0${layout.sidebarOpen ? '' : ' relative w-0 overflow-visible'}`
         }
       >
         {header}
-        {railOn ? (
+        {hasRail ? (
           // One stable position across views so a page switch never remounts the rail and drops keyboard focus.
-          <div key="app-rail" className="flex min-h-0 shrink-0 flex-col">
+          <div key={railOn ? 'app-rail' : 'opc-rail'} className="flex min-h-0 shrink-0 flex-col">
             {/* The left titlebar covers this gap so the traffic-light row spans rail and list. */}
             {shouldMount ? <div className="h-(--app-header-height) shrink-0" /> : null}
-            {rail}
+            {railOn ? rail : opcRail}
           </div>
         ) : null}
         {listInColumn ? (
@@ -101,9 +98,9 @@ export function AppShellLeftColumn({
           <div
             key="worktree-list"
             // Rail-on only, so the flag-off DOM stays exactly the plain layout.
-            data-left-column-list={railOn ? '' : undefined}
+            data-left-column-list={hasRail ? '' : undefined}
             className={
-              railOn
+              hasRail
                 ? `flex min-h-0 shrink-0${
                     layout.sidebarOpen
                       ? ' mt-(--app-header-height)'

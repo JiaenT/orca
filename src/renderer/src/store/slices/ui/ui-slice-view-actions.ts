@@ -3,8 +3,61 @@ import { rewindHistoryIndexPastView } from './workspace-navigation-history'
 import { isAutomationsHistoryEntry } from './automations-page-location'
 import { appendAutomationsPageEntry } from './automations-page-history'
 
+const OPC_RAIL_EXPANDED_KEY = 'orca.opcRailExpanded'
+const OPC_SIDEBAR_MODE_KEY = 'orca.opcSidebarMode'
+
+function readStoredOpcRailExpanded(): boolean {
+  try {
+    return (
+      typeof localStorage !== 'undefined' && localStorage.getItem(OPC_RAIL_EXPANDED_KEY) === '1'
+    )
+  } catch {
+    return false
+  }
+}
+
+function readStoredOpcSidebarMode(): 'messages' | 'projects' {
+  try {
+    return typeof localStorage !== 'undefined' &&
+      localStorage.getItem(OPC_SIDEBAR_MODE_KEY) === 'projects'
+      ? 'projects'
+      : 'messages'
+  } catch {
+    return 'messages'
+  }
+}
+
+function writeStorageKey(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, value)
+    }
+  } catch {
+    // Ignore storage quota or sandbox restrictions.
+  }
+}
+
 export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
+    opcRailExpanded: readStoredOpcRailExpanded(),
+    toggleOpcRailExpanded: () =>
+      set((state) => {
+        const next = !state.opcRailExpanded
+        writeStorageKey(OPC_RAIL_EXPANDED_KEY, next ? '1' : '0')
+        return { opcRailExpanded: next }
+      }),
+    opcSidebarMode: readStoredOpcSidebarMode(),
+    setOpcSidebarMode: (mode) => {
+      writeStorageKey(OPC_SIDEBAR_MODE_KEY, mode)
+      set((state) => ({
+        opcSidebarMode: mode,
+        ...(state.activeView === 'inbox' || state.activeView === 'org-chart'
+          ? { activeView: 'terminal' as const, sidebarOpen: true }
+          : !state.sidebarOpen
+            ? { sidebarOpen: true }
+            : {})
+      }))
+    },
     openActivityPage: () => {
       set((state) => ({
         activeView: 'activity',
@@ -164,6 +217,16 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
     closeOrgChartPage: () =>
       set((state) => ({
         activeView: state.previousViewBeforeOrgChart
+      })),
+    openInboxPage: () =>
+      set((state) => ({
+        activeView: 'inbox',
+        previousViewBeforeInbox:
+          state.activeView === 'inbox' ? state.previousViewBeforeInbox : state.activeView
+      })),
+    closeInboxPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeInbox
       })),
     setNewWorkspaceDraft: (draft) => set({ newWorkspaceDraft: draft }),
     clearNewWorkspaceDraft: () => set({ newWorkspaceDraft: null })

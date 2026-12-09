@@ -144,6 +144,7 @@ export type UiViewHistory =
   | 'artifacts'
   | 'mobile'
   | 'org-chart'
+  | 'inbox'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -194,6 +195,11 @@ export type UISliceCore = {
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   previousViewBeforeOrgChart: Exclude<UiViewHistory, 'org-chart'>
+  previousViewBeforeInbox: Exclude<UiViewHistory, 'inbox'>
+  opcRailExpanded: boolean
+  toggleOpcRailExpanded: () => void
+  opcSidebarMode: 'messages' | 'projects'
+  setOpcSidebarMode: (mode: 'messages' | 'projects') => void
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -255,6 +261,8 @@ export type UISliceCore = {
   closePluginsPage: () => void
   openOrgChartPage: () => void
   closeOrgChartPage: () => void
+  openInboxPage: () => void
+  closeInboxPage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void
   clearNewWorkspaceDraft: () => void
   pendingRevealWorktree: PendingSidebarWorktreeReveal | null
