@@ -136,6 +136,9 @@ function sameBotGroup(a: BotGroup, b: BotGroup): boolean {
       sameMembers(a.members, b.members) &&
       sameRemoteMembers(a.remoteMembers, b.remoteMembers) &&
       sameStrings(a.formerSessionIds, b.formerSessionIds) &&
+      sameStrings(a.projectRepoIds, b.projectRepoIds) &&
+      (a.autoRelayCap ?? undefined) === (b.autoRelayCap ?? undefined) &&
+      Boolean(a.relayPaused) === Boolean(b.relayPaused) &&
       sameThreads(a.threads, b.threads))
   )
 }

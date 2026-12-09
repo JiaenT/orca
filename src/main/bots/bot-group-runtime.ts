@@ -52,6 +52,8 @@ import { noteGroupTurnMailed } from './bot-group-mention-handoffs'
 import { botGroupRoomChat } from './bot-group-automation-run'
 import { nameBotGroupMemberChats } from './bot-group-member-chat-names'
 import type { BotChatLookup } from '../runtime/integrations/automations/runtime-automation-target'
+import { readBotGroupProjectBrief, writeBotGroupProjectBrief } from './bot-group-project-brief'
+import { continueBotGroupRelay } from './bot-group-relay-guard'
 
 const runtimes = new WeakMap<OrcaRuntimeService, BotGroupRuntime>()
 
@@ -300,4 +302,12 @@ export class BotGroupRuntime {
   saveAnswer = (operationId: string, text: string) => saveGroupPeerAnswer(this, operationId, text)
   recordWorker = (operation: Promise<string | null>, dispatchId: string) =>
     recordGroupWorker(this, operation, dispatchId)
+  readBrief = (groupId: string) => readBotGroupProjectBrief(this.store.get(groupId))
+  writeBrief = async (groupId: string, content: string) => {
+    const brief = await writeBotGroupProjectBrief(this.store.get(groupId), content)
+    this.changed(groupId)
+    return { brief }
+  }
+  continueRelay = (params: { groupId: string; threadId?: string; messageId?: string }) =>
+    continueBotGroupRelay(this, params)
 }

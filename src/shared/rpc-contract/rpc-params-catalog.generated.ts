@@ -10,10 +10,13 @@ import {
 } from '../ai-vault/search/ai-vault-search-contract'
 import { UsageCallParams } from '../backend/backend-service-contract'
 import {
+  BotGroupBriefRead,
+  BotGroupBriefWrite,
   BotGroupCreate,
   BotGroupDelete,
   BotGroupNewThread,
   BotGroupRead,
+  BotGroupRelayContinue,
   BotGroupRenameThread,
   BotGroupReorder,
   BotGroupSend,
@@ -1465,11 +1468,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.googleSetup.read': GoogleSetupRead,
   'bots.googleSetup.start': GoogleSetupStart,
   'bots.googleSetup.write': GoogleSetupWrite,
+  'bots.groups.brief.read': BotGroupBriefRead,
+  'bots.groups.brief.write': BotGroupBriefWrite,
   'bots.groups.create': BotGroupCreate,
   'bots.groups.delete': BotGroupDelete,
   'bots.groups.list': null,
   'bots.groups.newThread': BotGroupNewThread,
   'bots.groups.read': BotGroupRead,
+  'bots.groups.relay.continue': BotGroupRelayContinue,
   'bots.groups.renameThread': BotGroupRenameThread,
   'bots.groups.reorder': BotGroupReorder,
   'bots.groups.send': BotGroupSend,

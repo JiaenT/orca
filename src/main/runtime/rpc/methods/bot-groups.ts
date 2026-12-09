@@ -8,7 +8,10 @@ import {
   BotGroupDelete,
   BotGroupNewThread,
   BotGroupRenameThread,
-  BotGroupReorder
+  BotGroupReorder,
+  BotGroupBriefRead,
+  BotGroupBriefWrite,
+  BotGroupRelayContinue
 } from '../../../../shared/bots/bot-group'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
 import { defineMethod, type RpcContext } from '../core'
@@ -167,6 +170,39 @@ export const BOT_GROUP_METHODS = [
       assertBotGroupOwner(context)
       await runtimeBotGroups(context.runtime).delete(params.groupId)
       return { deleted: true }
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.brief.read',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotGroupBriefRead,
+    handler: async (params, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      return runtimeBotGroups(context.runtime).readBrief(params.groupId)
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.brief.write',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotGroupBriefWrite,
+    handler: async (params, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      return runtimeBotGroups(context.runtime).writeBrief(params.groupId, params.content)
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.relay.continue',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotGroupRelayContinue,
+    handler: async (params, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      return runtimeBotGroups(context.runtime).continueRelay(params)
     }
   })
 ]

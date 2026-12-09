@@ -28,7 +28,9 @@ export function BotGroupPeerRequestLine({
                     'Paused after {{count}} hand-offs. Reply to continue.',
                     line
                   )
-                : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
+                : line.kind === 'relay-paused'
+                  ? t('bots.groups.projectRoom.relayPausedLine', 'Auto-relay paused.')
+                  : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
     </p>
   )
 }

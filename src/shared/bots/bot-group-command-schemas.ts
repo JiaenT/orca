@@ -17,7 +17,10 @@ export const BotGroupCreate = lazyZodSchema(() =>
   z.object({
     name: BotNameSchema,
     botIds: z.array(z.string().min(1)).min(1).max(32),
-    remoteBots: RemoteBots.optional()
+    remoteBots: RemoteBots.optional(),
+    projectRepoIds: z.array(z.string().min(1)).max(24).optional(),
+    autoRelayCap: z.union([z.number().int().min(1).max(64), z.null()]).optional(),
+    projectBrief: z.string().max(32_768).optional()
   })
 )
 
@@ -51,7 +54,10 @@ export const BotGroupUpdate = lazyZodSchema(() =>
     botIds: z.array(z.string().min(1)).min(1).max(32).optional(),
     /** The whole remote roster when present; absent keeps it. */
     remoteBots: RemoteBots.optional(),
-    replyMode: BotGroupReplyMode.optional()
+    replyMode: BotGroupReplyMode.optional(),
+    projectRepoIds: z.array(z.string().min(1)).max(24).optional(),
+    autoRelayCap: z.union([z.number().int().min(1).max(64), z.null()]).optional(),
+    relayPaused: z.boolean().optional()
   })
 )
 
@@ -86,3 +92,13 @@ export const BotGroupRenameThread = lazyZodSchema(() =>
 )
 
 export const BotGroupDelete = GroupId
+
+export const BotGroupBriefRead = lazyZodSchema(() => GroupId.extend({}))
+
+export const BotGroupBriefWrite = lazyZodSchema(() =>
+  GroupId.extend({ content: z.string().max(32_768) })
+)
+
+export const BotGroupRelayContinue = lazyZodSchema(() =>
+  Room.extend({ messageId: z.string().min(1).optional() })
+)

@@ -7,7 +7,6 @@ import {
   type BotGroupTurn
 } from '../../shared/bots/bot-group'
 import { botGroupAudience } from '../../shared/bots/bot-group-mentions'
-import { cutBotGroupThreadTitle } from '../../shared/bots/bot-group-schema'
 import { stripSentImagePromptMarkers } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import { sendAgentTurn } from '../runtime/orchestration/turn-delivery/send-agent-turn'
@@ -24,11 +23,13 @@ import { requireGroupBots } from './bot-group-membership'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { settleDeadGroupMailTurns } from './bot-group-dead-mail-turns'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
+import { buildBotGroupProjectContext } from './bot-group-project-context'
 import { botGroupTurnBody } from './bot-group-turn-body'
 import { deliverRemoteAsks } from './bot-group-remote'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
 import { remoteAsksFor } from './bot-group-remote-question'
 import { presentBotGroupPageMessage } from './bot-group-turn-rows'
+import { titleBotGroupThread } from './bot-group-thread-rename'
 
 export type SendBotGroupMessageOptions = {
   /** This host's own window sent: local dropped images are copied into the store. */
@@ -120,7 +121,7 @@ export async function sendBotGroupMessage(
       { post: stored.sequence }
     )
     if (input.threadId) {
-      titleThread(groups, input.threadId, stored)
+      titleBotGroupThread(groups, input.threadId, stored)
     }
     remoteBodies = remote?.bodies ?? null
     return stored
@@ -134,23 +135,7 @@ export async function sendBotGroupMessage(
   return message
 }
 
-/** A thread is named by its first post, cut to one line, unless its owner named it first. */
-function titleThread(groups: BotGroupRuntime, threadId: string, message: BotGroupMessage): void {
-  const group = groups.store.get(message.groupId)
-  if (group.threads?.find((thread) => thread.id === threadId)?.title) {
-    return
-  }
-  const title = cutBotGroupThreadTitle(botGroupMessageSummary(message))
-  const titled = {
-    ...group,
-    threads: group.threads?.map((thread) =>
-      thread.id === threadId ? { ...thread, title } : thread
-    )
-  }
-  groups.store.put(titled)
-  groups.named(titled)
-}
-
+/** Checks whether a queued turn for a group member session may still proceed. */
 export function assertGroupQueuedMessageAllowed(
   groups: BotGroupRuntime,
   sessionId: string,
@@ -184,6 +169,7 @@ function assertTurnActive(
   assertBotRunWanted(run)
   const group = groups.store.room(message.groupId, message.threadId)
   if (
+    (message.mentioned && group.relayPaused) ||
     !group.members.some(
       (member) =>
         member.sessionId === turn.sessionId &&
@@ -251,7 +237,8 @@ export async function deliverTurn(
       botName: turn.botName,
       roomName: groups.store.get(message.groupId).name,
       context,
-      run
+      run,
+      projectContext: await buildBotGroupProjectContext(groups, message.groupId)
     })
     const outcome = await sendAgentTurn({
       kind: 'structured-session',

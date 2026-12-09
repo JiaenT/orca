@@ -123,6 +123,15 @@ export const BotGroupSchema = lazyZodSchema(() =>
     formerSessionIds: FormerSessionIds,
     threads: z.array(BotGroupThreadSchema).optional(),
     replyMode: BotGroupReplyMode,
+    /** Bound project repository IDs (empty/absent means regular group). */
+    projectRepoIds: z.array(z.string().min(1)).max(24).optional().catch(undefined),
+    /** Max consecutive bot-to-bot @mention relay rounds (`null` means unlimited; absent defaults to 4). */
+    autoRelayCap: z
+      .union([z.number().int().min(1).max(64), z.null()])
+      .optional()
+      .catch(undefined),
+    /** Owner pause switch that blocks queued and next auto-relay handoffs immediately. */
+    relayPaused: z.boolean().optional().catch(undefined),
     /** Listed beside the record, never in it: its place in the sidebar, set by a drag. */
     sidebarOrder: z.number().int().nonnegative().optional(),
     /** Listed beside the record, never in it. Older hosts list neither. */

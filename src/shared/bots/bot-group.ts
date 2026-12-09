@@ -28,8 +28,22 @@ export {
   BotGroupStop,
   BotGroupNewThread,
   BotGroupRenameThread,
-  BotGroupDelete
+  BotGroupDelete,
+  BotGroupBriefRead,
+  BotGroupBriefWrite,
+  BotGroupRelayContinue
 } from './bot-group-command-schemas'
+
+export {
+  DEFAULT_BOT_GROUP_AUTO_RELAY_CAP,
+  BOT_GROUP_AUTO_RELAY_CAP_OPTIONS,
+  BOT_GROUP_PROJECT_REPOS_MAX,
+  BOT_GROUP_PROJECT_BRIEF_MAX_CHARS,
+  normalizeBotGroupProjectRepoIds,
+  effectiveBotGroupAutoRelayCap,
+  isProjectBotGroup,
+  findActiveRelayBlockedMessage
+} from './bot-group-project-room'
 
 export {
   botGroupSavedTurnNoReplyKind,
@@ -52,6 +66,7 @@ export type {
   BotGroupMember,
   BotGroupMessage,
   BotGroupMessageImage,
+  BotGroupRelayBlocked,
   BotGroupRemoteAsk,
   BotGroupRemoteMember,
   BotGroupThread,
@@ -172,15 +187,17 @@ export function botGroupContext(
   const lines = messages.slice(Math.max(seen, 0)).flatMap((message, index) => [
     ...(seen !== -1 && index === 0
       ? []
-      : [
-          {
-            author: message.author,
-            text: message.text,
-            ...(message.images?.length
-              ? { images: message.images.map(({ name, path }) => ({ name, path })) }
-              : {})
-          }
-        ]),
+      : message.pausedAfter || message.relayBlocked
+        ? []
+        : [
+            {
+              author: message.author,
+              text: message.text,
+              ...(message.images?.length
+                ? { images: message.images.map(({ name, path }) => ({ name, path })) }
+                : {})
+            }
+          ]),
     ...message.turns.flatMap((turn) => {
       const text = completed.get(turn.operationId)
       return text && turn.botId !== local?.botId

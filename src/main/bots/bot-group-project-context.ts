@@ -1,0 +1,76 @@
+import type { Bot } from '../../shared/bot-types'
+import type { BotGroup } from '../../shared/bots/bot-group'
+import type { Repo } from '../../shared/repository/repo-types'
+import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
+import { readBotGroupProjectBrief } from './bot-group-project-brief'
+
+const PROJECT_BRIEF_PROMPT_MAX_CHARS = 16_000
+
+export type BotGroupProjectContextHost = {
+  runtime: {
+    listRepos?: () => readonly Repo[]
+    bots?: {
+      list?: () => readonly Bot[]
+    }
+  }
+  store?: {
+    get: (id: string) => BotGroup
+  }
+}
+
+/** Builds structured `<project_room_context>` for project groups; returns undefined for ordinary groups. */
+export async function buildBotGroupProjectContext(
+  groups: BotGroupProjectContextHost,
+  groupOrId: BotGroup | string,
+  botsRoot?: string
+): Promise<string | undefined> {
+  const group = typeof groupOrId === 'string' ? groups.store?.get(groupOrId) : groupOrId
+  if (!group) {
+    return undefined
+  }
+  const repoIds = group.projectRepoIds ?? []
+  const repos = groups.runtime.listRepos?.() ?? []
+  const repoMap = new Map(repos.map((repo) => [repo.id, repo]))
+  const matchedRepos = repoIds.flatMap((id) => {
+    const repo = repoMap.get(id)
+    return repo ? [repo] : []
+  })
+  const brief = await readBotGroupProjectBrief(group, botsRoot)
+  const briefText = brief.content.trim()
+  if (matchedRepos.length === 0 && briefText.length === 0) {
+    return undefined
+  }
+
+  const allBots = groups.runtime.bots?.list?.() ?? []
+  const localMemberLines = group.members.flatMap((member) => {
+    const bot = allBots.find((candidate) => candidate.id === member.botId)
+    if (!bot) {
+      return []
+    }
+    const status = bot.paused ? 'paused' : 'active'
+    return [`- ${bot.name} (engine: ${bot.agent}, status: ${status})`]
+  })
+  const remoteMemberLines = (group.remoteMembers ?? []).map(
+    (member) => `- ${member.name} (engine: ${member.agent}, host: ${member.computer})`
+  )
+  const memberLines = [...localMemberLines, ...remoteMemberLines]
+
+  const sections: string[] = []
+  if (matchedRepos.length > 0) {
+    sections.push(
+      `Bound projects:\n${matchedRepos
+        .map((repo) => `- ${repo.displayName} (${repo.kind ?? 'git'}) — ${repo.path}`)
+        .join('\n')}`
+    )
+  }
+  if (memberLines.length > 0) {
+    sections.push(`Group members:\n${memberLines.join('\n')}`)
+  }
+  if (briefText.length > 0) {
+    sections.push(
+      `<project_brief file="PROJECT.md">\n${sliceAtCodeUnitLimit(briefText, PROJECT_BRIEF_PROMPT_MAX_CHARS)}\n</project_brief>`
+    )
+  }
+
+  return `<project_room_context>\n${sections.join('\n\n')}\n</project_room_context>`
+}

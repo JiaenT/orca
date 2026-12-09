@@ -1,9 +1,7 @@
 import { botErrorText } from './bot-presentation'
-import { translate } from '@/i18n/i18n'
-import { botRefKey } from '@/lib/bot-hosts'
-import { callBotGroupRpc } from '@/lib/bot-group-rpc'
+import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
 import { useTranslate } from '@/i18n/use-translate'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,10 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useBots } from '@/lib/bot-catalog'
-import { openBotGroup } from '@/lib/bot-group-catalog'
-import { refreshBotGroups } from '@/lib/bot-group-list'
-import type { BotGroup } from '../../../../shared/bots/bot-group'
-import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
+import { effectiveBotGroupAutoRelayCap, type BotGroup } from '../../../../shared/bots/bot-group'
 import type { Bot } from '../../../../shared/bot-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
@@ -27,22 +22,22 @@ import { useBotPurposes } from './use-bot-purposes'
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { BotPickFilter, BotPickRows, FILTER_FROM, filterByName } from './BotPickList'
 import { BotGroupFaceCluster } from './BotGroupFaceCluster'
-import {
-  groupMemberKeys,
-  mixable,
-  remoteRoster,
-  withUnlistedMembers
-} from './bot-group-members-dialog-roster'
+import { groupMemberKeys, mixable, withUnlistedMembers } from './bot-group-members-dialog-roster'
 import {
   BOT_GROUP_NAME_MAX_LENGTH,
   botGroupMissing,
-  botGroupNameSuggestion,
   botGroupPickOrder,
   botGroupUnchanged
 } from '../../../../shared/bots/bot-group-pick'
 import { useBotGroupDelete } from './use-bot-group-delete'
-import { toast } from 'sonner'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { BotGroupProjectSettingsSection } from './project-room/BotGroupProjectSettingsSection'
+import {
+  groupDialogMissingText,
+  sameOrderedIds,
+  saveBotGroupDialog,
+  suggestGroupName
+} from './bot-group-members-dialog-helpers'
 
 export function BotGroupMembersDialog({
   group,
@@ -67,9 +62,16 @@ export function BotGroupMembersDialog({
     [allBots]
   )
   const savedKeys = useMemo(() => (group ? groupMemberKeys(group) : []), [group])
+  const savedRepoIds = useMemo(() => group?.projectRepoIds ?? [], [group])
+  const savedAutoRelayCap = group ? effectiveBotGroupAutoRelayCap(group) : 4
   const [name, setName] = useState(group?.name ?? '')
   // In pick order, by host-qualified key: the picture and the suggested name follow it.
   const [selected, setSelected] = useState<string[]>(savedKeys)
+  const [projectRepoIds, setProjectRepoIds] = useState<string[]>([...savedRepoIds])
+  const [autoRelayCap, setAutoRelayCap] = useState<number | null>(savedAutoRelayCap)
+  const [loadedBrief, setLoadedBrief] = useState('')
+  const [projectBrief, setProjectBrief] = useState('')
+  const briefDirtyRef = useRef(false)
   const [query, setQuery] = useState('')
   const [filterUsed, setFilterUsed] = useState(false)
   const [popped, setPopped] = useState<string | null>(null)
@@ -77,6 +79,28 @@ export function BotGroupMembersDialog({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const deleteGroup = useBotGroupDelete()
+
+  const groupId = group?.id
+  const groupHostId = group?.hostId
+  useEffect(() => {
+    if (!groupId || !groupHostId) {
+      return
+    }
+    let cancelled = false
+    void callBotRpc<{ content: string }>({ hostId: groupHostId }, 'bots.groups.brief.read', {
+      groupId
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setLoadedBrief(res.content)
+          setProjectBrief((current) => (briefDirtyRef.current ? current : res.content))
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [groupId, groupHostId])
   const defaultKey =
     group?.replyMode.kind === 'bot'
       ? botRefKey({ hostId: group.hostId, id: group.replyMode.botId })
@@ -95,10 +119,14 @@ export function BotGroupMembersDialog({
     ? group
       ? t('bots.groups.needsLocalBot', 'This group needs at least one bot on this computer.')
       : t('bots.groups.pickLocalBot', 'Pick a bot on this computer')
-    : missingText(botGroupMissing(order.length, name, group !== undefined))
-  // Editing saves only a real change: a new name, or other members or order.
-  const unchanged =
-    group !== undefined && botGroupUnchanged({ name: group.name, botIds: savedKeys }, name, order)
+    : groupDialogMissingText(botGroupMissing(order.length, name, group !== undefined))
+  const groupSettingsUnchanged =
+    group !== undefined &&
+    botGroupUnchanged({ name: group.name, botIds: savedKeys }, name, order) &&
+    sameOrderedIds(projectRepoIds, savedRepoIds) &&
+    autoRelayCap === savedAutoRelayCap
+  const briefChanged = projectBrief !== loadedBrief
+  const unchanged = group !== undefined && groupSettingsUnchanged && !briefChanged
   const shownBots = filterByName(allBots, query, (bot) => bot.name)
   // Keep the controls from moving mid-click after the user has interacted with search.
   const showFilter = allBots.length > FILTER_FROM || (!group && (query !== '' || filterUsed))
@@ -141,30 +169,20 @@ export function BotGroupMembersDialog({
     }
     setSaving(true)
     try {
-      // A group whose bots share a computer lives there; one spanning computers lives here.
-      const spans = pickHosts.size > 1 || (group?.remoteMembers?.length ?? 0) > 0
-      const host = group ?? (spans ? { hostId: LOCAL_EXECUTION_HOST_ID } : picked[0])
-      const local = picked.filter((bot) => bot.hostId === host.hostId)
-      const remoteBots =
-        canMix && host.hostId === LOCAL_EXECUTION_HOST_ID
-          ? remoteRoster(order, allBots, group)
-          : undefined
-      const roster = {
-        name: name.trim(),
-        botIds: local.map((bot) => bot.id),
-        // Sent only where a room spans computers, so a same-computer room's call is as before.
-        ...(spans && remoteBots ? { remoteBots } : {})
-      }
-      const { group: saved } = await callBotGroupRpc<{ group: BotGroup }>(
-        host,
-        group ? 'bots.groups.update' : 'bots.groups.create',
-        group ? { groupId: group.id, revision: group.revision, ...roster } : roster
-      )
-      await refreshBotGroups()
-      onClose()
-      if (!group) {
-        openCreatedGroup(saved)
-      }
+      await saveBotGroupDialog({
+        group,
+        name,
+        picked,
+        allBots,
+        order,
+        canMix,
+        projectRepoIds,
+        autoRelayCap,
+        projectBrief,
+        groupSettingsUnchanged,
+        briefChanged,
+        onClose
+      })
     } catch (error) {
       setError(botErrorText(error))
       setSaving(false)
@@ -200,11 +218,7 @@ export function BotGroupMembersDialog({
       <DialogContent
         scrollable
         density={group ? 'default' : 'compact'}
-        className={
-          group
-            ? 'sm:max-w-md'
-            : 'w-[calc(100%-2rem)] max-w-md grid-rows-[auto_auto_auto_minmax(3.5rem,1fr)] sm:max-w-md'
-        }
+        className="w-[calc(100%-2rem)] sm:max-w-lg"
         {...(!group && { 'aria-describedby': undefined })}
       >
         <DialogHeader className={group ? undefined : 'shrink-0 text-left'}>
@@ -311,6 +325,18 @@ export function BotGroupMembersDialog({
             </p>
           ) : null}
         </div>
+        <BotGroupProjectSettingsSection
+          projectRepoIds={projectRepoIds}
+          onChangeRepoIds={setProjectRepoIds}
+          autoRelayCap={autoRelayCap}
+          onChangeAutoRelayCap={setAutoRelayCap}
+          projectBrief={projectBrief}
+          onChangeProjectBrief={(value) => {
+            briefDirtyRef.current = true
+            setProjectBrief(value)
+          }}
+          disabled={saving}
+        />
         {removedDefault ? (
           <p className="text-xs text-muted-foreground">
             {t(
@@ -331,21 +357,22 @@ export function BotGroupMembersDialog({
           }
         >
           {group ? (
-            <Button
-              variant="ghost-destructive"
-              size="sm"
-              className="mr-auto"
-              disabled={saving}
-              onClick={() =>
-                void deleteGroup(group).then((deleted) => {
-                  if (deleted) {
-                    onClose()
-                  }
-                })
-              }
-            >
-              {t('bots.groups.deleteGroup', 'Delete group')}
-            </Button>
+            <div className="mr-auto">
+              <Button
+                variant="ghost-destructive"
+                size="sm"
+                disabled={saving}
+                onClick={() =>
+                  void deleteGroup(group).then((deleted) => {
+                    if (deleted) {
+                      onClose()
+                    }
+                  })
+                }
+              >
+                {t('bots.groups.deleteGroup', 'Delete group')}
+              </Button>
+            </div>
           ) : null}
           {missing ? (
             <span className="mr-auto text-xs text-muted-foreground">{missing}</span>
@@ -359,51 +386,4 @@ export function BotGroupMembersDialog({
       </DialogContent>
     </Dialog>
   )
-}
-
-/** Opens a group just made. It exists now, so a failed open is a toast with Retry: pressing
- *  Create again would make a second group. */
-function openCreatedGroup(group: BotGroup): void {
-  void openBotGroup(group).catch((error: unknown) =>
-    toast.error(
-      translate('bots.groups.createdNotOpened', 'Created “{{name}}”, but couldn’t open it.', {
-        name: group.name
-      }),
-      {
-        id: `bot-group-open:${group.id}`,
-        description: botErrorText(error),
-        // Time to read which computer and reach Retry.
-        duration: 10000,
-        action: {
-          label: translate('bots.groups.retryOpen', 'Retry'),
-          onClick: () => openCreatedGroup(group)
-        }
-      }
-    )
-  )
-}
-
-/** The shared suggestion, in this client's words. */
-export function suggestGroupName(names: readonly string[]): string | null {
-  const suggestion = botGroupNameSuggestion(names)
-  if (!suggestion) {
-    return null
-  }
-  const text =
-    suggestion.key === 'suggestTwo'
-      ? translate('bots.groups.suggestTwo', '{{a}} & {{b}}', suggestion.values)
-      : suggestion.key === 'suggestThree'
-        ? translate('bots.groups.suggestThree', '{{a}}, {{b}} & {{c}}', suggestion.values)
-        : translate('bots.groups.suggestMore', '{{a}}, {{b}} & {{count}} more', suggestion.values)
-  return sliceAtCodeUnitLimit(text, BOT_GROUP_NAME_MAX_LENGTH)
-}
-
-function missingText(missing: ReturnType<typeof botGroupMissing>): string | null {
-  return missing === 'pickTwo'
-    ? translate('bots.groups.pickTwo', 'Pick 2 or more bots')
-    : missing === 'pickOne'
-      ? translate('bots.groups.pickOne', 'Pick a bot')
-      : missing === 'nameIt'
-        ? translate('bots.groups.nameIt', 'Name the group')
-        : null
 }

@@ -114,6 +114,22 @@ export const BotGroupMessageImageSchema = lazyZodSchema(() =>
   })
 )
 
+/** Guardrail stop notice when auto-relay reaches the room cap or is manually paused. */
+export const BotGroupRelayBlockedSchema = lazyZodSchema(() =>
+  z.object({
+    reason: z.enum(['cap', 'paused']),
+    rounds: z.number().int().nonnegative(),
+    cap: z.number().int().positive().optional(),
+    sourceMessageId: z.string().min(1),
+    sourceOperationId: z.string().min(1),
+    sourceBotId: z.string().min(1),
+    sourceBotName: z.string(),
+    targetBotIds: z.array(z.string().min(1)),
+    replyExcerpt: z.string(),
+    resolved: z.literal(true).optional()
+  })
+)
+
 export const BotGroupMessageSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
@@ -142,6 +158,8 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     mentioned: z.literal(true).optional(),
     /** Legacy: the paused line older builds saved after a hand-off cap; it starts no turn. */
     pausedAfter: z.number().int().positive().optional(),
+    /** Guardrail notice stored when auto-relay was blocked by cap or pause switch. */
+    relayBlocked: BotGroupRelayBlockedSchema.optional().catch(undefined),
     /** A member's line for a change to its items made outside the room, such as the owner's answer: a
      *  request of its own, like a person's post, that hand-offs, peer mail and Stop attach to. */
     fromItems: z.literal(true).optional(),
@@ -176,6 +194,7 @@ export type BotGroupTurn = z.infer<typeof BotGroupTurnSchema>
 export type BotGroupReplyOrder = BotGroupPostedReply['order']
 export type BotGroupPostedReply = z.infer<typeof BotGroupPostedReplySchema>
 export type BotGroupMessageImage = z.infer<typeof BotGroupMessageImageSchema>
+export type BotGroupRelayBlocked = z.infer<typeof BotGroupRelayBlockedSchema>
 export type BotGroupMessage = z.infer<typeof BotGroupMessageSchema>
 
 /** Whether a line starts a request of its own: a person's post, an item change made outside the
