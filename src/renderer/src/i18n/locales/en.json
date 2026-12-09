@@ -26746,7 +26746,9 @@
     "delete": "Delete",
     "close": "Close",
     "save": "Save",
-    "undo": "Undo"
+    "undo": "Undo",
+    "loading": "Loading…",
+    "saving": "Saving…"
   },
   "terminal": {
     "codexRestart": {
@@ -29618,7 +29620,10 @@
       "folderNotOwned": "Couldn't verify this bot's folder.",
       "avatarInvalid": "That picture could not be used. Pick a PNG or JPG image.",
       "avatarTooBusy": "That image has too much detail to send. Try a simpler one.",
-      "unsavedDrafts": "Its folder has unsaved editor changes. Save or close them, then delete again."
+      "unsavedDrafts": "Its folder has unsaved editor changes. Save or close them, then delete again.",
+      "orgSelfReport": "A bot cannot report to itself.",
+      "orgManagerNotFound": "The selected manager was not found.",
+      "orgCycle": "Cannot assign that manager because it would create a reporting cycle."
     },
     "slack": {
       "setup": {
@@ -33048,6 +33053,48 @@
       "memoryHistoryView": "History",
       "memoryFactCount_one": "{{count}} fact",
       "memoryFactCount_other": "{{count}} facts"
+    },
+    "org": {
+      "sidebarEntry": "Org Chart",
+      "statusWorking": "Working",
+      "statusNeedsYou": "Needs you",
+      "badgeConfirm": "Confirm",
+      "badgeNoDelegate": "No delegate",
+      "unstarLead": "Remove team lead star",
+      "starLead": "Mark as team lead",
+      "actionChat": "Chat",
+      "actionChatWith": "Chat with {{name}}",
+      "actionIdentity": "Identity",
+      "actionIdentityOf": "Open {{name}} identity",
+      "actionConfigure": "Configure reporting line",
+      "actionConfigureOf": "Configure {{name}} in org chart",
+      "back": "Back",
+      "pageTitle": "Org Chart",
+      "summaryCounts": "{{arranged}} arranged · {{unarranged}} unassigned",
+      "summaryEmpty": "Star a team lead or assign reporting lines on each card",
+      "refreshDelegations": "Refresh delegation activity",
+      "delegationsButton": "Delegations",
+      "noBotsTitle": "No Agents yet",
+      "noBotsDesc": "Create Agents from the sidebar to organize reporting lines, leads, and task delegation.",
+      "guidanceBanner": "Tip: Star a team lead and configure “Reports to” on each card. Reporting lines automatically sync to Agent system instructions and task handoffs.",
+      "unassignedHeading": "Unassigned",
+      "delegationAnswered": "Answered",
+      "delegationPosted": "Posted",
+      "delegationUnanswered": "Unanswered",
+      "delegationDropped": "Dropped",
+      "delegationInProgress": "In progress",
+      "delegationsTitle": "Recent Delegations",
+      "delegationsEmpty": "No task delegations recorded yet. When a manager hands off work via orchestration (--type handoff), it will appear here.",
+      "delegationNoSubject": "Task handoff",
+      "configHeading": "Org settings",
+      "fieldTitle": "Role title",
+      "fieldTitlePlaceholder": "e.g. CEO, PM, Engineer",
+      "fieldReportsTo": "Reports to",
+      "topLevelNone": "Top-level (None)",
+      "fieldDelegation": "Delegation policy",
+      "policyDirectReports": "Direct reports only",
+      "policyAskBefore": "Ask owner before delegating",
+      "policyDisabled": "Disabled"
     }
   },
   "plugins": {

@@ -123,18 +123,24 @@ async function admitBotRequestMail(
   const inGroup = isBotGroupMemberSession(acting.sessionId)
   /** Checked now and again just before storing, after every wait, against the bot as it is then. */
   const check = () => {
-    const bot = runtime.bots.list().find((entry) => entry.id === receiving.bot.id)
+    const allBots = runtime.bots.list()
+    const bot = allBots.find((entry) => entry.id === receiving.bot.id)
+    const senderBot = acting.bot
+      ? (allBots.find((entry) => entry.id === acting.bot?.id) ?? acting.bot)
+      : null
     const refusal = bot
       ? botRequestRefusal({
           enabled: runtime.bots.enabled(),
           target: bot,
           senderBotId: acting.bot?.id ?? null,
+          senderBot,
+          allBots,
           toOtherChat: toOtherChat(receiving, acting.sessionId),
           type: params.type,
           fromWorker: acting.worker !== undefined,
           inGroup
         })
-      : botNotFound(receiving.bot.name, runtime.bots.list())
+      : botNotFound(receiving.bot.name, allBots)
     if (refusal || !bot || !isBotRequestPurpose(params.type)) {
       return refuse(refusal ?? BOT_REQUEST_TYPE_REFUSAL)
     }

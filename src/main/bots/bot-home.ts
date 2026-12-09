@@ -5,7 +5,8 @@ import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import {
   buildBotAgentsSystemHeader,
-  mergeBotAgentsSystemUpdate
+  mergeBotAgentsSystemUpdate,
+  splitBotAgentsFile
 } from '../../shared/bots/bot-agents-instructions'
 import { BOT_MEMORY_SEED_INTRO } from '../../shared/bot-memory-lines'
 import type { Bot } from '../../shared/bot-types'
@@ -157,17 +158,23 @@ export const BOT_SHELL_QUOTING =
     : "write an apostrophe as `'\\''`"
 
 /** Orca's auto-maintained header above the custom-instructions markers in AGENTS.md. */
-export function botAgentsSystemSection(bot: Pick<Bot, 'name'>): string {
-  return buildBotAgentsSystemHeader(bot.name, BOT_SHELL_QUOTING)
+export function botAgentsSystemSection(bot: Pick<Bot, 'name'>, orgSection?: string | null): string {
+  const base = buildBotAgentsSystemHeader(bot.name, BOT_SHELL_QUOTING)
+  const extra = orgSection?.trim()
+  return extra ? `${base}\n\n${extra}` : base
 }
 
 /** Orca owns these headers and rewrites them on drift while preserving custom AGENTS.md instructions. */
-export function generatedBotHomeFiles(bot: Bot, existingAgentsMd?: string | null): BotHomeFile[] {
+export function generatedBotHomeFiles(
+  bot: Bot,
+  existingAgentsMd?: string | null,
+  orgSection?: string | null
+): BotHomeFile[] {
   const clearedLook = bot.avatarRevision ? null : undefined
   return [
     {
       path: 'AGENTS.md',
-      text: mergeBotAgentsSystemUpdate(existingAgentsMd, botAgentsSystemSection(bot))
+      text: mergeBotAgentsSystemUpdate(existingAgentsMd, botAgentsSystemSection(bot, orgSection))
     },
     { path: 'CLAUDE.md', text: '@AGENTS.md\n' },
     {
@@ -176,6 +183,10 @@ export function generatedBotHomeFiles(bot: Bot, existingAgentsMd?: string | null
         {
           id: bot.id,
           name: bot.name,
+          ...(bot.title ? { title: bot.title } : {}),
+          ...(bot.reportsTo ? { reportsTo: bot.reportsTo } : {}),
+          ...(bot.isLead ? { isLead: true } : {}),
+          ...(bot.delegationPolicy ? { delegationPolicy: bot.delegationPolicy } : {}),
           agent: bot.agent,
           avatar: bot.avatar,
           avatarColor: bot.avatarColor ?? clearedLook,
@@ -209,12 +220,20 @@ export function seededBotHomeFiles(bot: Bot, soul?: string): BotHomeFile[] {
 
 export const BOT_MEMORY_SEED = `# Memory\n\n${BOT_MEMORY_SEED_INTRO}\n`
 
+function preservedOrgSection(existingAgentsMd: string | null | undefined): string | null {
+  const { system } = splitBotAgentsFile(existingAgentsMd)
+  const heading = '## Organization & Reporting'
+  const idx = system.indexOf(heading)
+  return idx === -1 ? null : system.slice(idx).trim()
+}
+
 /** Safe to repeat: seeded files are never overwritten and generated ones are written only on change. */
 export async function writeBotHome(
   fs: BotHomeFilesystem,
   folder: string,
   bot: Bot,
-  soul?: string
+  soul?: string,
+  orgSection?: string | null
 ): Promise<void> {
   await assertBotOwnsHome(fs, folder, bot.id)
   await fs.makeDirectory(join(folder, 'memory'))
@@ -222,7 +241,8 @@ export async function writeBotHome(
     await fs.writeText(join(folder, file.path), file.text, { exclusive: true })
   }
   const existingAgentsMd = await fs.readText(join(folder, 'AGENTS.md'))
-  for (const file of generatedBotHomeFiles(bot, existingAgentsMd)) {
+  const resolvedOrg = orgSection === undefined ? preservedOrgSection(existingAgentsMd) : orgSection
+  for (const file of generatedBotHomeFiles(bot, existingAgentsMd, resolvedOrg)) {
     const path = join(folder, file.path)
     const current = file.path === 'AGENTS.md' ? existingAgentsMd : await fs.readText(path)
     if (current !== file.text) {

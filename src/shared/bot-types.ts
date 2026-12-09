@@ -29,6 +29,7 @@ export {
   BOT_MAX_SKILL_PROJECTS,
   BotItemsStaleSchema,
   BOT_ITEMS_STALE_CHOICES,
+  BotDelegationPolicySchema,
   BotSchema,
   type BotAgent,
   type BotItemsStale,
@@ -223,3 +224,4 @@ export function normalizePersistedBots(value: unknown): Bot[] {
 }
 
 export { botFolderName } from './bots/bot-folder-name'
+export type { BotDelegationPolicy, BotDelegationStatus, BotDelegationSummary } from './bots/bot-org'

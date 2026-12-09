@@ -25283,7 +25283,9 @@
     "unassigned": "未分配",
     "copy": "复制",
     "delete": "删除",
-    "save": "保存"
+    "save": "保存",
+    "loading": "加载中…",
+    "saving": "保存中…"
   },
   "fileExplorer": {
     "root": {
@@ -30856,7 +30858,10 @@
       "avatarTooBusy": "该图片细节过多，无法发送。请换一张更简单的图片",
       "unsavedDrafts": "它的文件夹中有未保存的编辑器更改。请先保存或关闭这些更改，然后再删除",
       "avatarHomeUnreadable": "无法读取已保存的头像。请重新选择",
-      "folderNotOwned": "无法验证此 bot 的文件夹"
+      "folderNotOwned": "无法验证此 bot 的文件夹",
+      "orgSelfReport": "Agent 不能将自己设为直属上级。",
+      "orgManagerNotFound": "未找到所选的上级 Agent。",
+      "orgCycle": "不能指定该上级，否则会形成循环汇报关系。"
     },
     "slack": {
       "setup": {
@@ -31224,6 +31229,48 @@
       "deleteTopicTitle": "删除 {{file}}？",
       "deleteTopicDetail": "将从该 bot 的主文件夹中移除此专题记忆文件。",
       "deleteTopic": "删除专题文件"
+    },
+    "org": {
+      "sidebarEntry": "组织架构",
+      "statusWorking": "执行中",
+      "statusNeedsYou": "需要你",
+      "badgeConfirm": "需确认",
+      "badgeNoDelegate": "禁派活",
+      "unstarLead": "取消核心负责人标记",
+      "starLead": "设为核心负责人",
+      "actionChat": "对话",
+      "actionChatWith": "与 {{name}} 对话",
+      "actionIdentity": "身份",
+      "actionIdentityOf": "查看 {{name}} 的身份与记忆",
+      "actionConfigure": "调整汇报关系与权限",
+      "actionConfigureOf": "在组织架构中配置 {{name}}",
+      "back": "返回",
+      "pageTitle": "组织架构",
+      "summaryCounts": "已编排 {{arranged}} · 未编排 {{unarranged}}",
+      "summaryEmpty": "点亮星标设为负责人，或在卡片底部配置直属上级",
+      "refreshDelegations": "刷新派活动态",
+      "delegationsButton": "派活动态",
+      "noBotsTitle": "还没有 Agent",
+      "noBotsDesc": "先从左侧边栏创建 Agent，再在这里编排组织架构与上下级派活链路。",
+      "guidanceBanner": "提示：点击卡片右上角星标可指定核心负责人，点击配置按钮可设置直属上级；组织关系会自动同步到 Agent 系统上下文并约束任务派活。",
+      "unassignedHeading": "未编排成员",
+      "delegationAnswered": "已回复",
+      "delegationPosted": "已发布",
+      "delegationUnanswered": "未回复",
+      "delegationDropped": "已放弃",
+      "delegationInProgress": "进行中",
+      "delegationsTitle": "近期派活动态",
+      "delegationsEmpty": "暂无派活记录。当上级 Agent 通过 orchestration（--type handoff）向直属下属派活时，动态会实时显示在这里。",
+      "delegationNoSubject": "任务派活",
+      "configHeading": "组织与权限",
+      "fieldTitle": "岗位头衔",
+      "fieldTitlePlaceholder": "例如：CEO、产品经理、工程师",
+      "fieldReportsTo": "直属上级",
+      "topLevelNone": "顶层（无上级）",
+      "fieldDelegation": "派活权限",
+      "policyDirectReports": "仅限直属下属（默认）",
+      "policyAskBefore": "派活前需我确认",
+      "policyDisabled": "禁止派活"
     }
   },
   "speechModelUpdate": {

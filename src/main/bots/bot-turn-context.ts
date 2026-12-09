@@ -71,7 +71,9 @@ export function createBotTurnContext(
   /** Idle work for this chat and, outside automation runs, its owner-question reminders. */
   unansweredQuestionNote: BotTurnNoteRead = async () => null,
   /** Current metadata, so a rename also reaches an already-running chat. */
-  currentBotName: (botId: string) => string | null = () => null
+  currentBotName: (botId: string) => string | null = () => null,
+  /** Current organization reporting section, so hierarchy edits hot-reload on the next turn. */
+  currentOrgContext: (botId: string) => string | null = () => null
 ): BotTurnContext {
   const readTopics = (folder: string): Promise<BotMemoryTopics> => readBotMemoryTopics(fs, folder)
   // Per session, in memory: after a host restart, `launched` says what the relaunched agent read.
@@ -111,6 +113,7 @@ export function createBotTurnContext(
             linkedSkills.launchDisabledSkills?.(sessionId)
           ),
           orcaRules,
+          orgContext: currentOrgContext(botId),
           prior: given.get(sessionId)
         })
       )
@@ -181,8 +184,17 @@ export function createBotTurnContext(
       const skillsNow = skillsUpdate(entry)
       const rules = firstRun.rules(entry.botId, sessionId)
       const others = recent && recent.key !== entry.recentChats ? recent.text : null
+      const nextOrg = currentOrgContext(entry.botId)?.trim() || null
+      const nextOrgKey = nextOrg ? fingerprint(nextOrg) : 'none'
+      const orgChanged =
+        entry.orgContext === null ? nextOrg !== null : nextOrgKey !== entry.orgContext
+      const orgUpdate = orgChanged
+        ? nextOrg
+          ? `[Your organization reporting structure was updated.]\n\n${nextOrg}`
+          : '[Your organization reporting structure was cleared. You currently have no assigned manager or direct reports.]'
+        : null
       const workNotes = [work, unanswered?.text].filter(Boolean)
-      const updates = [...diff.updates, skillsNow?.text, others].filter(Boolean)
+      const updates = [...diff.updates, skillsNow?.text, others, orgUpdate].filter(Boolean)
       if (updates.length === 0 && !rules && workNotes.length === 0) {
         return withOrcaRules(sessionId, entry, held, null)
       }
@@ -200,7 +212,8 @@ export function createBotTurnContext(
             memoryRecord,
             topics,
             ...(recent ? { recentChats: recent.key } : {}),
-            ...(skillsNow ? { skills: skillsNow.skills } : {})
+            ...(skillsNow ? { skills: skillsNow.skills } : {}),
+            ...(orgChanged ? { orgContext: nextOrgKey } : {})
           })
         )
       })

@@ -756,6 +756,7 @@
     "bots.connectors",
     "bots.create",
     "bots.createOffer",
+    "bots.delegations.recent",
     "bots.delete",
     "bots.discord.disconnect",
     "bots.discord.guilds",

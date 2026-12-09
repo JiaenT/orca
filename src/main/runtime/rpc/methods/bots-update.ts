@@ -26,9 +26,16 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     u.addMembers !== undefined ||
     u.permissionMode !== undefined ||
     u.projectId !== undefined ||
-    u.projectSecretGrants !== undefined
+    u.projectSecretGrants !== undefined ||
+    u.title !== undefined ||
+    u.reportsTo !== undefined ||
+    u.isLead !== undefined ||
+    u.delegationPolicy !== undefined
   ) {
-    ownerOnly(context, 'Only your owner changes your Who can ask or permissions, in Orca.')
+    ownerOnly(
+      context,
+      'Only your owner changes your Who can ask, organization, or permissions, in Orca.'
+    )
   }
   let projectChanged = false
   const bot = await context.runtime.bots.update(params.botId, (current) => {

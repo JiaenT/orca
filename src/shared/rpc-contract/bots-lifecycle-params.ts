@@ -9,6 +9,7 @@ import {
   BOT_MAX_DISCORD_SERVERS,
   BOT_MAX_SKILL_PROJECTS,
   BOT_MAX_MEMBERS,
+  BotDelegationPolicySchema,
   BotMemberSchema,
   BotItemsStaleSchema,
   BotNameSchema,
@@ -25,6 +26,7 @@ import { BotStoredOutfitSchema } from '../bots/bot-avatar-outfit'
 import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from '../bots/bot-made-for-workspaces'
 import { BotProposalSchema, BotProposalSeedSchema } from '../bots/bot-proposal'
 import { BotLookAroundSchema } from '../bots/bot-look-around'
+import { BOT_TITLE_MAX_LENGTH } from '../bots/bot-org'
 import { BotLaunchSchema } from '../bots/bot-launch'
 import { BOT_OFFER_ALREADY_ANSWERED, BotOfferAnswerUpdateSchema } from '../bots/bot-offer-answers'
 import { OptionalBoolean, requiredString } from './rpc-param-primitives'
@@ -39,6 +41,9 @@ export const BOT_ERROR_CODES = [
   'bot_avatar_changed',
   'bot_avatar_home_unreadable',
   'bot_memory_no_fact',
+  'bot_org_self_report',
+  'bot_org_manager_not_found',
+  'bot_org_cycle',
   BOT_OFFER_ALREADY_ANSWERED
 ] as const
 
@@ -189,7 +194,11 @@ export const BotUpdate = lazyZodSchema(() =>
          *  Applied inside the host's update queue, so a claim is a compare-and-set. */
         offerAnswer: BotOfferAnswerUpdateSchema.optional(),
         itemsStale: BotItemsStaleSchema.optional(),
-        slackMirror: z.boolean().optional()
+        slackMirror: z.boolean().optional(),
+        title: z.string().max(BOT_TITLE_MAX_LENGTH).nullable().optional(),
+        reportsTo: z.string().min(1).nullable().optional(),
+        isLead: z.boolean().optional(),
+        delegationPolicy: BotDelegationPolicySchema.nullable().optional()
       })
       // Strict so a phone's unknown key fails the phone gate instead of being dropped.
       .strict()

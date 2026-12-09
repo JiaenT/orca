@@ -2,6 +2,11 @@
 // receiving bot, whatever address named it. Each refusal is one sentence that says what to do instead.
 // Whom the request is for travels with it as information and never refuses it: every bot runs as the owner.
 import type { Bot } from '../../shared/bot-types'
+import {
+  directReportsOf,
+  effectiveBotDelegationPolicy,
+  hasConfiguredBotOrg
+} from '../../shared/bots/bot-org'
 import { botAddressArgument, botOfAddress, botSendTarget } from '../../shared/bot-roster'
 import type { CachedPairedBotRoster } from './paired-bot-rosters'
 
@@ -23,8 +28,9 @@ export type BotRequestRefusalCode =
   | 'bot_self'
   | 'bot_request_type'
   | 'bot_request_worker'
+  | 'bot_delegation_policy'
 
-type TargetBot = Pick<Bot, 'id' | 'name' | 'paused'>
+type TargetBot = Pick<Bot, 'id' | 'name' | 'paused' | 'reportsTo'>
 
 export function isBotRequestPurpose(type: string | undefined): type is BotRequestPurpose {
   return BOT_REQUEST_PURPOSES.some((purpose) => purpose === type)
@@ -96,6 +102,43 @@ export type BotRequestCheck = {
   fromWorker?: boolean
   /** Sent from a bot group member session, which can only reach chats inside its group room. */
   inGroup?: boolean
+  /** Sender bot metadata used when enforcing organization delegation rules. */
+  senderBot?: Pick<Bot, 'id' | 'name' | 'reportsTo' | 'isLead' | 'delegationPolicy'> | null
+  /** Full bot roster on this host so hierarchical delegation checks see the org tree. */
+  allBots?: readonly Pick<Bot, 'id' | 'name' | 'reportsTo' | 'isLead'>[]
+}
+
+function delegationPolicyRefusal(
+  check: Pick<BotRequestCheck, 'target' | 'senderBot' | 'allBots' | 'inGroup'>
+): BotRequestRefusal | null {
+  const { senderBot, target, allBots, inGroup } = check
+  if (!senderBot || senderBot.id === target.id) {
+    return null
+  }
+  const policy = effectiveBotDelegationPolicy(senderBot)
+  if (policy === 'disabled') {
+    return {
+      code: 'bot_delegation_policy',
+      message: `Delegation is disabled for ${senderBot.name}. Handle the task yourself or use --type question to ask ${target.name} instead.`
+    }
+  }
+  if (policy === 'ask_before_delegate') {
+    return {
+      code: 'bot_delegation_policy',
+      message: `${senderBot.name} requires owner confirmation before delegating work to ${target.name}. Ask your owner first, or use --type question if you only need information.`
+    }
+  }
+  if (allBots && hasConfiguredBotOrg(allBots) && !inGroup && target.reportsTo !== senderBot.id) {
+    const reports = directReportsOf(senderBot.id, allBots)
+    return {
+      code: 'bot_delegation_policy',
+      message:
+        reports.length > 0
+          ? `${target.name} is not a direct report of ${senderBot.name}. You may only hand off tasks to your direct reports (${reports.map((report) => report.name).join(', ')}), collaborate inside a shared project group, or use --type question.`
+          : `${senderBot.name} has no direct reports to delegate tasks to. Do the work yourself, collaborate inside a shared project group, or use --type question to ask ${target.name}.`
+    }
+  }
+  return null
 }
 
 /** Every rule but the duplicate send, which the database checks as it stores. */
@@ -129,5 +172,8 @@ export function botRequestRefusal(check: BotRequestCheck): BotRequestRefusal | n
   if (!isBotRequestPurpose(check.type)) {
     return BOT_REQUEST_TYPE_REFUSAL
   }
-  return check.fromWorker && check.type === 'handoff' ? BOT_REQUEST_WORKER_HANDOFF_REFUSAL : null
+  if (check.fromWorker && check.type === 'handoff') {
+    return BOT_REQUEST_WORKER_HANDOFF_REFUSAL
+  }
+  return check.type === 'handoff' ? delegationPolicyRefusal(check) : null
 }

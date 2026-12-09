@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { BotImportedFromSchema } from './bot-import'
 import { BotSharedFromSchema } from './bot-shared-from'
+import { BOT_DELEGATION_POLICIES, BOT_TITLE_MAX_LENGTH } from './bot-org'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
 import { optionalConnectorAvatarUrl } from '../connector-message-asker'
 import type { NativeChatAgent } from '../agent-launch/permissions/agent-chat-permission-support'
@@ -152,6 +153,8 @@ export const BotItemsStaleSchema = lazyZodSchema(() =>
 )
 export type BotItemsStale = z.infer<typeof BotItemsStaleSchema>
 
+export const BotDelegationPolicySchema = lazyZodSchema(() => z.enum(BOT_DELEGATION_POLICIES))
+
 export const BotSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
@@ -269,6 +272,14 @@ export const BotSchema = lazyZodSchema(() =>
     sharedFrom: BotSharedFromSchema.optional().catch(undefined),
     /** The built-in template it was made from. */
     templateId: z.string().max(64).optional().catch(undefined),
+    /** Optional organization title, e.g. CEO, Product Manager, Engineer. */
+    title: z.string().max(BOT_TITLE_MAX_LENGTH).optional().catch(undefined),
+    /** Optional direct manager bot id in the org chart. */
+    reportsTo: z.string().min(1).optional().catch(undefined),
+    /** Whether this bot is starred as a team lead in the org chart. */
+    isLead: z.boolean().optional().catch(undefined),
+    /** Delegation governance policy for orchestration handoffs. */
+    delegationPolicy: BotDelegationPolicySchema.optional().catch(undefined),
     createdAt: z.number(),
     updatedAt: z.number()
   })

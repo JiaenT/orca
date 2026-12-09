@@ -36,6 +36,14 @@ export const BotChatTreeRead = lazyZodSchema(() =>
 )
 export type BotChatTreeParams = z.infer<typeof BotChatTreeRead>
 
+/** Recent orchestration handoffs recorded on this host for the Org Chart delegation feed. */
+export const BotDelegationsRecent = lazyZodSchema(() =>
+  z.object({
+    limit: z.number().int().min(1).max(50).optional()
+  })
+)
+export type BotDelegationsRecentParams = z.infer<typeof BotDelegationsRecent>
+
 /** Every chat and worker of the bot matched on its host: names, last messages and, with the session
  *  index on, conversation text. */
 export const BotChatSearch = lazyZodSchema(() =>
@@ -216,9 +224,38 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     cancelledWait,
     lookAtRevision,
     lookAtEpoch,
+    title,
+    reportsTo,
+    isLead,
+    delegationPolicy,
     ...rest
   } = updates
   const next: Bot = { ...bot, ...rest }
+  if (title === null) {
+    delete next.title
+  } else if (title !== undefined) {
+    const trimmed = title.trim()
+    if (trimmed) {
+      next.title = trimmed
+    } else {
+      delete next.title
+    }
+  }
+  if (reportsTo === null) {
+    delete next.reportsTo
+  } else if (reportsTo !== undefined) {
+    next.reportsTo = reportsTo
+  }
+  if (isLead === false) {
+    delete next.isLead
+  } else if (isLead === true) {
+    next.isLead = true
+  }
+  if (delegationPolicy === null) {
+    delete next.delegationPolicy
+  } else if (delegationPolicy !== undefined) {
+    next.delegationPolicy = delegationPolicy
+  }
   if (projectId === null) {
     delete next.projectId
   } else if (projectId !== undefined) {

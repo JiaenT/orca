@@ -157,6 +157,18 @@ export function botErrorMessage(error: unknown): string {
       'Its folder has unsaved editor changes. Save or close them, then delete again.'
     )
   }
+  if (error instanceof Error && error.message === 'bot_org_self_report') {
+    return translate('bots.errors.orgSelfReport', 'A bot cannot report to itself.')
+  }
+  if (error instanceof Error && error.message === 'bot_org_manager_not_found') {
+    return translate('bots.errors.orgManagerNotFound', 'The selected manager was not found.')
+  }
+  if (error instanceof Error && error.message === 'bot_org_cycle') {
+    return translate(
+      'bots.errors.orgCycle',
+      'Cannot assign that manager because it would create a reporting cycle.'
+    )
+  }
   const refusal = readAgentSessionErrorRefusal(error)
   if (refusal) {
     const host = error instanceof RuntimeRpcCallError ? error.target : undefined

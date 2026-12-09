@@ -1,0 +1,50 @@
+import type { BotGroup } from '../../../../shared/bots/bot-group'
+import {
+  LazyBotGroupMembersDialog,
+  LazyImportBotDialog,
+  LazyNewBotDialog
+} from './lazy-bot-dialogs'
+
+export function BotSidebarDialogs({
+  newBotOpen,
+  onNewBotOpenChange,
+  importOpen,
+  onImportOpenChange,
+  editingGroup,
+  onCloseEditingGroup,
+  onCreated
+}: {
+  newBotOpen: boolean
+  onNewBotOpenChange: (open: boolean) => void
+  importOpen: boolean
+  onImportOpenChange: (open: boolean) => void
+  editingGroup: BotGroup | 'new' | null
+  onCloseEditingGroup: () => void
+  onCreated: () => void
+}): React.JSX.Element {
+  return (
+    <>
+      {newBotOpen ? (
+        <LazyNewBotDialog
+          open={newBotOpen}
+          onOpenChange={onNewBotOpenChange}
+          onCreated={onCreated}
+          onImport={() => onImportOpenChange(true)}
+        />
+      ) : null}
+      {importOpen ? (
+        <LazyImportBotDialog
+          open={importOpen}
+          onOpenChange={onImportOpenChange}
+          onCreated={onCreated}
+        />
+      ) : null}
+      {editingGroup ? (
+        <LazyBotGroupMembersDialog
+          group={editingGroup === 'new' ? undefined : editingGroup}
+          onClose={onCloseEditingGroup}
+        />
+      ) : null}
+    </>
+  )
+}
