@@ -57,6 +57,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   markMailSent: 'write',
   // Writes that insert rows into item_links
   add: 'add',
+  ownerAdd: 'add',
   link: 'link',
   linkStartedWorker: 'linkStartedWorker'
 }

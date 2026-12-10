@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -18,79 +20,74 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
+import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
-import {
-  OPC_ISSUE_DESC_MAX,
-  OPC_ISSUE_OWNER_ID,
-  OPC_ISSUE_PRIORITIES,
-  OPC_ISSUE_STATUSES,
-  OPC_ISSUE_TITLE_MAX,
-  type OpcIssueCreateInput,
-  type OpcIssuePriority,
-  type OpcIssueStatus
-} from '../../../../../shared/opc'
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import { OpcPriorityIcon } from './OpcPriorityIcon'
-import { OPC_PRIORITY_LABELS, OPC_STATUS_LABELS, isOpcIssueStatus } from './opc-task-presentation'
+import type { BotGroup } from '../../../../../shared/bots/bot-group'
+import type { BotItemsOwnerAddParams } from '../../../../../shared/rpc-contract/bots-items-params'
 
-const NO_PROJECT_VALUE = '__no_project__'
+const HOME_CHAT_SENTINEL = '__home_chat__'
+
+type QuickCreateProps = {
+  open: boolean
+  defaultStatus: 'planned' | 'working'
+  defaultBotId: string
+  bots: readonly Bot[]
+  groups: readonly BotGroup[]
+  onOpenChange: (open: boolean) => void
+  onSubmit: (input: BotItemsOwnerAddParams) => Promise<boolean>
+}
 
 function OpcQuickCreateForm({
   defaultStatus,
-  defaultProjectId,
-  defaultAssigneeId,
+  defaultBotId,
   bots,
-  repos,
-  onSubmit,
-  onClose
-}: {
-  defaultStatus: OpcIssueStatus
-  defaultProjectId: string
-  defaultAssigneeId: string
-  bots: readonly Bot[]
-  repos: readonly Repo[]
-  onSubmit: (input: OpcIssueCreateInput) => Promise<boolean>
-  onClose: () => void
+  groups,
+  onCancel,
+  onSubmit
+}: Omit<QuickCreateProps, 'open' | 'onOpenChange'> & {
+  onCancel: () => void
 }): React.JSX.Element {
-  const titleInputRef = useRef<HTMLInputElement | null>(null)
+  const t = useTranslate()
+  const titleId = useId()
+  const descId = useId()
+  const wakeId = useId()
+
+  const [botId, setBotId] = useState(defaultBotId || (bots[0]?.id ?? ''))
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [status, setStatus] = useState<OpcIssueStatus>(defaultStatus)
-  const [assigneeId, setAssigneeId] = useState<string>(defaultAssigneeId)
-  const [projectId, setProjectId] = useState<string>(defaultProjectId)
-  const [priority, setPriority] = useState<OpcIssuePriority>('medium')
+  const [status, setStatus] = useState<'planned' | 'working'>(defaultStatus)
+  const [groupId, setGroupId] = useState<string>(HOME_CHAT_SENTINEL)
+  const [wake, setWake] = useState(defaultStatus === 'working')
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      titleInputRef.current?.focus()
-    })
-    return () => window.cancelAnimationFrame(id)
-  }, [])
+  const eligibleGroups = useMemo(
+    () => groups.filter((group) => group.members.some((member) => member.botId === botId)),
+    [botId, groups]
+  )
 
-  const isAgentAssignee = assigneeId !== OPC_ISSUE_OWNER_ID
-  const willAutoExecute = status === 'in_progress' && isAgentAssignee
+  const effectiveGroupId = eligibleGroups.some((group) => group.id === groupId)
+    ? groupId
+    : HOME_CHAT_SENTINEL
 
-  const handleSubmit = async (): Promise<void> => {
-    const trimmed = title.trim()
-    if (!trimmed || submitting) {
-      titleInputRef.current?.focus()
+  const canSubmit = Boolean(title.trim()) && Boolean(botId) && !submitting
+
+  const handleSubmit = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault()
+    if (!canSubmit) {
       return
     }
     setSubmitting(true)
     try {
       const ok = await onSubmit({
-        title: trimmed,
-        description: description.trim(),
+        botId,
+        title: title.trim(),
+        ...(description.trim() ? { description: description.trim() } : {}),
         status,
-        priority,
-        assigneeType: isAgentAssignee ? 'agent' : 'human',
-        assigneeId,
-        projectId
+        wake,
+        ...(effectiveGroupId !== HOME_CHAT_SENTINEL ? { groupId: effectiveGroupId } : {})
       })
       if (ok) {
-        onClose()
+        onCancel()
       }
     } finally {
       setSubmitting(false)
@@ -98,206 +95,160 @@ function OpcQuickCreateForm({
   }
 
   return (
-    <DialogContent className="sm:max-w-[520px]" data-opc-quick-create-dialog="">
-      <DialogHeader>
-        <DialogTitle>OPC 个人公司 · 新建任务</DialogTitle>
-        <DialogDescription>
-          指派给 Agent 且状态设为 In Progress 时，将自动创建/复用 1:1 隔离 Worktree 并立即唤醒执行。
-        </DialogDescription>
-      </DialogHeader>
+    <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-1.5">
+        <Label variant="settings" htmlFor={titleId}>
+          {t('opc.tasks.fieldTitle', 'Title')}
+        </Label>
+        <Input
+          id={titleId}
+          autoFocus
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder={t('opc.tasks.titlePlaceholder', 'Describe the deliverable…')}
+          data-opc-quick-create-title=""
+        />
+      </div>
 
-      <div className="grid gap-3 py-1">
-        <div className="grid gap-1.5">
-          <Label variant="settings" htmlFor="opc-quick-create-title">
-            任务标题
-          </Label>
-          <Input
-            id="opc-quick-create-title"
-            ref={titleInputRef}
-            value={title}
-            disabled={submitting}
-            maxLength={OPC_ISSUE_TITLE_MAX}
-            placeholder="例如：实现任务卡片拖拽与自动拉起 Worktree"
-            onChange={(event) => setTitle(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                void handleSubmit()
-              }
+      <div className="flex flex-col gap-1.5">
+        <Label variant="settings" htmlFor={descId}>
+          {t('opc.tasks.fieldDescription', 'Description')}
+        </Label>
+        <Textarea
+          id={descId}
+          rows={3}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder={t(
+            'opc.tasks.descriptionPlaceholder',
+            'Optional acceptance criteria, context, or branch hints…'
+          )}
+          data-opc-quick-create-desc=""
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label variant="settings">{t('opc.tasks.fieldAgent', 'Agent')}</Label>
+          <Select value={botId} onValueChange={setBotId} disabled={bots.length === 0}>
+            <SelectTrigger size="sm" data-opc-quick-create-bot="">
+              <SelectValue placeholder={t('opc.tasks.selectAgent', 'Select Agent')} />
+            </SelectTrigger>
+            <SelectContent>
+              {bots.map((bot) => (
+                <SelectItem key={bot.id} value={bot.id}>
+                  {bot.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label variant="settings">{t('opc.tasks.fieldStatus', 'Initial status')}</Label>
+          <Select
+            value={status}
+            onValueChange={(next) => {
+              const nextStatus = next === 'working' ? 'working' : 'planned'
+              setStatus(nextStatus)
+              setWake(nextStatus === 'working')
             }}
-          />
-        </div>
-
-        <div className="grid gap-1.5">
-          <Label variant="settings" htmlFor="opc-quick-create-desc">
-            任务描述（可选）
-          </Label>
-          <Textarea
-            id="opc-quick-create-desc"
-            value={description}
-            disabled={submitting}
-            maxLength={OPC_ISSUE_DESC_MAX}
-            rows={3}
-            placeholder="补充验收标准或背景说明…"
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="grid gap-1.5">
-            <Label variant="settings">状态</Label>
-            <Select
-              value={status}
-              disabled={submitting}
-              onValueChange={(next) => {
-                if (isOpcIssueStatus(next)) {
-                  setStatus(next)
-                }
-              }}
-            >
-              <SelectTrigger size="sm" density="compact" aria-label="任务状态">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {OPC_ISSUE_STATUSES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <OpcStatusIcon status={item} size={14} />
-                      <span>
-                        {item === 'in_progress'
-                          ? 'In Progress (立即执行)'
-                          : item === 'todo'
-                            ? 'Todo (待派发)'
-                            : OPC_STATUS_LABELS[item]}
-                      </span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label variant="settings">执行者 Assignee</Label>
-            <Select value={assigneeId} disabled={submitting} onValueChange={setAssigneeId}>
-              <SelectTrigger size="sm" density="compact" aria-label="执行者">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {bots.map((bot) => (
-                  <SelectItem key={bot.id} value={bot.id}>
-                    {bot.name}
-                  </SelectItem>
-                ))}
-                <SelectItem value={OPC_ISSUE_OWNER_ID}>我 (Owner)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="grid gap-1.5">
-            <Label variant="settings">项目仓库</Label>
-            <Select
-              value={projectId || NO_PROJECT_VALUE}
-              disabled={submitting}
-              onValueChange={(next) => setProjectId(next === NO_PROJECT_VALUE ? '' : next)}
-            >
-              <SelectTrigger size="sm" density="compact" aria-label="项目仓库">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem value={NO_PROJECT_VALUE}>暂不绑定仓库</SelectItem>
-                {repos.map((repo) => (
-                  <SelectItem key={repo.id} value={repo.id}>
-                    {repo.displayName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label variant="settings">优先级</Label>
-            <Select
-              value={priority}
-              disabled={submitting}
-              onValueChange={(next) => {
-                const matched = OPC_ISSUE_PRIORITIES.find((p) => p === next)
-                if (matched) {
-                  setPriority(matched)
-                }
-              }}
-            >
-              <SelectTrigger size="sm" density="compact" aria-label="优先级">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {OPC_ISSUE_PRIORITIES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <OpcPriorityIcon priority={item} />
-                      <span>{OPC_PRIORITY_LABELS[item]}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          >
+            <SelectTrigger size="sm" data-opc-quick-create-status="">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="planned">
+                <span className="inline-flex items-center gap-1.5">
+                  <OpcStatusIcon status="planned" size={14} />
+                  <span>{t('opc.tasks.colPlanned', 'Planned')}</span>
+                </span>
+              </SelectItem>
+              <SelectItem value="working">
+                <span className="inline-flex items-center gap-1.5">
+                  <OpcStatusIcon status="working" size={14} />
+                  <span>{t('opc.tasks.colWorking', 'In progress')}</span>
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
+      {eligibleGroups.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <Label variant="settings">{t('opc.tasks.fieldGroup', 'Target room (optional)')}</Label>
+          <Select value={effectiveGroupId} onValueChange={setGroupId}>
+            <SelectTrigger size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={HOME_CHAT_SENTINEL}>
+                {t('opc.tasks.homeChatOption', 'Agent Home Chat')}
+              </SelectItem>
+              {eligibleGroups.map((group) => (
+                <SelectItem key={group.id} value={group.id}>
+                  {group.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-2 pt-0.5">
+        <Checkbox
+          id={wakeId}
+          checked={wake}
+          onCheckedChange={(checked) => setWake(checked === true)}
+          data-opc-quick-create-wake=""
+        />
+        <Label htmlFor={wakeId}>
+          {t('opc.tasks.wakeAgentLabel', 'Wake Agent immediately to pick this up')}
+        </Label>
+      </div>
+
       <DialogFooter>
-        <Button type="button" variant="outline" size="sm" disabled={submitting} onClick={onClose}>
-          取消
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('common.cancel', 'Cancel')}
         </Button>
-        <Button
-          type="button"
-          variant="mc-accent"
-          size="sm"
-          disabled={submitting || title.trim().length === 0}
-          onClick={() => void handleSubmit()}
-        >
-          {submitting ? '正在创建…' : willAutoExecute ? '创建并派发' : '创建任务'}
+        <Button type="submit" disabled={!canSubmit} data-opc-quick-create-submit="">
+          {submitting
+            ? t('opc.tasks.creating', 'Creating…')
+            : t('opc.tasks.createSubmit', 'Create task')}
         </Button>
       </DialogFooter>
-    </DialogContent>
+    </form>
   )
 }
 
-export function OpcQuickCreateDialog({
-  open,
-  defaultStatus,
-  defaultProjectId,
-  defaultAssigneeId,
-  bots,
-  repos,
-  onOpenChange,
-  onSubmit
-}: {
-  open: boolean
-  defaultStatus: OpcIssueStatus
-  defaultProjectId: string
-  defaultAssigneeId: string
-  bots: readonly Bot[]
-  repos: readonly Repo[]
-  onOpenChange: (next: boolean) => void
-  onSubmit: (input: OpcIssueCreateInput) => Promise<boolean>
-}): React.JSX.Element {
+export function OpcQuickCreateDialog(props: QuickCreateProps): React.JSX.Element {
+  const t = useTranslate()
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {open ? (
-        <OpcQuickCreateForm
-          key={`${defaultStatus}:${defaultProjectId}:${defaultAssigneeId}`}
-          defaultStatus={defaultStatus}
-          defaultProjectId={defaultProjectId}
-          defaultAssigneeId={defaultAssigneeId}
-          bots={bots}
-          repos={repos}
-          onSubmit={onSubmit}
-          onClose={() => onOpenChange(false)}
-        />
-      ) : null}
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent data-opc-quick-create-dialog="">
+        <DialogHeader>
+          <DialogTitle>{t('opc.tasks.quickCreateTitle', 'New task')}</DialogTitle>
+          <DialogDescription>
+            {t(
+              'opc.tasks.quickCreateDesc',
+              'Create a native Bot task and optionally wake the Agent immediately.'
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        {props.open ? (
+          <OpcQuickCreateForm
+            defaultStatus={props.defaultStatus}
+            defaultBotId={props.defaultBotId}
+            bots={props.bots}
+            groups={props.groups}
+            onCancel={() => props.onOpenChange(false)}
+            onSubmit={props.onSubmit}
+          />
+        ) : null}
+      </DialogContent>
     </Dialog>
   )
 }

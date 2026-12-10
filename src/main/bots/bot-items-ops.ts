@@ -41,6 +41,7 @@ export const BOT_ITEMS_OPS = [
   'waitingCheckBacks',
   'usageLimitWaitUids',
   'orcaComment',
+  'ownerAdd',
   'ownerComment',
   'ownerCommentByRequest',
   'ownerStatus',

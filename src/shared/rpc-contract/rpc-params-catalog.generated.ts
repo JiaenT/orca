@@ -72,15 +72,6 @@ import {
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
-import {
-  OpcIssueAddCommentParams,
-  OpcIssueAgentReportParams,
-  OpcIssueCreateParams,
-  OpcIssueDeleteParams,
-  OpcIssueDiffPreviewParams,
-  OpcIssueUpdateParams,
-  OpcIssuesListParams
-} from '../opc/opc-issue-rpc-schemas'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
 import { OrcadMigrationSnapshotChunkRequestSchema } from '../orcad-migration/orcad-migration-scrollback'
 import {
@@ -254,6 +245,8 @@ import {
   BotItemsDone,
   BotItemsLink,
   BotItemsList,
+  BotItemsOwnerAdd,
+  BotItemsOwnerBoard,
   BotItemsOwnerComment,
   BotItemsOwnerList,
   BotItemsOwnerMark,
@@ -1524,6 +1517,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.items.done': BotItemsDone,
   'bots.items.link': BotItemsLink,
   'bots.items.list': BotItemsList,
+  'bots.items.owner.add': BotItemsOwnerAdd,
+  'bots.items.owner.board': BotItemsOwnerBoard,
   'bots.items.owner.comment': BotItemsOwnerComment,
   'bots.items.owner.list': BotItemsOwnerList,
   'bots.items.owner.mark': BotItemsOwnerMark,
@@ -2179,13 +2174,6 @@ export const RPC_PARAMS_BY_METHOD = {
   'notifications.testPush': null,
   'notifications.unregisterPush': null,
   'notifications.unsubscribe': NotificationUnsubscribeParams,
-  'opc.issues.addComment': OpcIssueAddCommentParams,
-  'opc.issues.create': OpcIssueCreateParams,
-  'opc.issues.delete': OpcIssueDeleteParams,
-  'opc.issues.getDiffPreview': OpcIssueDiffPreviewParams,
-  'opc.issues.list': OpcIssuesListParams,
-  'opc.issues.report': OpcIssueAgentReportParams,
-  'opc.issues.update': OpcIssueUpdateParams,
   'orcaAccount.selectOrg': OrcaAccountSelectOrgParams,
   'orcaAccount.signIn.cancel': OrcaAccountSignInFlowParams,
   'orcaAccount.signIn.complete': OrcaAccountSignInCompleteParams,

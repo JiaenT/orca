@@ -1,7 +1,8 @@
 import { cn } from '@/lib/class-names'
-import { OPC_ISSUE_STATUSES, type OpcIssueStatus } from '../../../../shared/opc/opc-issue-types'
+import type { BotItemStatus } from '../../../../shared/bots/bot-items'
 
-export { OPC_ISSUE_STATUSES, type OpcIssueStatus }
+export type OpcGroupTaskStatusKind = 'backlog' | 'todo' | 'in_progress' | 'in_review'
+export type OpcStatusIconKind = BotItemStatus | OpcGroupTaskStatusKind
 
 export function OpcStatusIcon({
   status,
@@ -9,7 +10,7 @@ export function OpcStatusIcon({
   className,
   label
 }: {
-  status: OpcIssueStatus
+  status: OpcStatusIconKind
   size?: number
   className?: string
   label?: string
@@ -26,7 +27,7 @@ export function OpcStatusIcon({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {status === 'backlog' ? (
+      {status === 'planned' || status === 'backlog' ? (
         <circle
           cx="8"
           cy="8"
@@ -41,17 +42,31 @@ export function OpcStatusIcon({
         <circle cx="8" cy="8" r="5.6" stroke="var(--mc-fg-secondary)" strokeWidth="1.4" />
       ) : null}
 
-      {status === 'in_progress' ? (
+      {status === 'working' || status === 'in_progress' ? (
         <>
-          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-accent)" strokeWidth="1.4" />
-          <path d="M8 4.4A3.6 3.6 0 1 1 4.4 8H8V4.4Z" fill="var(--mc-accent)" />
+          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-amber)" strokeWidth="1.4" />
+          <path d="M8 4.4A3.6 3.6 0 1 1 4.4 8H8V4.4Z" fill="var(--mc-amber)" />
+        </>
+      ) : null}
+
+      {status === 'needs_you' ? (
+        <>
+          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-red)" strokeWidth="1.4" />
+          <circle cx="8" cy="8" r="2.4" fill="var(--mc-red)" />
+        </>
+      ) : null}
+
+      {status === 'waiting' ? (
+        <>
+          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-fg-muted)" strokeWidth="1.4" />
+          <path d="M4.4 8a3.6 3.6 0 0 0 7.2 0Z" fill="var(--mc-fg-muted)" />
         </>
       ) : null}
 
       {status === 'in_review' ? (
         <>
-          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-purple)" strokeWidth="1.4" />
-          <circle cx="8" cy="8" r="2.4" fill="var(--mc-purple)" />
+          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-green)" strokeWidth="1.4" />
+          <circle cx="8" cy="8" r="2.4" fill="var(--mc-green)" />
         </>
       ) : null}
 
@@ -64,6 +79,18 @@ export function OpcStatusIcon({
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
+          />
+        </>
+      ) : null}
+
+      {status === 'canceled' ? (
+        <>
+          <circle cx="8" cy="8" r="5.6" stroke="var(--mc-fg-muted)" strokeWidth="1.4" />
+          <path
+            d="M5 11 11 5"
+            stroke="var(--mc-fg-muted)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
           />
         </>
       ) : null}

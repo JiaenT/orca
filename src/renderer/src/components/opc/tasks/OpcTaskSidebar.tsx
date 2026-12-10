@@ -1,174 +1,355 @@
-import { Inbox, Kanban, Plus } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Bot as BotIcon, CheckSquare2, Folder, Inbox, Plus, User, Users } from 'lucide-react'
+import { BotAvatar } from '@/components/bots/BotAvatar'
+import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { OpcIssue } from '../../../../../shared/opc'
+import type { BotApprovalRecord, BotInboxNeedsYouItem } from '../../../../../shared/bots/bot-group'
+import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { OpcAssigneeAvatar } from './OpcPriorityIcon'
-import { countOpenIssuesForAgent, type OpcAgentRuntimeState } from './opc-task-presentation'
+import {
+  matchesSidebarView,
+  resolveEntryRepoId,
+  type OpcProjectFilterId,
+  type OpcTaskSidebarView
+} from './opc-task-presentation'
 
-const REPO_DOT_CLASSES = ['bg-mc-accent', 'bg-mc-purple', 'bg-mc-green', 'bg-mc-amber'] as const
+const SIDEBAR_PREVIEW_LIMIT = 2
 
-export function OpcTaskSidebar({
-  issues,
-  bots,
-  repos,
-  inboxBadgeCount,
-  selectedAgentId,
-  selectedProjectId,
-  agentRuntimeStateById,
-  onOpenInbox,
-  onSelectAllTasks,
-  onToggleAgentFilter,
-  onSelectProject,
-  onOpenQuickCreate
+type InboxPreviewRow = {
+  key: string
+  title: string
+  at: number
+}
+
+function SidebarPreviewBranch({
+  entries,
+  emptyLabel,
+  onSelectEntry
 }: {
-  issues: readonly OpcIssue[]
-  bots: readonly Bot[]
-  repos: readonly Repo[]
-  inboxBadgeCount: number
-  selectedAgentId: string | null
-  selectedProjectId: string | 'all'
-  agentRuntimeStateById: ReadonlyMap<string, OpcAgentRuntimeState>
-  onOpenInbox: () => void
-  onSelectAllTasks: () => void
-  onToggleAgentFilter: (agentId: string) => void
-  onSelectProject: (projectId: string | 'all') => void
-  onOpenQuickCreate: () => void
+  entries: readonly BotItemBoardEntry[]
+  emptyLabel: string
+  onSelectEntry: (entry: BotItemBoardEntry) => void
 }): React.JSX.Element {
   return (
+    <div className="ml-[15px] flex flex-col gap-0.5 border-l border-mc-border py-0.5 pl-3">
+      {entries.length === 0 ? (
+        <div className="px-2 py-0.5 text-[11.5px] text-mc-fg-muted">{emptyLabel}</div>
+      ) : (
+        entries.map((entry) => (
+          <Button
+            key={entry.item.uid}
+            type="button"
+            variant="mc-nav"
+            size="xs"
+            data-opc-sidebar-preview={entry.item.uid}
+            onClick={() => onSelectEntry(entry)}
+            className="w-full justify-start"
+          >
+            <OpcStatusIcon status={entry.item.status} size={12} />
+            <span className="min-w-0 truncate font-normal text-mc-fg-secondary">
+              {entry.item.title}
+            </span>
+          </Button>
+        ))
+      )}
+    </div>
+  )
+}
+
+function previewEntriesFor(
+  entries: readonly BotItemBoardEntry[],
+  predicate: (entry: BotItemBoardEntry) => boolean
+): BotItemBoardEntry[] {
+  const open = entries.filter(
+    (entry) => entry.item.status !== 'done' && entry.item.status !== 'canceled' && predicate(entry)
+  )
+  return open.slice(0, SIDEBAR_PREVIEW_LIMIT)
+}
+
+export function OpcTaskSidebar({
+  entries,
+  approvals,
+  needsYouItems,
+  bots,
+  repos,
+  selectedView,
+  selectedAgentId,
+  selectedProjectId,
+  onOpenInbox,
+  onSelectView,
+  onToggleAgent,
+  onSelectProject,
+  onSelectEntry,
+  onOpenQuickCreate
+}: {
+  entries: readonly BotItemBoardEntry[]
+  approvals: readonly BotApprovalRecord[]
+  needsYouItems: readonly BotInboxNeedsYouItem[]
+  bots: readonly Bot[]
+  repos: readonly Repo[]
+  selectedView: OpcTaskSidebarView
+  selectedAgentId: string | null
+  selectedProjectId: OpcProjectFilterId
+  onOpenInbox: () => void
+  onSelectView: (view: OpcTaskSidebarView) => void
+  onToggleAgent: (agentId: string) => void
+  onSelectProject: (projectId: OpcProjectFilterId) => void
+  onSelectEntry: (entry: BotItemBoardEntry) => void
+  onOpenQuickCreate: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
+
+  const inboxPreviews: InboxPreviewRow[] = [
+    ...approvals
+      .filter((record) => record.status === 'pending')
+      .map((record) => ({
+        key: `approval:${record.id}`,
+        title: record.title,
+        at: record.createdAt
+      })),
+    ...needsYouItems.map((entry) => ({
+      key: `needs:${entry.item.uid}`,
+      title: entry.item.title,
+      at: entry.item.lastActivityAt
+    }))
+  ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 3)
+
+  const noTasksLabel = t('opc.tasks.noTasks', 'No tasks')
+  const unassignedLabel = t('opc.tasks.noProject', 'No project')
+  const unassignedPreviews = previewEntriesFor(
+    entries,
+    (entry) => resolveEntryRepoId(entry, repos) === null
+  )
+
+  const viewOptions: readonly {
+    id: OpcTaskSidebarView
+    label: string
+    icon: React.ReactNode
+    withBranch: boolean
+  }[] = [
+    {
+      id: 'all',
+      label: t('opc.tasks.viewAll', 'All tasks'),
+      icon: <CheckSquare2 className="size-3.5 shrink-0" aria-hidden />,
+      withBranch: true
+    },
+    {
+      id: 'needs_me',
+      label: t('opc.tasks.viewNeedsMe', 'My work'),
+      icon: <User className="size-3.5 shrink-0" aria-hidden />,
+      withBranch: true
+    },
+    {
+      id: 'running',
+      label: t('opc.tasks.viewRunning', 'Running'),
+      icon: <BotIcon className="size-3.5 shrink-0" aria-hidden />,
+      withBranch: true
+    },
+    {
+      id: 'by_agent',
+      label: t('opc.tasks.viewByAgent', 'By Agent'),
+      icon: <Users className="size-3.5 shrink-0" aria-hidden />,
+      withBranch: false
+    }
+  ]
+
+  return (
     <aside
-      aria-label="任务导航与筛选"
+      aria-label={t('opc.tasks.sidebarAria', 'Work navigation')}
       data-opc-task-sidebar=""
-      className="scrollbar-sleek flex w-[212px] shrink-0 flex-col gap-3.5 overflow-y-auto bg-mc-app-shell px-2.5 pt-2 pb-3"
+      className="scrollbar-sleek flex w-[236px] shrink-0 flex-col gap-4 overflow-y-auto bg-mc-app-shell px-3 pt-3 pb-4"
     >
-      <div className="flex items-center justify-between px-2 py-1">
-        <span className="truncate text-[13px] font-semibold text-mc-fg">OPC 个人公司</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-xs"
-          aria-label="新建任务 (C)"
-          title="新建任务 (C)"
-          onClick={onOpenQuickCreate}
-        >
-          <Plus aria-hidden />
-        </Button>
+      <div className="px-2 text-[15px] font-semibold text-mc-fg">
+        {t('opc.tasks.sidebarWork', 'Work')}
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <Button
-          type="button"
-          variant="mc-nav"
-          size="sm"
-          data-opc-sidebar-nav="inbox"
-          onClick={onOpenInbox}
-          className="w-full justify-between"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <Inbox className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">收件箱 Inbox</span>
-          </span>
-          {inboxBadgeCount > 0 ? (
-            <Badge variant="mcAmber" data-opc-sidebar-inbox-badge="">
-              <span className="font-mono tabular-nums">{inboxBadgeCount}</span>
-            </Badge>
-          ) : null}
-        </Button>
+      <section className="flex flex-col gap-1" data-opc-sidebar-inbox="">
+        <div className="flex items-center justify-between px-1">
+          <Button
+            type="button"
+            variant="mc-nav-active"
+            size="xs"
+            data-opc-sidebar-nav="inbox"
+            onClick={onOpenInbox}
+          >
+            <span>{t('opc.tasks.inboxLabel', 'Inbox')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="icon-xs"
+            aria-label={t('opc.tasks.openInboxAria', 'Open Inbox')}
+            title={t('opc.tasks.openInboxAria', 'Open Inbox')}
+            onClick={onOpenInbox}
+          >
+            <Inbox aria-hidden />
+          </Button>
+        </div>
 
-        <Button
-          type="button"
-          variant={selectedAgentId === null ? 'mc-nav-active' : 'mc-nav'}
-          size="sm"
-          data-opc-sidebar-nav="all-tasks"
-          onClick={onSelectAllTasks}
-          className="w-full justify-between"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <Kanban className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">全部任务</span>
-          </span>
-          <span className="font-mono text-[11px] tabular-nums text-mc-fg-muted">
-            {issues.length}
-          </span>
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-0.5">
-        <div className="px-2 pb-1 text-[11px] font-medium text-mc-fg-muted">Agent 成员</div>
-        {bots.length === 0 ? (
-          <div className="px-2 py-1 text-[11.5px] text-mc-fg-muted">暂无已创建的 Agent</div>
-        ) : (
-          bots.map((bot) => {
-            const active = selectedAgentId === bot.id
-            const openCount = countOpenIssuesForAgent(issues, bot.id)
-            const runtimeState = agentRuntimeStateById.get(bot.id) ?? 'idle'
-            return (
+        <div className="flex flex-col gap-0.5 pt-0.5">
+          {inboxPreviews.length === 0 ? (
+            <div className="px-2 py-0.5 text-[11.5px] text-mc-fg-muted">
+              {t('opc.tasks.noPendingInbox', 'All clear')}
+            </div>
+          ) : (
+            inboxPreviews.map((row) => (
               <Button
-                key={bot.id}
+                key={row.key}
                 type="button"
-                variant={active ? 'mc-nav-active' : 'mc-nav'}
-                size="sm"
-                data-opc-agent-filter={bot.id}
-                aria-pressed={active}
-                onClick={() => onToggleAgentFilter(bot.id)}
+                variant="mc-nav"
+                size="xs"
+                data-opc-sidebar-inbox-preview={row.key}
+                onClick={onOpenInbox}
                 className="w-full justify-between"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <OpcAssigneeAvatar
-                    assigneeId={bot.id}
-                    assigneeType="agent"
-                    bot={bot}
-                    runtimeState={runtimeState}
-                    showDot
-                  />
-                  <span className="truncate">{bot.name}</span>
+                  <OpcStatusIcon status="needs_you" size={12} />
+                  <span className="truncate font-normal text-mc-fg">{row.title}</span>
                 </span>
-                <span className="font-mono text-[10.5px] tabular-nums text-mc-fg-muted">
-                  {openCount}
+                <span className="shrink-0 font-mono text-[10.5px] font-normal tabular-nums text-mc-fg-muted">
+                  {formatUiShortTimeAgo(row.at, intlLocale)}
                 </span>
               </Button>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-1" data-opc-sidebar-views="">
+        <div className="flex items-center justify-between px-2 pb-0.5">
+          <span className="text-[11px] font-medium text-mc-fg-muted">
+            {t('opc.tasks.sidebarViews', 'Views')}
+          </span>
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="icon-xs"
+            aria-label={t('opc.tasks.quickCreateShortcut', 'New task (C)')}
+            title={t('opc.tasks.quickCreateShortcut', 'New task (C)')}
+            onClick={onOpenQuickCreate}
+          >
+            <Plus aria-hidden />
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          {viewOptions.map((option) => {
+            const active = selectedView === option.id && selectedAgentId === null
+            const branchEntries = option.withBranch
+              ? previewEntriesFor(entries, (entry) => matchesSidebarView(entry, option.id))
+              : []
+            return (
+              <div key={option.id} className="flex flex-col gap-0.5">
+                <Button
+                  type="button"
+                  variant={active ? 'mc-nav-active' : 'mc-nav'}
+                  size="sm"
+                  data-opc-sidebar-nav={option.id}
+                  onClick={() => onSelectView(option.id)}
+                  className="w-full justify-start"
+                >
+                  {option.icon}
+                  <span className="truncate">{option.label}</span>
+                </Button>
+                {option.withBranch ? (
+                  <SidebarPreviewBranch
+                    entries={branchEntries}
+                    emptyLabel={noTasksLabel}
+                    onSelectEntry={onSelectEntry}
+                  />
+                ) : null}
+              </div>
             )
-          })
-        )}
-      </div>
+          })}
 
-      <div className="flex flex-col gap-0.5">
-        <div className="px-2 pb-1 text-[11px] font-medium text-mc-fg-muted">项目仓库</div>
-        <Button
-          type="button"
-          variant={selectedProjectId === 'all' ? 'mc-nav-active' : 'mc-nav'}
-          size="sm"
-          data-opc-project-filter="all"
-          aria-pressed={selectedProjectId === 'all'}
-          onClick={() => onSelectProject('all')}
-          className="w-full justify-start"
-        >
-          <span className="size-[7px] shrink-0 rounded-[2px] bg-mc-fg-muted" aria-hidden />
-          <span className="truncate">全部仓库</span>
-        </Button>
+          {bots.length > 0 ? (
+            <div className="ml-[15px] flex flex-col gap-0.5 border-l border-mc-border py-0.5 pl-3">
+              {bots.map((bot) => {
+                const active = selectedAgentId === bot.id
+                return (
+                  <Button
+                    key={bot.id}
+                    type="button"
+                    variant={active ? 'mc-nav-active' : 'mc-nav'}
+                    size="xs"
+                    data-opc-agent-filter={bot.id}
+                    aria-pressed={active}
+                    onClick={() => onToggleAgent(bot.id)}
+                    className="w-full justify-start"
+                  >
+                    <BotAvatar bot={bot} className="size-4 shrink-0 rounded-[4px] text-[9px]" />
+                    <span className="truncate font-normal">{bot.name}</span>
+                  </Button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+      </section>
 
-        {repos.map((repo, index) => {
-          const active = selectedProjectId === repo.id
-          const dotColor = REPO_DOT_CLASSES[index % REPO_DOT_CLASSES.length]
-          return (
+      <section className="flex flex-col gap-1" data-opc-sidebar-projects="">
+        <div className="px-2 pb-0.5 text-[11px] font-medium text-mc-fg-muted">
+          {t('opc.tasks.sidebarProjects', 'Projects')}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          {repos.map((repo) => {
+            const active = selectedProjectId === repo.id
+            const repoEntries = previewEntriesFor(
+              entries,
+              (entry) => resolveEntryRepoId(entry, repos) === repo.id
+            )
+            return (
+              <div key={repo.id} className="flex flex-col gap-0.5">
+                <Button
+                  type="button"
+                  variant={active ? 'mc-nav-active' : 'mc-nav'}
+                  size="sm"
+                  data-opc-project-filter={repo.id}
+                  aria-pressed={active}
+                  onClick={() => onSelectProject(active ? 'all' : repo.id)}
+                  className="w-full justify-start"
+                >
+                  <Folder className="size-3.5 shrink-0 text-mc-fg-muted" aria-hidden />
+                  <span className="truncate">{repo.displayName}</span>
+                </Button>
+                <SidebarPreviewBranch
+                  entries={repoEntries}
+                  emptyLabel={noTasksLabel}
+                  onSelectEntry={onSelectEntry}
+                />
+              </div>
+            )
+          })}
+
+          <div className="flex flex-col gap-0.5">
             <Button
-              key={repo.id}
               type="button"
-              variant={active ? 'mc-nav-active' : 'mc-nav'}
+              variant={selectedProjectId === 'unassigned' ? 'mc-nav-active' : 'mc-nav'}
               size="sm"
-              data-opc-project-filter={repo.id}
-              aria-pressed={active}
-              onClick={() => onSelectProject(repo.id)}
+              data-opc-project-filter="unassigned"
+              aria-pressed={selectedProjectId === 'unassigned'}
+              onClick={() =>
+                onSelectProject(selectedProjectId === 'unassigned' ? 'all' : 'unassigned')
+              }
               className="w-full justify-start"
             >
-              <span className={cn('size-[7px] shrink-0 rounded-[2px]', dotColor)} aria-hidden />
-              <span className="truncate">{repo.displayName}</span>
+              <Folder className="size-3.5 shrink-0 text-mc-fg-muted" aria-hidden />
+              <span className="truncate">{unassignedLabel}</span>
             </Button>
-          )
-        })}
-      </div>
+            <SidebarPreviewBranch
+              entries={unassignedPreviews}
+              emptyLabel={noTasksLabel}
+              onSelectEntry={onSelectEntry}
+            />
+          </div>
+        </div>
+      </section>
     </aside>
   )
 }

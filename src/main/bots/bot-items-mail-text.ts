@@ -120,9 +120,13 @@ export function botItemChangeMail(
     event.kind === 'status' && !movedByReply(event, item) ? [statusOf(event.data.to)] : []
   )
   const answered = lines.some(({ event }) => isAnswer(event))
+  const made = lines.some(({ event }) => event.kind === 'made')
   const reassigned = lines.find((l) => l.event.kind === 'reassigned' && !l.item.assigneeKind)
   const ownerAssigned = lines.some(({ item }) => item.assigneeKind === 'owner')
   const next = [
+    made
+      ? 'This new item was assigned to you by your owner. Read it with `orca bot item show <n>` and pick it up.'
+      : null,
     reassigned
       ? `This item is now assigned to you (status: ${STATUS_WORDS[reassigned.item.status]}). Read its full context, links and activity with \`orca bot item show ${reassigned.item.number}\`, then pick it up from there.`
       : null,
@@ -246,6 +250,8 @@ export function botItemMailWithoutExpiredImages(
 
 function changeWords(event: BotItemEventRecord): string | null {
   switch (event.kind) {
+    case 'made':
+      return `added it (${STATUS_WORDS[statusOf(event.data.status)]})`
     case 'commented':
       return isWaitingCheckBack(event)
         ? 'checked back'

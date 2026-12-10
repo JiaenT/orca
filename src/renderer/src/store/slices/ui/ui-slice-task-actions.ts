@@ -29,7 +29,6 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
     previousViewBeforeOrgChart: 'terminal',
     previousViewBeforeInbox: 'terminal',
     previousViewBeforeOpcTasks: 'terminal',
-    pendingOpcIssueDetail: null,
     setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
     taskResumeState: undefined,

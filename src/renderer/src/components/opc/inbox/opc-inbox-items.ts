@@ -1,14 +1,7 @@
 import type { BotApprovalRecord, BotInboxNeedsYouItem } from '../../../../../shared/bots/bot-group'
 import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
-import type { OpcIssue } from '../../../../../shared/opc'
 
 export type OpcInboxAttentionItem =
-  | {
-      kind: 'issue'
-      key: string
-      updatedAt: number
-      issue: OpcIssue
-    }
   | {
       kind: 'approval'
       key: string
@@ -22,50 +15,15 @@ export type OpcInboxAttentionItem =
       entry: BotInboxNeedsYouItem
     }
 
-/** Resolves the most informative Agent report / attention summary for an Issue in Inbox. */
-export function resolveIssueInboxSummary(issue: OpcIssue): string {
-  if (issue.attentionReason?.trim()) {
-    return issue.attentionReason.trim()
-  }
-  const latestRunSummary = issue.runs.find((run) => run.summary?.trim())?.summary?.trim()
-  if (latestRunSummary) {
-    return latestRunSummary
-  }
-  for (let idx = issue.comments.length - 1; idx >= 0; idx -= 1) {
-    const entry = issue.comments[idx]
-    if (entry?.authorType === 'agent' && entry.body.trim()) {
-      return entry.body.trim()
-    }
-  }
-  if (issue.telemetry.statusText?.trim()) {
-    return issue.telemetry.statusText.trim()
-  }
-  return issue.description.trim() || '已完成当前阶段工作，等待你审阅并决策。'
-}
-
-/** Aggregates all pending human-attention items (Issues + Approvals + Bot Needs-You), newest first. */
+/** Aggregates pending approvals and native Bot Needs-You items, newest first. */
 export function buildInboxAttentionItems({
-  issues,
   pendingApprovals,
   needsYouItems
 }: {
-  issues: readonly OpcIssue[]
   pendingApprovals: readonly BotApprovalRecord[]
   needsYouItems: readonly BotInboxNeedsYouItem[]
 }): OpcInboxAttentionItem[] {
   const items: OpcInboxAttentionItem[] = []
-
-  for (const issue of issues) {
-    if (!issue.needsHuman) {
-      continue
-    }
-    items.push({
-      kind: 'issue',
-      key: `issue:${issue.id}`,
-      updatedAt: issue.updatedAt,
-      issue
-    })
-  }
 
   for (const record of pendingApprovals) {
     if (record.status !== 'pending') {
@@ -93,8 +51,6 @@ export function buildInboxAttentionItems({
 
 export function formatInboxItemMonoTag(item: OpcInboxAttentionItem): string {
   switch (item.kind) {
-    case 'issue':
-      return item.issue.id
     case 'approval':
       return item.record.kind === 'decision' ? 'DECISION' : 'APPROVAL'
     case 'needs_you':

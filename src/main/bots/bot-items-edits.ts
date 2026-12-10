@@ -1,7 +1,11 @@
 // Making an item and changing its fields or status. A status move can carry a comment (Needs you
 // must: it is the question); any other status clears that question. A closed item reopens here.
 import { randomUUID } from 'node:crypto'
-import { BOT_ITEM_LIMITS, isOpenBotItemStatus } from '../../shared/bots/bot-items'
+import {
+  BOT_ITEM_LIMITS,
+  isOpenBotItemStatus,
+  type BotItemActor
+} from '../../shared/bots/bot-items'
 import { BotItemError } from './bot-item-error'
 import {
   assertBotItemAddable,
@@ -36,10 +40,11 @@ export class BotItemsEdits extends BotItemsReads {
     return this.transaction(() => this.insertItem({ ...input, links }, actor, now))
   }
 
-  private insertItem(
+  protected insertItem(
     input: BotItemAddInput,
-    actor: BotItemBotActor,
-    now: number
+    actor: BotItemActor,
+    now: number,
+    mail = false
   ): BotItemWriteOutcome {
     const uid = input.uid ?? randomUUID()
     const next = this.db.prepare('SELECT COALESCE(MAX(number), 0) + 1 AS next FROM items').get()
@@ -81,7 +86,7 @@ export class BotItemsEdits extends BotItemsReads {
         ...(input.startedIn ? { startedIn: input.startedIn } : {}),
         ...(input.actsFor ? { actsFor: input.actsFor } : {})
       },
-      false,
+      mail,
       now
     )
     this.insertLinks(uid, input.links, eventId)

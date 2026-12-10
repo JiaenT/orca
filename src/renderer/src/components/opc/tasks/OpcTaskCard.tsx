@@ -1,128 +1,84 @@
 import { useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { GitBranch } from 'lucide-react'
+import { BotAvatar } from '@/components/bots/BotAvatar'
+import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { useIntlLocale } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { OpcIssue } from '../../../../../shared/opc'
-import { OpcAssigneeAvatar, OpcPriorityIcon } from './OpcPriorityIcon'
-import type { OpcAgentRuntimeState } from './opc-task-presentation'
+import { formatBotItemNumber } from '../../../../../shared/bots/bot-items'
+import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 
 export function OpcTaskCard({
-  issue,
+  entry,
   bot,
-  projectName,
-  runtimeState,
+  repoName,
   onSelect
 }: {
-  issue: OpcIssue
+  entry: BotItemBoardEntry
   bot?: Bot
-  projectName?: string
-  runtimeState: OpcAgentRuntimeState
-  onSelect: (issue: OpcIssue) => void
+  repoName?: string
+  onSelect: (entry: BotItemBoardEntry) => void
 }): React.JSX.Element {
+  const intlLocale = useIntlLocale()
   const [dragging, setDragging] = useState(false)
-
-  const diffAdd = issue.telemetry.diffAdd ?? 0
-  const diffDel = issue.telemetry.diffDel ?? 0
-  const hasDiff = diffAdd > 0 || diffDel > 0
-  const isAgentRunning = issue.status === 'in_progress' && issue.assigneeType === 'agent'
-  const showTelemetry =
-    issue.status !== 'done' &&
-    (isAgentRunning || hasDiff || Boolean(issue.needsHuman && issue.telemetry.statusText))
-
-  const telemetryText =
-    issue.telemetry.statusText ||
-    (issue.needsHuman ? issue.attentionReason : undefined) ||
-    (issue.branch ? 'Worktree 已绑定' : '准备执行…')
-
-  const hasWorktree = Boolean(issue.worktreeId || issue.branch)
+  const { item } = entry
+  const numLabel = formatBotItemNumber(item.number)
+  const snippet =
+    item.question?.gist || item.wait?.text || (item.status === 'canceled' ? item.closeNote : null)
 
   return (
     <article
       draggable
       tabIndex={0}
       role="button"
-      aria-label={`${issue.id} ${issue.title}`}
-      data-opc-issue-card={issue.id}
-      data-opc-needs-human={issue.needsHuman ? 'true' : 'false'}
-      onClick={() => onSelect(issue)}
+      aria-label={`${numLabel} ${item.title}`}
+      data-opc-item-card={item.uid}
+      data-opc-item-status={item.status}
+      onClick={() => onSelect(entry)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
-          onSelect(issue)
+          onSelect(entry)
         }
       }}
       onDragStart={(event) => {
-        event.dataTransfer.setData('text/plain', issue.id)
+        event.dataTransfer.setData('text/plain', item.uid)
         event.dataTransfer.effectAllowed = 'move'
         setDragging(true)
       }}
       onDragEnd={() => setDragging(false)}
       className={cn(
-        'flex cursor-pointer flex-col gap-[7px] rounded-mc-card border border-mc-border bg-mc-surface px-[11px] py-[10px] shadow-mc-card transition-colors outline-none hover:border-mc-border-strong hover:bg-mc-surface-hover focus-visible:ring-2 focus-visible:ring-ring',
-        issue.needsHuman && 'border-mc-amber-border',
+        'flex cursor-pointer flex-col gap-2 rounded-[10px] border border-mc-border/75 bg-mc-surface px-3.5 py-3 shadow-mc-card transition-colors outline-none hover:border-mc-border-strong focus-visible:ring-2 focus-visible:ring-ring',
         dragging && 'opacity-50'
       )}
     >
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5">
-          <OpcPriorityIcon priority={issue.priority} />
-          <span className="font-mono text-[11px] tabular-nums text-mc-fg-muted">{issue.id}</span>
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 shrink-0">
+          <OpcStatusIcon status={item.status} size={14} />
+        </span>
+        <div className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-[1.45] font-medium text-mc-fg">
+          {item.title}
+        </div>
+      </div>
+
+      {snippet ? <p className="truncate text-[11.5px] text-mc-fg-secondary">{snippet}</p> : null}
+
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-mc-fg-muted">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="font-mono tabular-nums">{numLabel}</span>
+          {repoName ? <span className="truncate">· {repoName}</span> : null}
+          {entry.worktreeId ? <GitBranch className="size-3 shrink-0" aria-hidden /> : null}
         </div>
 
-        <div className="flex items-center gap-1">
-          {issue.needsHuman ? (
-            <Badge variant="mcAmber">
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-mc-amber" />
-              <span>{issue.status === 'in_review' ? '待验收' : '等你拍板'}</span>
-            </Badge>
-          ) : isAgentRunning ? (
-            <Badge variant="mcRunning">
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-mc-accent" />
-              <span>执行中</span>
-            </Badge>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {bot ? (
+            <BotAvatar bot={bot} className="size-[18px] shrink-0 rounded-[5px] text-[9.5px]" />
           ) : null}
-        </div>
-      </div>
-
-      <div className="line-clamp-2 text-[12.5px] font-medium leading-[1.4] text-mc-fg">
-        {issue.title}
-      </div>
-
-      {showTelemetry ? (
-        <div className="flex items-center justify-between gap-1.5 rounded-[5px] border border-mc-border bg-mc-surface-subtle px-[7px] py-[5px] text-[11px] text-mc-fg-secondary">
-          <span className="min-w-0 truncate" title={telemetryText}>
-            {telemetryText}
+          <span className="font-mono tabular-nums">
+            {formatUiShortTimeAgo(item.lastActivityAt, intlLocale)}
           </span>
-          {hasDiff ? (
-            <span className="shrink-0 font-mono text-[10.5px] whitespace-nowrap tabular-nums">
-              <span className="text-mc-green">+{diffAdd}</span>
-              <span className="ml-[3px] text-mc-red">-{diffDel}</span>
-            </span>
-          ) : null}
         </div>
-      ) : null}
-
-      <div className="mt-px flex items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-[5px]">
-          {projectName ? (
-            <Badge variant="mcMonoChip">
-              <span className="truncate">{projectName}</span>
-            </Badge>
-          ) : null}
-          {hasWorktree ? (
-            <Badge variant="mcMonoChip" title={issue.branch || issue.worktreePath}>
-              <span>⎇ wt</span>
-            </Badge>
-          ) : null}
-        </div>
-
-        <OpcAssigneeAvatar
-          assigneeId={issue.assigneeId}
-          assigneeType={issue.assigneeType}
-          bot={bot}
-          runtimeState={runtimeState}
-          showDot
-        />
       </div>
     </article>
   )

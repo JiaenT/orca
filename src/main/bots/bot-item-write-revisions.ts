@@ -59,6 +59,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   orcaComment: 'uid',
   ownerComment: 'uid',
   add: 'add',
+  ownerAdd: 'add',
   ownerStatus: 'ownerStatus',
   ownerSnooze: 'ownerSnooze',
   // Writes to whichever items link an automation or wait past 3 days: not known until the worker reads them.

@@ -2,7 +2,6 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { BotApprovalRecord, BotInboxNeedsYouItem } from '../../../shared/bots/bot-group'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
-import type { OpcIssue } from '../../../shared/opc'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
 import { refreshBotGroups } from './bot-group-list'
 import { botHostTarget } from './bot-hosts'
@@ -13,23 +12,18 @@ export type OpcInboxSnapshot = {
   pendingApprovalsCount: number
   needsYouItems: readonly BotInboxNeedsYouItem[]
   needsYouCount: number
-  needsHumanIssues: readonly OpcIssue[]
-  needsHumanIssuesCount: number
   loaded: boolean
   loading: boolean
 }
 
 const EMPTY_APPROVALS: readonly BotApprovalRecord[] = []
 const EMPTY_NEEDS_YOU: readonly BotInboxNeedsYouItem[] = []
-const EMPTY_ISSUES: readonly OpcIssue[] = []
 
 const EMPTY_SNAPSHOT: OpcInboxSnapshot = {
   approvals: EMPTY_APPROVALS,
   pendingApprovalsCount: 0,
   needsYouItems: EMPTY_NEEDS_YOU,
   needsYouCount: 0,
-  needsHumanIssues: EMPTY_ISSUES,
-  needsHumanIssuesCount: 0,
   loaded: false,
   loading: false
 }
@@ -53,10 +47,8 @@ function setSnapshot(next: OpcInboxSnapshot): void {
     snapshot.loading === next.loading &&
     snapshot.pendingApprovalsCount === next.pendingApprovalsCount &&
     snapshot.needsYouCount === next.needsYouCount &&
-    snapshot.needsHumanIssuesCount === next.needsHumanIssuesCount &&
     snapshot.approvals === next.approvals &&
-    snapshot.needsYouItems === next.needsYouItems &&
-    snapshot.needsHumanIssues === next.needsHumanIssues
+    snapshot.needsYouItems === next.needsYouItems
   ) {
     return
   }
@@ -80,28 +72,19 @@ export async function refreshOpcInbox(): Promise<void> {
       botHostTarget(LOCAL_EXECUTION_HOST_ID),
       'bots.inbox.needsYou',
       { limit: 100 }
-    ),
-    callRuntimeRpc<{ issues: OpcIssue[]; needsHumanCount: number }>(
-      botHostTarget(LOCAL_EXECUTION_HOST_ID),
-      'opc.issues.list',
-      { needsHumanOnly: true }
-    ).catch(() => ({ issues: [] as OpcIssue[], needsHumanCount: 0 }))
+    )
   ])
-    .then(([approvalsRes, needsRes, issuesRes]) => {
+    .then(([approvalsRes, needsRes]) => {
       if (seq !== requestSeq) {
         return
       }
       const nextApprovals = reuseEqualJson(snapshot.approvals, approvalsRes.approvals)
       const nextNeedsYou = reuseEqualJson(snapshot.needsYouItems, needsRes.items)
-      const needsHumanList = (issuesRes.issues ?? []).filter((entry) => entry.needsHuman)
-      const nextNeedsHumanIssues = reuseEqualJson(snapshot.needsHumanIssues, needsHumanList)
       setSnapshot({
         approvals: nextApprovals,
         pendingApprovalsCount: approvalsRes.pendingCount,
         needsYouItems: nextNeedsYou,
         needsYouCount: needsRes.totalCount,
-        needsHumanIssues: nextNeedsHumanIssues,
-        needsHumanIssuesCount: issuesRes.needsHumanCount,
         loaded: true,
         loading: false
       })
@@ -149,7 +132,7 @@ function subscribe(listener: () => void): () => void {
         void refreshOpcInbox()
       },
       LOCAL_EXECUTION_HOST_ID,
-      { kinds: ['approvals', 'items', 'bot', 'opcIssues'] }
+      { kinds: ['approvals', 'items', 'bot'] }
     )
     void refreshOpcInbox()
   }
@@ -176,9 +159,7 @@ export function useOpcInboxSnapshot(enabled = true): OpcInboxSnapshot {
 
 export function useOpcInboxBadgeCount(enabled = true): number {
   const current = useOpcInboxSnapshot(enabled)
-  return enabled
-    ? current.pendingApprovalsCount + current.needsYouCount + current.needsHumanIssuesCount
-    : 0
+  return enabled ? current.pendingApprovalsCount + current.needsYouCount : 0
 }
 
 export function useGroupPendingApprovals(

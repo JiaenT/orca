@@ -17,6 +17,13 @@ import { ownerCommentAttachmentBody } from './bot-item-comment-attachment-body'
 import { agentSessionAttachmentReferences } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
+import {
+  assertBotItemAddable,
+  uniqueBotItemLinks,
+  type BotItemAddInput,
+  type BotItemOwnerActor,
+  type BotItemWriteOutcome
+} from './bot-items-input'
 import type { BotItemListQuery } from './bot-items-reads'
 
 export { BotItemError }
@@ -95,6 +102,18 @@ export class BotItemsStore extends BotItemsOwner {
   ) => this.prWatches.markTerminal(prSubject, reason, eventKey, now)
   prWatchSync = (scope: BotPrWatchSyncScope, now = Date.now()) => this.prWatches.sync(scope, now)
   prWatchForgetBot = (botId: string) => this.prWatches.forgetBot(botId)
+
+  /** Creates a native item on a bot's list as the human owner without altering table schemas. */
+  ownerAdd(
+    input: BotItemAddInput,
+    actor: BotItemOwnerActor,
+    wake = false,
+    now = Date.now()
+  ): BotItemWriteOutcome {
+    const links = uniqueBotItemLinks(input.links)
+    assertBotItemAddable({ ...input, links })
+    return this.transaction(() => this.insertItem({ ...input, links }, actor, now, wake))
+  }
 
   shrinkMemory(): void {
     if (!this.db.isTransaction) {

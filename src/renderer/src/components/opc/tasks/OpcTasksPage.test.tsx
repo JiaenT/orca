@@ -1,18 +1,13 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Bot } from '../../../../../shared/bot-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
-import {
-  OPC_ISSUE_LIST_STATUS_ORDER,
-  OPC_ISSUE_OWNER_ID,
-  OPC_ISSUE_STATUSES,
-  type OpcIssue,
-  type OpcIssueCreateInput,
-  type OpcIssueUpdateInput
-} from '../../../../../shared/opc'
-import type { Repo } from '../../../../../shared/repository/repo-types'
 import { Input } from '@/components/ui/input'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { BotApprovalRecord } from '../../../../../shared/bots/bot-group'
+import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
+import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import OpcTasksPage from './OpcTasksPage'
 
 vi.mock('sonner', () => ({
@@ -24,333 +19,377 @@ vi.mock('sonner', () => ({
   }
 }))
 
+function makeBot(partial: Pick<Bot, 'id' | 'name' | 'folder' | 'agent' | 'chatSessionId'>): Bot {
+  return {
+    folderWorkspaceId: `fw-${partial.id}`,
+    avatar: null,
+    paused: false,
+    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+    members: [],
+    slack: null,
+    linear: null,
+    github: null,
+    hostId: LOCAL_EXECUTION_HOST_ID,
+    createdAt: 1,
+    updatedAt: 1,
+    ...partial
+  }
+}
+
 const BOTS: Bot[] = [
-  {
-    id: 'bot-claude',
-    name: 'Claude Code',
-    folder: 'claude',
-    folderWorkspaceId: 'fw-claude',
-    agent: 'claude',
-    avatar: null,
-    avatarColor: null,
-    avatarOutfit: null,
-    hostId: LOCAL_EXECUTION_HOST_ID,
-    createdAt: 1,
-    updatedAt: 1
-  } as unknown as Bot,
-  {
-    id: 'bot-codex',
-    name: 'Codex',
-    folder: 'codex',
-    folderWorkspaceId: 'fw-codex',
+  makeBot({
+    id: 'bot-linus',
+    name: 'Linus Torvalds',
+    folder: 'linus',
     agent: 'codex',
-    avatar: null,
-    avatarColor: null,
-    avatarOutfit: null,
-    hostId: LOCAL_EXECUTION_HOST_ID,
-    createdAt: 1,
-    updatedAt: 1
-  } as unknown as Bot
+    chatSessionId: 'home-linus'
+  }),
+  makeBot({
+    id: 'bot-jobs',
+    name: 'Steve Jobs',
+    folder: 'jobs',
+    agent: 'claude',
+    chatSessionId: 'home-jobs'
+  })
 ]
 
 const REPOS: Repo[] = [
   {
-    id: 'repo-opc',
-    displayName: 'opc-platform',
-    path: '/tmp/opc-platform',
+    id: 'repo-orca',
+    displayName: 'orca',
+    path: '/repos/orca',
     kind: 'git',
-    hostId: LOCAL_EXECUTION_HOST_ID
-  } as unknown as Repo,
+    badgeColor: '',
+    addedAt: 1
+  },
   {
-    id: 'repo-sdk',
-    displayName: 'workorder-sdk',
-    path: '/tmp/workorder-sdk',
+    id: 'repo-empty',
+    displayName: 'idle-repo',
+    path: '/repos/idle-repo',
     kind: 'git',
-    hostId: LOCAL_EXECUTION_HOST_ID
-  } as unknown as Repo
-]
-
-const SAMPLE_ISSUES: OpcIssue[] = [
-  {
-    id: 'OPC-42',
-    seq: 42,
-    title: '重构任务面板：Linear 5 列状态流',
-    description: 'Board and List views',
-    status: 'in_progress',
-    needsHuman: false,
-    priority: 'high',
-    assigneeType: 'agent',
-    assigneeId: 'bot-claude',
-    projectId: 'repo-opc',
-    worktreeId: 'wt-42',
-    branch: 'wt/opc-42-board',
-    telemetry: { statusText: '正在编写 OpcTaskBoardView.tsx', diffAdd: 248, diffDel: 63 },
-    runs: [],
-    comments: [],
-    createdAt: 100,
-    updatedAt: 500
-  },
-  {
-    id: 'OPC-39',
-    seq: 39,
-    title: '工单 SDK init/destroy 幂等封装',
-    description: 'Needs decision on draft cache',
-    status: 'in_review',
-    needsHuman: true,
-    attentionReason: '等待拍板：切工单是否缓存草稿',
-    priority: 'high',
-    assigneeType: 'agent',
-    assigneeId: 'bot-codex',
-    projectId: 'repo-sdk',
-    worktreeId: 'wt-39',
-    branch: 'wt/opc-39-sdk',
-    telemetry: { statusText: '等待拍板：切工单是否缓存草稿', diffAdd: 186, diffDel: 24 },
-    runs: [],
-    comments: [],
-    createdAt: 90,
-    updatedAt: 450
-  },
-  {
-    id: 'OPC-43',
-    seq: 43,
-    title: '准备 Todo 任务测试',
-    description: '',
-    status: 'todo',
-    needsHuman: false,
-    priority: 'medium',
-    assigneeType: 'agent',
-    assigneeId: 'bot-claude',
-    projectId: 'repo-opc',
-    telemetry: {},
-    runs: [],
-    comments: [],
-    createdAt: 80,
-    updatedAt: 400
-  },
-  {
-    id: 'OPC-44',
-    seq: 44,
-    title: 'Backlog 规划任务',
-    description: '',
-    status: 'backlog',
-    needsHuman: false,
-    priority: 'low',
-    assigneeType: 'human',
-    assigneeId: OPC_ISSUE_OWNER_ID,
-    projectId: 'repo-opc',
-    telemetry: {},
-    runs: [],
-    comments: [],
-    createdAt: 70,
-    updatedAt: 300
-  },
-  {
-    id: 'OPC-37',
-    seq: 37,
-    title: '已完成验收的任务',
-    description: '',
-    status: 'done',
-    needsHuman: false,
-    priority: 'medium',
-    assigneeType: 'agent',
-    assigneeId: 'bot-claude',
-    projectId: 'repo-opc',
-    branch: 'wt/opc-37-done',
-    telemetry: { diffAdd: 142, diffDel: 19 },
-    runs: [],
-    comments: [],
-    createdAt: 60,
-    updatedAt: 200
+    badgeColor: '',
+    addedAt: 1
   }
 ]
 
-afterEach(() => {
-  cleanup()
-})
+function makeEntry(
+  uid: string,
+  number: number,
+  title: string,
+  status: BotItemStatus,
+  overrides: Partial<BotItemBoardEntry> & { itemOverrides?: Partial<BotItem> } = {}
+): BotItemBoardEntry {
+  const { itemOverrides, ...rest } = overrides
+  return {
+    botId: 'bot-linus',
+    botName: 'Linus Torvalds',
+    botAgent: 'codex',
+    botAvatar: null,
+    hostId: LOCAL_EXECUTION_HOST_ID,
+    worktreeId: null,
+    worktreePath: null,
+    groupId: null,
+    groupName: null,
+    groupRepoIds: ['repo-orca'],
+    ...rest,
+    item: {
+      uid,
+      number,
+      owner: { botId: rest.botId ?? 'bot-linus', name: rest.botName ?? 'Linus Torvalds' },
+      title,
+      description: null,
+      doneMeans: null,
+      status,
+      chat: { id: 'home-linus', kind: 'home', title: 'Home Chat' },
+      madeBy: null,
+      question: null,
+      closeNote: null,
+      wait: null,
+      links: [],
+      version: 1,
+      lastEventId: 'e1',
+      othersLastEventId: 'e1',
+      snoozedUntil: null,
+      lastActivityAt: 1000 + number,
+      createdAt: 1000,
+      updatedAt: 1000 + number,
+      closedAt: null,
+      ...itemOverrides
+    }
+  }
+}
 
-describe('OpcTasksPage', () => {
-  it('renders strictly 5 canonical columns with needsHuman signal and accurate Inbox badge count', () => {
-    const { container } = render(
-      <OpcTasksPage issuesOverride={SAMPLE_ISSUES} botsOverride={BOTS} reposOverride={REPOS} />
-    )
+const ENTRIES: BotItemBoardEntry[] = [
+  makeEntry('uid-1', 1, 'Planned database cleanup', 'planned'),
+  makeEntry('uid-2', 2, 'Refactor sidebar layout', 'working', {
+    botId: 'bot-jobs',
+    botName: 'Steve Jobs',
+    worktreeId: 'wt-2',
+    worktreePath: '/repos/orca-wt2'
+  }),
+  makeEntry('uid-3', 3, 'Waiting on CI webhook', 'waiting', {
+    itemOverrides: {
+      wait: { text: 'CI run #42', at: 2000 },
+      lastActivityAt: 9999
+    }
+  }),
+  makeEntry('uid-4', 4, 'Confirm release target', 'needs_you', {
+    itemOverrides: {
+      question: {
+        eventId: 'e9',
+        text: 'Ship v2?',
+        gist: 'Ship v2?',
+        decisions: [
+          {
+            question: 'Ready to ship v2?',
+            replies: [
+              { label: 'Ship now', recommended: true },
+              { label: 'Wait until tomorrow', recommended: false }
+            ]
+          }
+        ]
+      },
+      lastActivityAt: 1100
+    }
+  }),
+  makeEntry('uid-5', 5, 'Shipped dark mode', 'done'),
+  makeEntry('uid-6', 6, 'Dropped duplicate script', 'canceled')
+]
 
-    const columns = [...container.querySelectorAll('[data-opc-board-column]')].map((el) =>
-      el.getAttribute('data-opc-board-column')
-    )
-    expect(columns).toEqual([...OPC_ISSUE_STATUSES])
-    expect(columns).toHaveLength(5)
+const APPROVAL: BotApprovalRecord = {
+  id: 'apr-1',
+  kind: 'decision',
+  title: 'Approve dmg notarization key',
+  summary: 'Need signing cert choice',
+  status: 'pending',
+  requesterBotId: 'bot-jobs',
+  requesterBotName: 'Steve Jobs',
+  createdAt: 5000,
+  payload: {
+    kind: 'decision',
+    groupId: 'group-1',
+    question: 'Approve dmg notarization key?',
+    recommendation: 'Use Developer ID'
+  }
+}
 
-    const needsCard = container.querySelector('[data-opc-issue-card="OPC-39"]')
-    expect(needsCard?.getAttribute('data-opc-needs-human')).toBe('true')
-    expect(container.querySelector('[data-opc-sidebar-inbox-badge]')?.textContent).toBe('1')
-  })
+afterEach(cleanup)
 
-  it('switches between Board and List views with exact PRD List group ordering', () => {
-    const { container } = render(
-      <OpcTasksPage issuesOverride={SAMPLE_ISSUES} botsOverride={BOTS} reposOverride={REPOS} />
-    )
-
-    expect(container.querySelector('[data-opc-task-view="board"]')).toBeTruthy()
-    const listSwitch = container.querySelector('[data-opc-view-switch="list"]') as HTMLElement
-    fireEvent.click(listSwitch)
-
-    expect(container.querySelector('[data-opc-task-view="list"]')).toBeTruthy()
-    const listGroups = [...container.querySelectorAll('[data-opc-list-group]')].map((el) =>
-      el.getAttribute('data-opc-list-group')
-    )
-    expect(listGroups).toEqual([...OPC_ISSUE_LIST_STATUS_ORDER])
-  })
-
-  it('triggers human status update on cross-column drag-and-drop', async () => {
-    const onUpdateIssue = vi.fn(async (input: OpcIssueUpdateInput) => ({
-      issue: { ...SAMPLE_ISSUES[2]!, status: input.status ?? 'in_progress' },
-      issues: SAMPLE_ISSUES,
-      nextSeq: 45,
-      needsHumanCount: 1,
-      gateCoerced: false,
-      dispatched: input.status === 'in_progress'
-    }))
-
+describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
+  it('maps 4 borderless columns, pins needs_you before waiting, and hides canceled until list toggle', () => {
     const { container } = render(
       <OpcTasksPage
-        issuesOverride={SAMPLE_ISSUES}
+        entriesOverride={ENTRIES}
         botsOverride={BOTS}
         reposOverride={REPOS}
-        onUpdateIssue={onUpdateIssue}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[APPROVAL]}
+        inboxNeedsYouOverride={[]}
       />
     )
 
-    const todoCard = container.querySelector('[data-opc-issue-card="OPC-43"]') as HTMLElement
-    const inProgressCol = container.querySelector(
-      '[data-opc-board-column="in_progress"]'
-    ) as HTMLElement
+    expect(container.querySelector('[data-opc-board-column="planned"]')).not.toBeNull()
+    expect(container.querySelector('[data-opc-board-column="working"]')).not.toBeNull()
+    expect(container.querySelector('[data-opc-board-column="attention"]')).not.toBeNull()
+    expect(container.querySelector('[data-opc-board-column="done"]')).not.toBeNull()
 
-    const store: Record<string, string> = {}
+    // Borderless warm light-gray columns (no hard border classes on column containers).
+    const plannedCol = container.querySelector('[data-opc-board-column="planned"]')
+    expect(plannedCol?.className).toContain('bg-mc-surface-subtle')
+    expect(plannedCol?.className).not.toContain('border-mc-border')
+
+    // Needs attention column puts needs_you (#4) before waiting (#3) despite waiting having newer activity.
+    const attentionCol = container.querySelector('[data-opc-board-column="attention"]')
+    const attentionCards = [...(attentionCol?.querySelectorAll('[data-opc-item-card]') ?? [])].map(
+      (el) => el.getAttribute('data-opc-item-card')
+    )
+    expect(attentionCards).toEqual(['uid-4', 'uid-3'])
+
+    // Canceled item (#6) is omitted on Board view.
+    expect(container.querySelector('[data-opc-item-card="uid-6"]')).toBeNull()
+
+    // Multica sidebar shows Inbox preview + Views + borderless Repo rows with empty "No tasks" under idle-repo.
+    expect(screen.getByText('Approve dmg notarization key')).toBeDefined()
+    expect(screen.getAllByText('No tasks').length).toBeGreaterThan(0)
+  })
+
+  it('shows quiet "No tasks" inside empty columns', () => {
+    const { container } = render(
+      <OpcTasksPage
+        entriesOverride={[makeEntry('uid-1', 1, 'Only planned', 'planned')]}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[]}
+        inboxNeedsYouOverride={[]}
+      />
+    )
+
+    expect(container.querySelector('[data-opc-column-empty="working"]')?.textContent).toBe(
+      'No tasks'
+    )
+    expect(container.querySelector('[data-opc-column-empty="attention"]')?.textContent).toBe(
+      'No tasks'
+    )
+    expect(container.querySelector('[data-opc-column-empty="done"]')?.textContent).toBe('No tasks')
+  })
+
+  it('maps drag-and-drop transitions onto native BotItem statuses', async () => {
+    const onMoveStatus = vi.fn(async () => {})
+    const { container } = render(
+      <OpcTasksPage
+        entriesOverride={ENTRIES}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[]}
+        inboxNeedsYouOverride={[]}
+        onMoveStatus={onMoveStatus}
+      />
+    )
+
+    const plannedCard = container.querySelector('[data-opc-item-card="uid-1"]')
+    const attentionColumn = container.querySelector('[data-opc-board-column="attention"]')
+    expect(plannedCard).not.toBeNull()
+    expect(attentionColumn).not.toBeNull()
     const dataTransfer = {
-      setData: (type: string, val: string) => {
-        store[type] = val
-      },
-      getData: (type: string) => store[type] ?? '',
+      data: new Map<string, string>(),
       effectAllowed: 'move',
-      dropEffect: 'move'
+      dropEffect: 'move',
+      setData(key: string, value: string) {
+        this.data.set(key, value)
+      },
+      getData(key: string) {
+        return this.data.get(key) ?? ''
+      }
     }
 
-    fireEvent.dragStart(todoCard, { dataTransfer })
-    fireEvent.dragOver(inProgressCol, { dataTransfer })
-    fireEvent.drop(inProgressCol, { dataTransfer })
+    fireEvent.dragStart(plannedCard!, { dataTransfer })
+    fireEvent.dragOver(attentionColumn!, { dataTransfer })
+    fireEvent.drop(attentionColumn!, { dataTransfer })
 
     await waitFor(() => {
-      expect(onUpdateIssue).toHaveBeenCalledWith({
-        issueId: 'OPC-43',
-        status: 'in_progress',
-        actor: 'human'
-      })
+      expect(onMoveStatus).toHaveBeenCalledWith(
+        { id: 'bot-linus', hostId: LOCAL_EXECUTION_HOST_ID },
+        'uid-1',
+        'needs_you',
+        undefined
+      )
     })
   })
 
-  it('filters by sidebar agent roster, project repository, and quick filter pills', () => {
-    const { container } = render(
-      <OpcTasksPage issuesOverride={SAMPLE_ISSUES} botsOverride={BOTS} reposOverride={REPOS} />
-    )
-
-    // Filter by Codex agent in sidebar:
-    const codexBtn = container.querySelector('[data-opc-agent-filter="bot-codex"]') as HTMLElement
-    fireEvent.click(codexBtn)
-    expect(screen.getByRole('heading', { name: 'Codex 负责的任务' })).toBeTruthy()
-    expect(container.querySelectorAll('[data-opc-issue-card]')).toHaveLength(1)
-    expect(container.querySelector('[data-opc-issue-card="OPC-39"]')).toBeTruthy()
-
-    // Toggle Codex off:
-    fireEvent.click(codexBtn)
-    expect(screen.getByRole('heading', { name: '全部任务' })).toBeTruthy()
-    expect(container.querySelectorAll('[data-opc-issue-card]')).toHaveLength(5)
-
-    // Filter by project repo `workorder-sdk`:
-    const sdkRepoBtn = container.querySelector(
-      '[data-opc-project-filter="repo-sdk"]'
-    ) as HTMLElement
-    fireEvent.click(sdkRepoBtn)
-    expect(container.querySelectorAll('[data-opc-issue-card]')).toHaveLength(1)
-    expect(container.querySelector('[data-opc-issue-card="OPC-39"]')).toBeTruthy()
-
-    // Back to all repos + quick filter "待我处理":
-    fireEvent.click(container.querySelector('[data-opc-project-filter="all"]') as HTMLElement)
-    fireEvent.click(container.querySelector('[data-opc-quick-filter="needs"]') as HTMLElement)
-    expect(container.querySelectorAll('[data-opc-issue-card]')).toHaveLength(1)
-    expect(container.querySelector('[data-opc-issue-card="OPC-39"]')).toBeTruthy()
-  })
-
-  it('supports C shortcut quick-create (suppressed inside inputs) and Esc close', async () => {
-    const onCreateIssue = vi.fn(async (input: OpcIssueCreateInput) => ({
-      issue: {
-        ...SAMPLE_ISSUES[0]!,
-        id: 'OPC-45',
-        seq: 45,
-        title: input.title,
-        status: input.status ?? 'in_progress'
-      },
-      issues: SAMPLE_ISSUES,
-      nextSeq: 46,
-      needsHumanCount: 1,
-      gateCoerced: false,
-      dispatched: true
-    }))
+  it('opens Quick Create via C shortcut and calls onCreateItem', async () => {
+    const createdItem = makeEntry('uid-99', 99, 'New native item', 'planned').item
+    const onCreateItem = vi.fn(async () => createdItem)
 
     render(
       <div>
         <Input aria-label="outside-input" />
         <OpcTasksPage
-          issuesOverride={SAMPLE_ISSUES}
+          entriesOverride={ENTRIES}
           botsOverride={BOTS}
           reposOverride={REPOS}
-          onCreateIssue={onCreateIssue}
+          groupsOverride={[]}
+          inboxApprovalsOverride={[]}
+          inboxNeedsYouOverride={[]}
+          onCreateItem={onCreateItem}
         />
       </div>
     )
 
-    // Suppressed when typing `c` inside an input:
     const outsideInput = screen.getByLabelText('outside-input')
-    fireEvent.keyDown(outsideInput, { key: 'c' })
-    expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeNull()
-
-    // Suppressed with Ctrl/Cmd modifier:
-    fireEvent.keyDown(window, { key: 'c', metaKey: true })
-    expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeNull()
-
-    // Pressing plain `C` opens quick-create dialog:
     act(() => {
+      outsideInput.focus()
+      fireEvent.keyDown(outsideInput, { key: 'c' })
+    })
+    expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeNull()
+
+    act(() => {
+      outsideInput.blur()
       fireEvent.keyDown(window, { key: 'c' })
     })
-    expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeTruthy()
+    await waitFor(() => {
+      expect(document.querySelector('[data-opc-quick-create-dialog]')).not.toBeNull()
+    })
 
-    // Submit via Enter inside title input:
-    const titleInput = screen.getByLabelText('任务标题')
-    fireEvent.change(titleInput, { target: { value: '自动派单测试任务' } })
-    fireEvent.keyDown(titleInput, { key: 'Enter' })
+    const titleInput = document.querySelector('[data-opc-quick-create-title]')
+    if (!(titleInput instanceof HTMLInputElement)) {
+      throw new Error('Missing quick create title input')
+    }
+    fireEvent.change(titleInput, { target: { value: 'Wire BotItems owner RPC' } })
+    fireEvent.click(document.querySelector('[data-opc-quick-create-submit]')!)
 
     await waitFor(() => {
-      expect(onCreateIssue).toHaveBeenCalledWith(
+      expect(onCreateItem).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: '自动派单测试任务',
-          status: 'in_progress',
-          assigneeType: 'agent',
-          assigneeId: 'bot-claude',
-          actor: 'human'
+          botId: 'bot-linus',
+          title: 'Wire BotItems owner RPC',
+          status: 'planned',
+          wake: false
         })
       )
     })
+  })
 
-    // Reopen with `C`, then verify `Esc` closes it cleanly:
-    act(() => {
-      fireEvent.keyDown(window, { key: 'C' })
-    })
-    expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeTruthy()
+  it('opens native detail panel, loads timeline, and answers --ask quick replies', async () => {
+    const onComment = vi.fn(async () => {})
+    const onShowItem = vi.fn(async () => ({
+      item: ENTRIES[3]!.item,
+      events: [
+        {
+          id: 'e1',
+          kind: 'made' as const,
+          actor: { kind: 'owner' as const },
+          data: { title: 'Confirm release target', status: 'needs_you' },
+          at: 1000
+        }
+      ]
+    }))
 
-    act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' })
-    })
+    const { container } = render(
+      <OpcTasksPage
+        entriesOverride={ENTRIES}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[]}
+        inboxNeedsYouOverride={[]}
+        onShowItem={onShowItem}
+        onComment={onComment}
+      />
+    )
+
+    fireEvent.click(container.querySelector('[data-opc-item-card="uid-4"]')!)
     await waitFor(() => {
-      expect(document.querySelector('[data-opc-quick-create-dialog]')).toBeNull()
+      expect(document.querySelector('[data-opc-item-detail="uid-4"]')).not.toBeNull()
+    })
+
+    expect(screen.getByText('Ready to ship v2?')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Ship now' }))
+
+    await waitFor(() => {
+      expect(onComment).toHaveBeenCalledWith(
+        { id: 'bot-linus', hostId: LOCAL_EXECUTION_HOST_ID },
+        'uid-4',
+        'Ship now',
+        'e9'
+      )
+    })
+
+    const commentBox = document.querySelector('[data-opc-detail-comment-input]')
+    if (!(commentBox instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing detail comment textarea')
+    }
+    fireEvent.change(commentBox, { target: { value: 'Also update release notes.' } })
+    fireEvent.click(document.querySelector('[data-opc-detail-comment-submit]')!)
+
+    await waitFor(() => {
+      expect(onComment).toHaveBeenCalledWith(
+        { id: 'bot-linus', hostId: LOCAL_EXECUTION_HOST_ID },
+        'uid-4',
+        'Also update release notes.',
+        'e9'
+      )
     })
   })
 })

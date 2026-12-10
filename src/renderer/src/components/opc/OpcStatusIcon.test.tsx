@@ -1,21 +1,35 @@
 // @vitest-environment happy-dom
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { OPC_ISSUE_STATUSES, OpcStatusIcon } from './OpcStatusIcon'
+import { BOT_ITEM_STATUSES } from '../../../../shared/bots/bot-items'
+import { OpcStatusIcon, type OpcStatusIconKind } from './OpcStatusIcon'
 
 afterEach(cleanup)
 
 describe('OpcStatusIcon', () => {
-  it('renders crisp 14px Linear-style SVGs for all 5 canonical statuses', () => {
-    const expectedTokens: Record<(typeof OPC_ISSUE_STATUSES)[number], string> = {
+  it('renders crisp 14px Multica SVGs for all 6 native BotItem statuses and group task statuses', () => {
+    const expectedTokens: Record<OpcStatusIconKind, string> = {
+      planned: 'var(--mc-fg-muted)',
+      working: 'var(--mc-amber)',
+      needs_you: 'var(--mc-red)',
+      waiting: 'var(--mc-fg-muted)',
+      done: 'var(--mc-green)',
+      canceled: 'var(--mc-fg-muted)',
       backlog: 'var(--mc-fg-muted)',
       todo: 'var(--mc-fg-secondary)',
-      in_progress: 'var(--mc-accent)',
-      in_review: 'var(--mc-purple)',
-      done: 'var(--mc-green)'
+      in_progress: 'var(--mc-amber)',
+      in_review: 'var(--mc-green)'
     }
 
-    for (const status of OPC_ISSUE_STATUSES) {
+    const allStatuses: OpcStatusIconKind[] = [
+      ...BOT_ITEM_STATUSES,
+      'backlog',
+      'todo',
+      'in_progress',
+      'in_review'
+    ]
+
+    for (const status of allStatuses) {
       const { container, unmount } = render(<OpcStatusIcon status={status} />)
       const svg = container.querySelector(`svg[data-opc-status-icon="${status}"]`)
       expect(svg).not.toBeNull()
@@ -28,18 +42,22 @@ describe('OpcStatusIcon', () => {
     }
   })
 
-  it('uses distinct vector geometry for backlog, in_progress, in_review, and done', () => {
-    const backlog = render(<OpcStatusIcon status="backlog" />).container.querySelector('circle')
-    expect(backlog?.getAttribute('stroke-dasharray')).toBe('2.1 2.1')
+  it('uses distinct vector geometry for planned, working, needs_you, waiting, done, and canceled', () => {
+    const planned = render(<OpcStatusIcon status="planned" />).container.querySelector('circle')
+    expect(planned?.getAttribute('stroke-dasharray')).toBe('2.1 2.1')
     cleanup()
 
-    const inProgress = render(<OpcStatusIcon status="in_progress" />).container
-    expect(inProgress.querySelector('circle')).not.toBeNull()
-    expect(inProgress.querySelector('path')).not.toBeNull()
+    const working = render(<OpcStatusIcon status="working" />).container
+    expect(working.querySelector('circle')).not.toBeNull()
+    expect(working.querySelector('path')).not.toBeNull()
     cleanup()
 
-    const inReview = render(<OpcStatusIcon status="in_review" />).container
-    expect(inReview.querySelectorAll('circle')).toHaveLength(2)
+    const needsYou = render(<OpcStatusIcon status="needs_you" />).container
+    expect(needsYou.querySelectorAll('circle')).toHaveLength(2)
+    cleanup()
+
+    const waiting = render(<OpcStatusIcon status="waiting" />).container
+    expect(waiting.querySelector('path')).not.toBeNull()
     cleanup()
 
     const done = render(<OpcStatusIcon status="done" label="Done" />).container

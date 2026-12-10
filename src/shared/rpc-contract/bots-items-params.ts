@@ -300,5 +300,25 @@ export const BotItemsOwnerMark = lazyZodSchema(() =>
   })
 )
 
+export const BotItemsOwnerBoard = lazyZodSchema(() =>
+  z.object({
+    closedLimit: z.number().int().min(1).max(BOT_ITEM_LIMITS.listPage).optional()
+  })
+)
+
+export const BotItemsOwnerAdd = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot'),
+    title: requiredString('Missing title'),
+    description: OptionalString,
+    doneMeans: OptionalString,
+    status: z.enum(['planned', 'working']).optional(),
+    wake: OptionalBoolean,
+    groupId: OptionalString
+  })
+)
+
 export type BotItemsAddParams = z.infer<typeof BotItemsAdd>
 export type BotItemsListParams = z.infer<typeof BotItemsList>
+export type BotItemsOwnerBoardParams = z.infer<typeof BotItemsOwnerBoard>
+export type BotItemsOwnerAddParams = z.infer<typeof BotItemsOwnerAdd>

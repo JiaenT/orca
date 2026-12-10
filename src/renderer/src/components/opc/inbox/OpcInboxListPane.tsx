@@ -1,76 +1,51 @@
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
-import { useIntlLocale } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { Bot } from '../../../../../shared/bot-types'
-import { resolveAssigneeDisplayName } from '../tasks/opc-task-presentation'
-import {
-  formatInboxItemMonoTag,
-  resolveIssueInboxSummary,
-  type OpcInboxAttentionItem
-} from './opc-inbox-items'
+import { formatInboxItemMonoTag, type OpcInboxAttentionItem } from './opc-inbox-items'
 
-function resolveRowAgentName(item: OpcInboxAttentionItem, bots: readonly Bot[]): string {
-  switch (item.kind) {
-    case 'issue':
-      return resolveAssigneeDisplayName(item.issue, bots)
-    case 'approval':
-      return item.record.requesterBotName
-    case 'needs_you':
-      return item.entry.botName
-  }
+function resolveRowAgentName(item: OpcInboxAttentionItem): string {
+  return item.kind === 'approval' ? item.record.requesterBotName : item.entry.botName
 }
 
 function resolveRowTitle(item: OpcInboxAttentionItem): string {
-  switch (item.kind) {
-    case 'issue':
-      return item.issue.title
-    case 'approval':
-      return item.record.title
-    case 'needs_you':
-      return item.entry.item.title
-  }
+  return item.kind === 'approval' ? item.record.title : item.entry.item.title
 }
 
 function resolveRowSummary(item: OpcInboxAttentionItem): string {
-  switch (item.kind) {
-    case 'issue':
-      return resolveIssueInboxSummary(item.issue)
-    case 'approval':
-      return item.record.summary || item.record.title
-    case 'needs_you':
-      return (
-        item.entry.item.question?.gist ||
-        item.entry.item.question?.text ||
-        item.entry.item.description ||
-        ''
-      )
+  if (item.kind === 'approval') {
+    return item.record.summary || item.record.title
   }
+  return (
+    item.entry.item.question?.gist ||
+    item.entry.item.question?.text ||
+    item.entry.item.description ||
+    ''
+  )
 }
 
 export function OpcInboxListPane({
   items,
   activeKey,
-  bots,
   onSelect
 }: {
   items: readonly OpcInboxAttentionItem[]
   activeKey: string | null
-  bots: readonly Bot[]
   onSelect: (key: string) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const intlLocale = useIntlLocale()
 
   return (
     <div
       role="listbox"
-      aria-label="待处理事项列表"
+      aria-label={t('opc.inbox.pendingListAria', 'Pending items')}
       data-opc-inbox-list=""
       className="scrollbar-sleek w-[310px] shrink-0 overflow-y-auto border-r border-mc-border"
     >
       {items.map((item) => {
         const selected = activeKey === item.key
         const monoTag = formatInboxItemMonoTag(item)
-        const agentName = resolveRowAgentName(item, bots)
+        const agentName = resolveRowAgentName(item)
         const title = resolveRowTitle(item)
         const summary = resolveRowSummary(item)
 
