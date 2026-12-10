@@ -1,16 +1,21 @@
 import {
   OPC_ISSUE_OWNER_ID,
   applyOpcIssueStatusTransition,
+  detectOpcAgentMention,
   formatOpcIssueId,
   type OpcIssue,
   type OpcIssueActor,
+  type OpcIssueAddCommentInput,
   type OpcIssueCreateInput,
+  type OpcIssueDiffPreview,
   type OpcIssueUpdateInput
 } from '../../shared/opc'
+import { readWorktreeDiffPreview } from './opc-issue-diff-stats'
 import {
   appendOpcIssue,
   appendOpcIssueComment,
   buildOpcIssueComment,
+  getOpcIssue,
   mutateOpcIssue
 } from './opc-issues-store'
 import {
@@ -187,6 +192,7 @@ export async function updateOpcIssueWithAutomation(
           ...(input.statusText ? { statusText: input.statusText } : {}),
           ...(input.diffAdd !== undefined ? { diffAdd: input.diffAdd } : {}),
           ...(input.diffDel !== undefined ? { diffDel: input.diffDel } : {}),
+          ...(input.forceDispatch ? { forceDispatch: true } : {}),
           now
         })
         draft = transition.issue
@@ -208,4 +214,109 @@ export async function updateOpcIssueWithAutomation(
   }
 
   return { ...saved, gateCoerced, dispatched: false }
+}
+
+/**
+ * Persists a comment to `issue.comments[]` and, when invoking `@Agent` / `@<assigneeName>` or
+ * explicitly requesting follow-up continuation, forwards the instruction to the bound 1:1 Worktree
+ * Agent session and transitions the issue back to `in_progress` (`needsHuman = false`).
+ */
+export async function addOpcIssueCommentWithContinuation(
+  deps: OpcIssueAutomationDeps,
+  input: OpcIssueAddCommentInput,
+  actor: OpcIssueActor
+): Promise<OpcIssueMutationOutcome> {
+  const now = deps.now?.() ?? Date.now()
+  const existing = await getOpcIssue(input.issueId, deps.botsRoot)
+  if (!existing) {
+    throw new Error('opc_issue_not_found')
+  }
+
+  const assignedBot =
+    existing.assigneeType === 'agent'
+      ? deps.listBots().find((bot) => bot.id === existing.assigneeId)
+      : undefined
+  const trimmedBody = input.body.trim()
+  const shouldDispatchFollowUp =
+    actor === 'human' &&
+    Boolean(assignedBot) &&
+    (input.dispatchToAgent === true || detectOpcAgentMention(trimmedBody, assignedBot?.name))
+
+  const saved = await mutateOpcIssue(
+    input.issueId,
+    (current) => {
+      const nextComments = appendOpcIssueComment(
+        current.comments,
+        buildOpcIssueComment({
+          authorType: actor === 'human' ? 'human' : 'agent',
+          authorId: actor === 'human' ? OPC_ISSUE_OWNER_ID : current.assigneeId,
+          authorName: actor === 'human' ? '我 (Owner)' : assignedBot?.name,
+          body: trimmedBody,
+          now
+        })
+      )
+      const withComment: OpcIssue = {
+        ...current,
+        comments: nextComments,
+        updatedAt: now
+      }
+      if (shouldDispatchFollowUp) {
+        return applyOpcIssueStatusTransition(withComment, {
+          nextStatus: 'in_progress',
+          actor,
+          statusText: assignedBot
+            ? `已向 ${assignedBot.name} 续发指令，继续执行中…`
+            : '正在向 Agent 续发指令…',
+          forceDispatch: true,
+          now
+        }).issue
+      }
+      return withComment
+    },
+    deps.botsRoot
+  )
+
+  deps.notifyChanged()
+
+  if (shouldDispatchFollowUp) {
+    return triggerOpcIssueAutoDispatch(deps, saved.issue.id, {
+      followUpInstruction: trimmedBody
+    })
+  }
+
+  return { ...saved, gateCoerced: false, dispatched: false }
+}
+
+/** Reads a lightweight unified diff preview for an issue's bound 1:1 Worktree. */
+export async function getOpcIssueDiffPreview(
+  deps: Pick<OpcIssueAutomationDeps, 'botsRoot' | 'findWorktreeById' | 'readWorktreeDiffPreview'>,
+  issueId: string,
+  maxLines?: number
+): Promise<OpcIssueDiffPreview> {
+  const issue = await getOpcIssue(issueId, deps.botsRoot)
+  if (!issue) {
+    throw new Error('opc_issue_not_found')
+  }
+  let worktreePath = issue.worktreePath
+  let branch = issue.branch
+  if (!worktreePath && issue.worktreeId) {
+    const wt = await deps.findWorktreeById(issue.worktreeId).catch(() => null)
+    if (wt) {
+      worktreePath = wt.path
+      branch = branch ?? normalizeIssueBranch(wt.branch)
+    }
+  }
+  if (!worktreePath) {
+    return {
+      fileHeader: '',
+      diffAdd: issue.telemetry.diffAdd ?? 0,
+      diffDel: issue.telemetry.diffDel ?? 0,
+      lines: [],
+      truncated: false,
+      hasChanges: false,
+      ...(branch ? { branch } : {})
+    }
+  }
+  const reader = deps.readWorktreeDiffPreview ?? readWorktreeDiffPreview
+  return reader(worktreePath, { maxLines, branch })
 }

@@ -3,8 +3,10 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type {
   OpcIssue,
+  OpcIssueAddCommentInput,
   OpcIssueAgentReportInput,
   OpcIssueCreateInput,
+  OpcIssueDiffPreview,
   OpcIssueUpdateInput
 } from '../../../shared/opc'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
@@ -129,6 +131,29 @@ export async function updateOpcIssue(
   )
   applyListResult(res)
   return res
+}
+
+export async function addOpcIssueComment(
+  input: OpcIssueAddCommentInput
+): Promise<OpcIssueMutationResponse> {
+  const res = await callRuntimeRpc<OpcIssueMutationResponse>(
+    botHostTarget(LOCAL_EXECUTION_HOST_ID),
+    'opc.issues.addComment',
+    input
+  )
+  applyListResult(res)
+  return res
+}
+
+export async function fetchOpcIssueDiffPreview(
+  issueId: string,
+  maxLines?: number
+): Promise<OpcIssueDiffPreview> {
+  return callRuntimeRpc<OpcIssueDiffPreview>(
+    botHostTarget(LOCAL_EXECUTION_HOST_ID),
+    'opc.issues.getDiffPreview',
+    { issueId, ...(maxLines !== undefined ? { maxLines } : {}) }
+  )
 }
 
 export async function deleteOpcIssueById(issueId: string): Promise<boolean> {

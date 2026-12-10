@@ -1,14 +1,18 @@
 import {
+  OpcIssueAddCommentParams,
   OpcIssueAgentReportParams,
   OpcIssueCreateParams,
   OpcIssueDeleteParams,
+  OpcIssueDiffPreviewParams,
   OpcIssueUpdateParams,
   OpcIssuesListParams
 } from '../../../../shared/opc/opc-issue-rpc-schemas'
 import type { OpcIssueActor } from '../../../../shared/opc/opc-issue-types'
 import {
+  addOpcIssueCommentWithContinuation,
   createOpcIssueWithAutomation,
   createRuntimeOpcIssueAutomationDeps,
+  getOpcIssueDiffPreview,
   listLegacyBotGroupsForMigration,
   reportOpcIssueAgentOutcome,
   updateOpcIssueWithAutomation
@@ -65,6 +69,25 @@ export const OPC_ISSUE_METHODS = [
       const actor = resolveOpcIssueActor(context, params.actor)
       const deps = createRuntimeOpcIssueAutomationDeps(context.runtime)
       return updateOpcIssueWithAutomation(deps, params, actor)
+    }
+  }),
+  defineMethod({
+    name: 'opc.issues.addComment',
+    ...notShared('workspace'),
+    params: OpcIssueAddCommentParams,
+    handler: async (params, context) => {
+      const actor = resolveOpcIssueActor(context, params.actor)
+      const deps = createRuntimeOpcIssueAutomationDeps(context.runtime)
+      return addOpcIssueCommentWithContinuation(deps, params, actor)
+    }
+  }),
+  defineMethod({
+    name: 'opc.issues.getDiffPreview',
+    ...notShared('workspace'),
+    params: OpcIssueDiffPreviewParams,
+    handler: async (params, context) => {
+      const deps = createRuntimeOpcIssueAutomationDeps(context.runtime)
+      return getOpcIssueDiffPreview(deps, params.issueId, params.maxLines)
     }
   }),
   defineMethod({

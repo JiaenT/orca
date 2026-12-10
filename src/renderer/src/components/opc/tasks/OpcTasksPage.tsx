@@ -1,56 +1,54 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Kanban, List, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useOpcInboxBadgeCount } from '@/lib/opc-inbox-store'
-import {
-  createOpcIssue,
-  deleteOpcIssueById,
-  updateOpcIssue,
-  useOpcIssuesSnapshot,
-  type OpcIssueMutationResponse
-} from '@/lib/opc-issues-store'
+import { useOpcIssuesSnapshot, type OpcIssueMutationResponse } from '@/lib/opc-issues-store'
 import { useAppStore } from '@/store/index'
+import type { OpcIssueDetailTab } from '@/store/slices/ui/ui-slice-contract-core'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   OPC_ISSUE_OWNER_ID,
   countNeedsHumanIssues,
   type OpcIssue,
+  type OpcIssueAddCommentInput,
   type OpcIssueCreateInput,
-  type OpcIssuePriority,
   type OpcIssueStatus,
   type OpcIssueUpdateInput
 } from '../../../../../shared/opc'
 import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Worktree } from '../../../../../shared/worktree/types'
 import { OpcQuickCreateDialog } from './OpcQuickCreateDialog'
 import { OpcTaskBoardView } from './OpcTaskBoardView'
 import { OpcTaskListView } from './OpcTaskListView'
-import { OpcTaskPreviewSheet } from './OpcTaskPreviewSheet'
 import { OpcTaskSidebar } from './OpcTaskSidebar'
+import { OpcIssueDetailView } from './detail/OpcIssueDetailView'
 import {
-  OPC_STATUS_LABELS,
   deriveAgentRuntimeState,
   filterOpcIssues,
   isEditableKeyboardTarget,
   isOpcTaskViewMode,
-  resolveAssigneeDisplayName,
   type OpcAgentRuntimeState,
   type OpcTaskQuickFilter,
   type OpcTaskViewMode
 } from './opc-task-presentation'
+import { useOpcTasksActions } from './use-opc-tasks-actions'
 
 export type OpcTasksPageProps = {
-  /** Optional overrides for isolated testing or embedded Phase 7.3 integration. */
+  /** Optional overrides for isolated testing or embedded integration. */
   issuesOverride?: readonly OpcIssue[]
   botsOverride?: readonly Bot[]
   reposOverride?: readonly Repo[]
+  worktreesOverride?: readonly Worktree[]
   inboxCountOverride?: number
+  initialDetailIssueId?: string | null
+  initialDetailTab?: OpcIssueDetailTab
   onCreateIssue?: (input: OpcIssueCreateInput) => Promise<OpcIssueMutationResponse | null>
   onUpdateIssue?: (input: OpcIssueUpdateInput) => Promise<OpcIssueMutationResponse | null>
+  onAddComment?: (input: OpcIssueAddCommentInput) => Promise<OpcIssueMutationResponse | null>
   onDeleteIssue?: (issueId: string) => Promise<boolean>
-  /** Extension hook for Phase 7.3's 4-tab Issue Detail workbench. */
+  /** Optional custom click handler; when omitted, opens the full-canvas 4-tab Issue Detail view. */
   onSelectIssue?: (issue: OpcIssue) => void
   onOpenInbox?: () => void
 }
@@ -61,13 +59,25 @@ const QUICK_FILTERS: readonly { id: OpcTaskQuickFilter; label: string }[] = [
   { id: 'needs', label: '待我处理' }
 ]
 
+function hasOpenNestedFloatingOverlay(): boolean {
+  return Boolean(
+    document.querySelector(
+      '[data-slot="select-content"][data-state="open"], [data-slot="popover-content"][data-state="open"], [data-slot="dropdown-menu-content"][data-state="open"], [role="listbox"]'
+    )
+  )
+}
+
 export default function OpcTasksPage({
   issuesOverride,
   botsOverride,
   reposOverride,
+  worktreesOverride,
   inboxCountOverride,
+  initialDetailIssueId = null,
+  initialDetailTab = 'timeline',
   onCreateIssue,
   onUpdateIssue,
+  onAddComment,
   onDeleteIssue,
   onSelectIssue,
   onOpenInbox
@@ -75,6 +85,8 @@ export default function OpcTasksPage({
   const botsEnabled = useBotsEnabled()
   const storeRepos = useAppStore((s) => s.repos)
   const openInboxPage = useAppStore((s) => s.openInboxPage)
+  const pendingOpcIssueDetail = useAppStore((s) => s.pendingOpcIssueDetail)
+  const clearPendingOpcIssueDetail = useAppStore((s) => s.clearPendingOpcIssueDetail)
   const liveSnapshot = useOpcIssuesSnapshot(issuesOverride === undefined)
   const liveBots = useBots(botsEnabled && botsOverride === undefined)
   const liveInboxCount = useOpcInboxBadgeCount(botsEnabled && inboxCountOverride === undefined)
@@ -92,7 +104,37 @@ export default function OpcTasksPage({
   const [selectedProjectId, setSelectedProjectId] = useState<string | 'all'>('all')
   const [quickCreateOpen, setQuickCreateOpen] = useState(false)
   const [quickCreateStatus, setQuickCreateStatus] = useState<OpcIssueStatus>('in_progress')
-  const [previewIssueId, setPreviewIssueId] = useState<string | null>(null)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(initialDetailIssueId)
+  const [detailTab, setDetailTab] = useState<OpcIssueDetailTab>(initialDetailTab)
+  const [detailReturnView, setDetailReturnView] = useState<'inbox' | 'opc-tasks' | null>(null)
+
+  const {
+    submittingComment,
+    handleMoveStatus,
+    handleChangeAssignee,
+    handleChangePriority,
+    handleSubmitComment,
+    handleDeleteIssue,
+    handleCreateIssue
+  } = useOpcTasksActions({
+    issues,
+    bots,
+    onCreateIssue,
+    onUpdateIssue,
+    onAddComment,
+    onDeleteIssue
+  })
+
+  // Consume deep-link requests (e.g. Inbox "进入 Worktree 审 Diff →" opening directly on the Diff tab).
+  useEffect(() => {
+    if (!pendingOpcIssueDetail) {
+      return
+    }
+    setSelectedIssueId(pendingOpcIssueDetail.issueId)
+    setDetailTab(pendingOpcIssueDetail.initialTab)
+    setDetailReturnView(pendingOpcIssueDetail.returnToView ?? null)
+    clearPendingOpcIssueDetail()
+  }, [clearPendingOpcIssueDetail, pendingOpcIssueDetail])
 
   const botById = useMemo(() => new Map(bots.map((bot) => [bot.id, bot])), [bots])
   const projectNameById = useMemo(
@@ -117,9 +159,9 @@ export default function OpcTasksPage({
     [issues, quickFilter, selectedAgentId, selectedProjectId]
   )
 
-  const previewIssue = useMemo(
-    () => (previewIssueId ? (issues.find((entry) => entry.id === previewIssueId) ?? null) : null),
-    [issues, previewIssueId]
+  const selectedIssue = useMemo(
+    () => (selectedIssueId ? (issues.find((entry) => entry.id === selectedIssueId) ?? null) : null),
+    [issues, selectedIssueId]
   )
 
   const openQuickCreate = useCallback((defaultStatus: OpcIssueStatus = 'in_progress') => {
@@ -127,20 +169,36 @@ export default function OpcTasksPage({
     setQuickCreateOpen(true)
   }, [])
 
-  // Global keyboard shortcuts: `C` opens Quick Create (suppressed inside inputs); `Esc` closes overlays.
+  const handleCloseDetail = useCallback(() => {
+    const returnView = detailReturnView
+    setSelectedIssueId(null)
+    setDetailReturnView(null)
+    if (returnView === 'inbox') {
+      ;(onOpenInbox ?? openInboxPage)()
+    }
+  }, [detailReturnView, onOpenInbox, openInboxPage])
+
+  // Global keyboard shortcuts: `C` opens Quick Create (suppressed inside inputs/detail); `Esc` closes overlays.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.isComposing) {
+        return
+      }
       if (event.key === 'Escape') {
+        if (hasOpenNestedFloatingOverlay()) {
+          return
+        }
         if (quickCreateOpen) {
           event.preventDefault()
           setQuickCreateOpen(false)
-        } else if (previewIssueId) {
+        } else if (selectedIssueId) {
           event.preventDefault()
-          setPreviewIssueId(null)
+          handleCloseDetail()
         }
         return
       }
       if (
+        !selectedIssueId &&
         (event.key === 'c' || event.key === 'C') &&
         !event.metaKey &&
         !event.ctrlKey &&
@@ -153,7 +211,7 @@ export default function OpcTasksPage({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openQuickCreate, previewIssueId, quickCreateOpen])
+  }, [handleCloseDetail, openQuickCreate, quickCreateOpen, selectedIssueId])
 
   const handleSelectIssue = useCallback(
     (issue: OpcIssue) => {
@@ -161,113 +219,11 @@ export default function OpcTasksPage({
         onSelectIssue(issue)
         return
       }
-      setPreviewIssueId(issue.id)
+      setSelectedIssueId(issue.id)
+      setDetailTab('timeline')
+      setDetailReturnView(null)
     },
     [onSelectIssue]
-  )
-
-  const handleMoveStatus = useCallback(
-    async (issueId: string, nextStatus: OpcIssueStatus) => {
-      const target = issues.find((entry) => entry.id === issueId)
-      if (!target || target.status === nextStatus) {
-        return
-      }
-      const mutate = onUpdateIssue ?? updateOpcIssue
-      try {
-        const res = await mutate({ issueId, status: nextStatus, actor: 'human' })
-        if (!res) {
-          return
-        }
-        const assigneeName = resolveAssigneeDisplayName(res.issue, bots)
-        if (res.dispatched) {
-          toast.success(
-            `⚡ ${res.issue.id} 进入 In Progress：已绑定 ${res.issue.branch ?? 'Worktree'} 并唤醒 ${assigneeName}`
-          )
-        } else if (res.dispatchError) {
-          toast.warning(`${res.issue.id}：${res.dispatchError}`)
-        } else if (nextStatus === 'done') {
-          toast.success(`✓ ${res.issue.id} 已验收完成并移入 Done`)
-        } else if (nextStatus === 'in_review') {
-          toast.info(`${res.issue.id} 已移入 In Review 并同步至 Inbox`)
-        } else {
-          toast.info(`${res.issue.id} 已移动至 ${OPC_STATUS_LABELS[nextStatus]}`)
-        }
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
-      }
-    },
-    [bots, issues, onUpdateIssue]
-  )
-
-  const handleChangeAssignee = useCallback(
-    async (issueId: string, assigneeId: string) => {
-      const mutate = onUpdateIssue ?? updateOpcIssue
-      try {
-        await mutate({
-          issueId,
-          assigneeType: assigneeId === OPC_ISSUE_OWNER_ID ? 'human' : 'agent',
-          assigneeId,
-          actor: 'human'
-        })
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
-      }
-    },
-    [onUpdateIssue]
-  )
-
-  const handleChangePriority = useCallback(
-    async (issueId: string, priority: OpcIssuePriority) => {
-      const mutate = onUpdateIssue ?? updateOpcIssue
-      try {
-        await mutate({ issueId, priority, actor: 'human' })
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
-      }
-    },
-    [onUpdateIssue]
-  )
-
-  const handleDeleteIssue = useCallback(
-    async (issueId: string) => {
-      const del = onDeleteIssue ?? deleteOpcIssueById
-      try {
-        const removed = await del(issueId)
-        if (removed) {
-          toast.info(`已删除任务 ${issueId}`)
-        }
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
-      }
-    },
-    [onDeleteIssue]
-  )
-
-  const handleCreateIssue = useCallback(
-    async (input: OpcIssueCreateInput): Promise<boolean> => {
-      const create = onCreateIssue ?? createOpcIssue
-      try {
-        const res = await create({ ...input, actor: 'human' })
-        if (!res) {
-          return false
-        }
-        const assigneeName = resolveAssigneeDisplayName(res.issue, bots)
-        if (res.dispatched) {
-          toast.success(
-            `⚡ 已创建 ${res.issue.id}，绑定 ${res.issue.branch ?? 'Worktree'} 并唤醒 ${assigneeName}`
-          )
-        } else if (res.dispatchError) {
-          toast.warning(`已创建 ${res.issue.id}，但自动执行未完成：${res.dispatchError}`)
-        } else {
-          toast.success(`已创建任务 ${res.issue.id}`)
-        }
-        return true
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
-        return false
-      }
-    },
-    [bots, onCreateIssue]
   )
 
   const activeAgent = selectedAgentId ? botById.get(selectedAgentId) : undefined
@@ -290,11 +246,21 @@ export default function OpcTasksPage({
         selectedProjectId={selectedProjectId}
         agentRuntimeStateById={agentRuntimeStateById}
         onOpenInbox={onOpenInbox ?? openInboxPage}
-        onSelectAllTasks={() => setSelectedAgentId(null)}
-        onToggleAgentFilter={(agentId) =>
+        onSelectAllTasks={() => {
+          setSelectedAgentId(null)
+          setSelectedIssueId(null)
+          setDetailReturnView(null)
+        }}
+        onToggleAgentFilter={(agentId) => {
           setSelectedAgentId((prev) => (prev === agentId ? null : agentId))
-        }
-        onSelectProject={setSelectedProjectId}
+          setSelectedIssueId(null)
+          setDetailReturnView(null)
+        }}
+        onSelectProject={(projectId) => {
+          setSelectedProjectId(projectId)
+          setSelectedIssueId(null)
+          setDetailReturnView(null)
+        }}
         onOpenQuickCreate={() => openQuickCreate('in_progress')}
       />
 
@@ -374,6 +340,25 @@ export default function OpcTasksPage({
             onSelectIssue={handleSelectIssue}
           />
         )}
+
+        <OpcIssueDetailView
+          issue={selectedIssue}
+          activeTab={detailTab}
+          bots={bots}
+          botById={botById}
+          repos={repos}
+          projectNameById={projectNameById}
+          agentRuntimeStateById={agentRuntimeStateById}
+          worktreesOverride={worktreesOverride}
+          submittingComment={submittingComment}
+          onTabChange={setDetailTab}
+          onClose={handleCloseDetail}
+          onChangeStatus={(issueId, nextStatus) => void handleMoveStatus(issueId, nextStatus)}
+          onChangeAssignee={(issueId, assigneeId) => void handleChangeAssignee(issueId, assigneeId)}
+          onChangePriority={(issueId, priority) => void handleChangePriority(issueId, priority)}
+          onDelete={(issueId) => void handleDeleteIssue(issueId)}
+          onSubmitComment={handleSubmitComment}
+        />
       </main>
 
       <OpcQuickCreateDialog
@@ -385,17 +370,6 @@ export default function OpcTasksPage({
         repos={repos}
         onOpenChange={setQuickCreateOpen}
         onSubmit={handleCreateIssue}
-      />
-
-      <OpcTaskPreviewSheet
-        issue={previewIssue}
-        bots={bots}
-        projectName={previewIssue ? projectNameById.get(previewIssue.projectId) : undefined}
-        onClose={() => setPreviewIssueId(null)}
-        onChangeStatus={(issueId, nextStatus) => void handleMoveStatus(issueId, nextStatus)}
-        onChangeAssignee={(issueId, assigneeId) => void handleChangeAssignee(issueId, assigneeId)}
-        onChangePriority={(issueId, priority) => void handleChangePriority(issueId, priority)}
-        onDelete={(issueId) => void handleDeleteIssue(issueId)}
       />
     </div>
   )

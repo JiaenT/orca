@@ -4,7 +4,8 @@ import {
   applyOpcIssueRunStarted,
   buildOpcIssueBranchName,
   buildOpcIssueWorktreeSeedName,
-  type OpcIssue
+  type OpcIssue,
+  type OpcIssueDiffPreview
 } from '../../shared/opc'
 import { isGitRepoKind } from '../../shared/repository/repo-kind'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -43,8 +44,14 @@ export type OpcIssueAutomationDeps = {
     bot: Bot
     worktree: BoundWorktreeRef
     prompt: string
+    followUpInstruction?: string
+    existingSessionId?: string
   }) => Promise<DispatchedAgentRunRef>
   readWorktreeDiffStats: (worktreePath: string) => Promise<WorktreeDiffStats>
+  readWorktreeDiffPreview?: (
+    worktreePath: string,
+    options?: { maxLines?: number; branch?: string }
+  ) => Promise<OpcIssueDiffPreview>
   readSessionLastReply?: (sessionId: string) => string | undefined
   notifyChanged: () => void
 }
@@ -70,15 +77,19 @@ function errorText(error: unknown): string {
   return String(error)
 }
 
-/** Builds the agent kickoff prompt carrying issue title, description, worktree, and comment history. */
+/** Builds the agent kickoff or follow-up prompt carrying issue title, description, worktree, and comment history. */
 export function buildOpcIssueDispatchPrompt(
   issue: Pick<OpcIssue, 'id' | 'title' | 'description' | 'comments'>,
-  worktree: Pick<BoundWorktreeRef, 'branch' | 'worktreePath'>
+  worktree: Pick<BoundWorktreeRef, 'branch' | 'worktreePath'>,
+  followUpInstruction?: string
 ): string {
   const sections: string[] = [
     `[OPC Task ${issue.id}] ${issue.title}`,
     `Bound Worktree: ${worktree.worktreePath} (branch: ${worktree.branch})`
   ]
+  if (followUpInstruction?.trim()) {
+    sections.push(`Follow-up instruction from Owner:\n${followUpInstruction.trim()}`)
+  }
   if (issue.description.trim()) {
     sections.push(`Description:\n${issue.description.trim()}`)
   }
@@ -153,10 +164,11 @@ export async function ensureWorktreeForOpcIssue(
   }
 }
 
-/** Trigger A: Ensure 1:1 worktree + wake assigned Agent when entering `in_progress`. */
+/** Trigger A: Ensure 1:1 worktree + wake assigned Agent when entering `in_progress` or receiving a follow-up. */
 export async function triggerOpcIssueAutoDispatch(
   deps: OpcIssueAutomationDeps,
-  issueId: string
+  issueId: string,
+  options: { followUpInstruction?: string } = {}
 ): Promise<OpcIssueMutationOutcome> {
   const now = deps.now?.() ?? Date.now()
   const current = await getOpcIssue(issueId, deps.botsRoot)
@@ -203,12 +215,17 @@ export async function triggerOpcIssueAutoDispatch(
   )
 
   try {
-    const prompt = buildOpcIssueDispatchPrompt(bound.issue, worktree)
+    const prompt = buildOpcIssueDispatchPrompt(bound.issue, worktree, options.followUpInstruction)
+    const existingSessionId =
+      bound.issue.activeSessionId ??
+      bound.issue.runs.find((entry) => entry.sessionId && entry.agentId === bot.id)?.sessionId
     const run = await deps.dispatchAgentInWorktree({
       issue: bound.issue,
       bot,
       worktree,
-      prompt
+      prompt,
+      ...(options.followUpInstruction ? { followUpInstruction: options.followUpInstruction } : {}),
+      ...(existingSessionId ? { existingSessionId } : {})
     })
     const saved = await mutateOpcIssue(
       issueId,
@@ -222,6 +239,7 @@ export async function triggerOpcIssueAutoDispatch(
           worktreePath: worktree.worktreePath,
           branch: worktree.branch,
           reusedWorktree: worktree.reused,
+          ...(options.followUpInstruction ? { followUpSummary: options.followUpInstruction } : {}),
           now
         }),
       deps.botsRoot

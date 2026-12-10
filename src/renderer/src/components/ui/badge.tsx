@@ -28,6 +28,9 @@ const badgeVariants = cva(
         /** Multica restrained micro-signal for an actively running Agent task. */
         mcRunning:
           'border-transparent bg-mc-accent-soft px-1.5 py-0 text-[10.5px] font-medium text-mc-accent',
+        /** Multica restrained micro-signal for a human-accepted completed task. */
+        mcGreen:
+          'border-transparent bg-mc-green-soft px-1.5 py-0 text-[10.5px] font-medium text-mc-green',
         /** Multica neutral hairline monospace chip (repo / worktree indicator). */
         mcMonoChip:
           'h-[19px] max-w-[115px] rounded-[4px] border-mc-border bg-mc-surface-subtle px-1.5 py-0 font-mono text-[10.5px] font-normal text-mc-fg-muted',

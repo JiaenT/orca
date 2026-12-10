@@ -136,3 +136,20 @@ export type OpcIssueRun = z.infer<typeof OpcIssueRunSchema>
 export type OpcIssueComment = z.infer<typeof OpcIssueCommentSchema>
 export type OpcIssue = z.infer<typeof OpcIssueSchema>
 export type OpcIssuesDocument = z.infer<typeof OpcIssuesDocumentSchema>
+
+export type OpcIssueDiffPreviewLineKind = 'add' | 'del' | 'ctx' | 'meta'
+
+export type OpcIssueDiffPreviewLine = {
+  kind: OpcIssueDiffPreviewLineKind
+  text: string
+}
+
+export type OpcIssueDiffPreview = {
+  fileHeader: string
+  diffAdd: number
+  diffDel: number
+  lines: OpcIssueDiffPreviewLine[]
+  truncated: boolean
+  hasChanges: boolean
+  branch?: string
+}

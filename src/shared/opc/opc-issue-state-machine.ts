@@ -150,7 +150,9 @@ export function applyOpcIssueStatusTransition(
 
   const enteringInProgress =
     effectiveStatus === 'in_progress' &&
-    (current.status !== 'in_progress' || input.forceDispatch === true)
+    (current.status !== 'in_progress' ||
+      input.forceDispatch === true ||
+      (current.needsHuman && input.actor === 'human'))
   const shouldAutoDispatch =
     enteringInProgress &&
     current.assigneeType === 'agent' &&
@@ -246,4 +248,22 @@ export function countNeedsHumanIssues(issues: readonly Pick<OpcIssue, 'needsHuma
 /** Sorts issues newest-updated first within each column/group. */
 export function sortOpcIssues(issues: readonly OpcIssue[]): OpcIssue[] {
   return [...issues].sort((a, b) => b.updatedAt - a.updatedAt || b.seq - a.seq)
+}
+
+/** Detects whether a comment explicitly invokes `@Agent` or `@<assigneeName>` for follow-up execution. */
+export function detectOpcAgentMention(body: string, assigneeName?: string): boolean {
+  const normalized = body.trim()
+  if (!normalized) {
+    return false
+  }
+  if (/(?:^|\s)@agent\b/i.test(normalized)) {
+    return true
+  }
+  const trimmedName = assigneeName?.trim()
+  if (!trimmedName) {
+    return false
+  }
+  const escaped = trimmedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const mentionPattern = new RegExp(`(?:^|\\s)@${escaped}(?=$|\\s|[，。,:：!?！？])`, 'i')
+  return mentionPattern.test(normalized)
 }

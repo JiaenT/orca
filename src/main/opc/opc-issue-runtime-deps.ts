@@ -11,8 +11,9 @@ import { supportedStructuredSeedOptions } from '../runtime/agent-session/install
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
+import { sendAgentTurn } from '../runtime/orchestration/turn-delivery/send-agent-turn'
 import { createBackgroundStructuredAgentSession } from '../runtime/rpc/methods/structured-agent-session-create-background'
-import { readWorktreeDiffStats } from './opc-issue-diff-stats'
+import { readWorktreeDiffPreview, readWorktreeDiffStats } from './opc-issue-diff-stats'
 import type { OpcIssueAutomationDeps } from './opc-issue-worktree-dispatch'
 
 /** Creates production automation dependencies wired to Orca's local runtime. */
@@ -52,13 +53,49 @@ export function createRuntimeOpcIssueAutomationDeps(
       })
       return result.worktree
     },
-    dispatchAgentInWorktree: async ({ issue, bot, worktree, prompt }) => {
-      const sessionId = randomUUID()
+    dispatchAgentInWorktree: async ({
+      issue,
+      bot,
+      worktree,
+      prompt,
+      followUpInstruction,
+      existingSessionId
+    }) => {
       const runId = randomUUID()
+      const host = botStructuredHost(runtime)
+      // When continuing an existing bound worktree session, forward the incremental turn in-place first.
+      if (followUpInstruction && existingSessionId) {
+        const recordStore = readAgentSessionRecordStore()
+        const existingRecord = recordStore?.getRecord(existingSessionId)
+        if (existingRecord && existingRecord.location.workspaceId === worktree.worktreeId) {
+          try {
+            const turnHost = await host()
+            const outcome = await sendAgentTurn({
+              kind: 'structured-session',
+              host: turnHost,
+              sessionId: existingSessionId,
+              callerKey: `opc-issue:${issue.id}`,
+              turn: {
+                body: botMessageBody(prompt),
+                personsMessage: true,
+                operationId: mintAgentSessionOperationId(Date.now()),
+                expectedRuntimeFence: existingRecord.currentFence,
+                delivery: 'queue'
+              }
+            })
+            if (outcome.kind !== 'refused') {
+              return { runId, sessionId: existingSessionId, agentName: bot.name }
+            }
+          } catch {
+            // Fall through to creating a fresh session inside the same 1:1 worktree.
+          }
+        }
+      }
+
+      const sessionId = randomUUID()
       const settings = () => runtime.requireStore().getSettings()
       const saved = botStartOptions(settings, bot, true)
       const launch = supportedStructuredSeedOptions(bot.agent, saved)
-      const host = botStructuredHost(runtime)
       const created = await createBackgroundStructuredAgentSession({
         runtime,
         ensureHost: host,
@@ -88,6 +125,7 @@ export function createRuntimeOpcIssueAutomationDeps(
       return { runId, sessionId, agentName: bot.name }
     },
     readWorktreeDiffStats,
+    readWorktreeDiffPreview,
     readSessionLastReply: (sessionId) =>
       readAgentSessionRecordStore()?.getRecord(sessionId)?.lastTurn?.reply ?? undefined,
     notifyChanged: () => {

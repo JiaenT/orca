@@ -144,6 +144,7 @@ export function applyOpcIssueRunStarted(
     worktreePath?: string
     branch?: string
     reusedWorktree?: boolean
+    followUpSummary?: string
     now?: number
   }
 ): OpcIssue {
@@ -157,9 +158,16 @@ export function applyOpcIssueRunStarted(
       at: now
     })
   }
+  const followUpText = clipOpcIssueText(input.followUpSummary, 160)
   steps.push({
     kind: 'run',
-    text: input.agentName ? `已唤醒 ${input.agentName} 开始执行` : '已唤醒 Agent 开始执行',
+    text: followUpText
+      ? input.agentName
+        ? `向 ${input.agentName} 续发指令：${followUpText}`
+        : `向 Agent 续发指令：${followUpText}`
+      : input.agentName
+        ? `已唤醒 ${input.agentName} 开始执行`
+        : '已唤醒 Agent 开始执行',
     ...(input.sessionId ? { code: input.sessionId.slice(0, 12) } : {}),
     at: now
   })
@@ -172,12 +180,17 @@ export function applyOpcIssueRunStarted(
     ...(input.branch ? { branch: input.branch } : {}),
     status: 'running',
     startedAt: now,
+    ...(followUpText ? { summary: `续发指令：${followUpText}` } : {}),
     steps
   }
 
-  const statusText = input.agentName
-    ? `已唤醒 ${input.agentName} · 正在 Worktree 中执行…`
-    : 'Agent 正在 Worktree 中执行…'
+  const statusText = followUpText
+    ? input.agentName
+      ? `已向 ${input.agentName} 续发指令，继续执行中…`
+      : '已续发追问指令，继续执行中…'
+    : input.agentName
+      ? `已唤醒 ${input.agentName} · 正在 Worktree 中执行…`
+      : 'Agent 正在 Worktree 中执行…'
 
   return stripUndefinedIssueOptionals({
     ...current,

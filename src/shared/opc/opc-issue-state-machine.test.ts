@@ -9,6 +9,7 @@ import {
   applyOpcIssueStatusTransition,
   buildOpcIssueBranchName,
   countNeedsHumanIssues,
+  detectOpcAgentMention,
   type OpcIssue
 } from './index'
 
@@ -178,5 +179,33 @@ describe('opc-issue-state-machine', () => {
       'wt/opc-42-multica-board-view'
     )
     expect(buildOpcIssueBranchName('OPC-7', '重构任务面板')).toBe('wt/opc-7')
+  })
+
+  it('detects @Agent and @<assigneeName> mentions while ignoring plain comments', () => {
+    expect(detectOpcAgentMention('@Agent 请补充单元测试', 'Claude Code')).toBe(true)
+    expect(detectOpcAgentMention('你好 @Claude Code 请把按钮间距调小一点', 'Claude Code')).toBe(
+      true
+    )
+    expect(detectOpcAgentMention('@claude code，再跑一遍 typecheck', 'Claude Code')).toBe(true)
+    expect(detectOpcAgentMention('只是普通备注，不需要唤醒', 'Claude Code')).toBe(false)
+    expect(detectOpcAgentMention('email test@agent.dev should not match', 'Claude Code')).toBe(
+      false
+    )
+  })
+
+  it('triggers auto-dispatch when human re-wakes a blocked in_progress issue', () => {
+    const blocked = makeIssue({
+      status: 'in_progress',
+      needsHuman: true,
+      attentionReason: 'Waiting for owner decision'
+    })
+    const resumed = applyOpcIssueStatusTransition(blocked, {
+      nextStatus: 'in_progress',
+      actor: 'human',
+      now: 4_000
+    })
+    expect(resumed.shouldAutoDispatch).toBe(true)
+    expect(resumed.issue.needsHuman).toBe(false)
+    expect(resumed.issue.attentionReason).toBeUndefined()
   })
 })

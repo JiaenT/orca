@@ -52,6 +52,7 @@ export const OpcIssueUpdateParams = lazyZodSchema(() =>
     diffAdd: z.number().int().nonnegative().optional(),
     diffDel: z.number().int().nonnegative().optional(),
     commentBody: z.string().trim().min(1).max(OPC_ISSUE_COMMENT_MAX).optional(),
+    forceDispatch: z.boolean().optional(),
     actor: OpcIssueActorSchema.optional()
   })
 )
@@ -76,8 +77,26 @@ export const OpcIssueAgentReportParams = lazyZodSchema(() =>
   })
 )
 
+export const OpcIssueAddCommentParams = lazyZodSchema(() =>
+  z.object({
+    issueId: z.string().min(1),
+    body: z.string().trim().min(1).max(OPC_ISSUE_COMMENT_MAX),
+    dispatchToAgent: z.boolean().optional(),
+    actor: OpcIssueActorSchema.optional()
+  })
+)
+
+export const OpcIssueDiffPreviewParams = lazyZodSchema(() =>
+  z.object({
+    issueId: z.string().min(1),
+    maxLines: z.number().int().min(10).max(200).optional()
+  })
+)
+
 export type OpcIssuesListInput = z.infer<typeof OpcIssuesListParams>
 export type OpcIssueCreateInput = z.infer<typeof OpcIssueCreateParams>
 export type OpcIssueUpdateInput = z.infer<typeof OpcIssueUpdateParams>
 export type OpcIssueDeleteInput = z.infer<typeof OpcIssueDeleteParams>
 export type OpcIssueAgentReportInput = z.infer<typeof OpcIssueAgentReportParams>
+export type OpcIssueAddCommentInput = z.infer<typeof OpcIssueAddCommentParams>
+export type OpcIssueDiffPreviewInput = z.infer<typeof OpcIssueDiffPreviewParams>

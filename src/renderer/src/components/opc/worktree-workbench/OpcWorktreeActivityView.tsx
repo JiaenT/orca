@@ -31,7 +31,8 @@ export function OpcWorktreeActivityView({
   onOpenGroup,
   onOpenSession,
   onOpenLinkTask,
-  onSwitchToTerminal
+  onSwitchToTerminal,
+  hideDirectiveBar = false
 }: {
   worktree: Worktree
   snapshot: BotWorktreeWorkbenchSnapshot
@@ -41,6 +42,7 @@ export function OpcWorktreeActivityView({
   onOpenSession: (session: BotWorktreeAgentSession) => void
   onOpenLinkTask: () => void
   onSwitchToTerminal: () => void
+  hideDirectiveBar?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const { linkedTasks, sessions, groupMessages, approvals, delegations, candidateGroups } = snapshot
@@ -232,14 +234,16 @@ export function OpcWorktreeActivityView({
         </div>
       </div>
 
-      <OpcWorktreeDirectiveBar
-        worktree={worktree}
-        linkedTasks={linkedTasks}
-        candidateGroups={candidateGroups}
-        onSent={onRefresh}
-        onOpenLinkTask={onOpenLinkTask}
-        onSwitchToTerminal={onSwitchToTerminal}
-      />
+      {hideDirectiveBar ? null : (
+        <OpcWorktreeDirectiveBar
+          worktree={worktree}
+          linkedTasks={linkedTasks}
+          candidateGroups={candidateGroups}
+          onSent={onRefresh}
+          onOpenLinkTask={onOpenLinkTask}
+          onSwitchToTerminal={onSwitchToTerminal}
+        />
+      )}
     </div>
   )
 }

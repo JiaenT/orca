@@ -73,9 +73,11 @@ import {
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
 import {
+  OpcIssueAddCommentParams,
   OpcIssueAgentReportParams,
   OpcIssueCreateParams,
   OpcIssueDeleteParams,
+  OpcIssueDiffPreviewParams,
   OpcIssueUpdateParams,
   OpcIssuesListParams
 } from '../opc/opc-issue-rpc-schemas'
@@ -2177,8 +2179,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'notifications.testPush': null,
   'notifications.unregisterPush': null,
   'notifications.unsubscribe': NotificationUnsubscribeParams,
+  'opc.issues.addComment': OpcIssueAddCommentParams,
   'opc.issues.create': OpcIssueCreateParams,
   'opc.issues.delete': OpcIssueDeleteParams,
+  'opc.issues.getDiffPreview': OpcIssueDiffPreviewParams,
   'opc.issues.list': OpcIssuesListParams,
   'opc.issues.report': OpcIssueAgentReportParams,
   'opc.issues.update': OpcIssueUpdateParams,

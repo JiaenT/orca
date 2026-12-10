@@ -22,6 +22,12 @@ import type {
 } from './automations-page-location'
 
 export type OpcWorktreeWorkbenchMode = 'activity' | 'diff' | 'terminal'
+export type OpcIssueDetailTab = 'timeline' | 'chat' | 'diff' | 'terminal'
+export type PendingOpcIssueDetailNavigation = {
+  issueId: string
+  initialTab: OpcIssueDetailTab
+  returnToView?: 'inbox' | 'opc-tasks'
+}
 
 /** Open an automation (runId null) or one of its runs once its host's list has loaded. */
 export type PendingAutomationRunNavigation = {
@@ -271,6 +277,12 @@ export type UISliceCore = {
   closeInboxPage: () => void
   openOpcTasksPage: () => void
   closeOpcTasksPage: () => void
+  pendingOpcIssueDetail: PendingOpcIssueDetailNavigation | null
+  openOpcIssueDetail: (
+    issueId: string,
+    options?: { initialTab?: OpcIssueDetailTab; returnToView?: 'inbox' | 'opc-tasks' }
+  ) => void
+  clearPendingOpcIssueDetail: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void
   clearNewWorkspaceDraft: () => void
   pendingRevealWorktree: PendingSidebarWorktreeReveal | null
