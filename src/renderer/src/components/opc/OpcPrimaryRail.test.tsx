@@ -2,17 +2,23 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
+import {
+  getOpcLiquidGlassState,
+  resetOpcLiquidGlassStoreForTests
+} from '@/lib/opc-liquid-glass-store'
 import { OpcPrimaryRail } from './OpcPrimaryRail'
 
 const initialStore = useAppStore.getState()
 
 beforeEach(() => {
   useAppStore.setState(initialStore, true)
+  resetOpcLiquidGlassStoreForTests()
 })
 
 afterEach(() => {
   cleanup()
   useAppStore.setState(initialStore, true)
+  resetOpcLiquidGlassStoreForTests()
 })
 
 describe('OpcPrimaryRail', () => {
@@ -46,5 +52,16 @@ describe('OpcPrimaryRail', () => {
     expect(withList.container.querySelector('[data-opc-primary-rail]')?.className).toContain(
       'after:bg-worktree-sidebar-border'
     )
+  })
+
+  it('opens the bottom Appearance popover and toggles Liquid Glass theme', () => {
+    render(<OpcPrimaryRail />)
+
+    expect(getOpcLiquidGlassState().visualTheme).toBe('minimal')
+    fireEvent.click(screen.getByRole('button', { name: 'Visual theme' }))
+
+    const liquidOption = screen.getByRole('radio', { name: /Liquid Glass/i })
+    fireEvent.click(liquidOption)
+    expect(getOpcLiquidGlassState().visualTheme).toBe('liquid-glass')
   })
 })

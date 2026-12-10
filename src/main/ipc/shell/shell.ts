@@ -41,6 +41,7 @@ import {
 import { inspectLinkedFile } from './linked-file-inspection'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
 import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-handler'
+import { registerShellWallpaperPickerHandler } from './shell-wallpaper-picker'
 
 const REPO_ICON_IMAGE_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png'
@@ -327,4 +328,6 @@ export function registerShellHandlers(
     }
     return result.filePaths[0]
   })
+
+  registerShellWallpaperPickerHandler(ipc)
 }

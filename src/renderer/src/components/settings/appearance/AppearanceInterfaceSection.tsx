@@ -32,6 +32,7 @@ import {
 } from './themes/AppearanceThemeControl'
 import { useIconThemePickerLabels } from './use-appearance-picker-labels'
 import { AppearanceLanguageSetting } from './AppearanceLanguageSetting'
+import { OpcLiquidGlassAppearanceSetting } from './OpcLiquidGlassAppearanceSetting'
 
 type AppearanceInterfaceSectionProps = {
   settings: GlobalSettings
@@ -112,6 +113,7 @@ export function AppearanceInterfaceSection({
 
   return (
     <>
+      <OpcLiquidGlassAppearanceSetting forceVisible={forceVisiblePrimary} />
       <SearchableSetting
         title={themeLabel}
         description={themeEntry?.description}

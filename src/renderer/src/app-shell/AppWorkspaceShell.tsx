@@ -275,6 +275,7 @@ export function AppWorkspaceShell(props: {
               data-shell-card-inset-left={insetCardLeft ? '' : undefined}
               data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
               data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
+              data-shell-card-opc-tasks={layout.activeView === 'opc-tasks' ? '' : undefined}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedSidebarOpen ? (

@@ -1,0 +1,299 @@
+/* Phase 10: Orca OPC Liquid Glass Wallpaper Frame Theme (strictly scoped under data-opc-visual-theme).
+ * Three-layer separation:
+ *   L0: High-saturation aurora / custom wallpaper frame behind transparent shell chrome.
+ *   L1: Frosted Liquid Glass rails, sidebars, toolbars, and portaled overlays (28px blur + 185% saturate + 1px specular rim).
+ *   L2: Elevated 88%-92% high-contrast floating content islands with zero backdrop-filter inside code/diff/terminal/prose. */
+
+:root[data-opc-visual-theme='liquid-glass'] {
+  --shell-card-radius: 16px;
+  --shell-card-inset: 8px;
+  --opc-l1-rail-bg: oklch(0.985 0.008 260 / 0.44);
+  --opc-l1-sidebar-bg: oklch(0.982 0.007 260 / 0.52);
+  --opc-l1-chrome-bg: oklch(0.985 0.006 260 / 0.36);
+  --opc-l1-specular-border: oklch(1 0 0 / 0.58);
+  --opc-l1-specular-shadow: inset 1px 0 0 oklch(1 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.55);
+  --opc-l2-island-bg: oklch(0.996 0.002 260 / 0.91);
+  --opc-l2-island-border: oklch(1 0 0 / 0.72);
+  --opc-l2-island-shadow:
+    0 18px 44px oklch(0.2 0.03 265 / 0.16), 0 2px 10px oklch(0.2 0.02 265 / 0.08),
+    inset 0 1px 0 oklch(1 0 0 / 0.85);
+  --floating-surface: oklch(0.992 0.004 260 / 0.78);
+  --dialog-surface: oklch(0.994 0.003 260 / 0.86);
+  --floating-border-default: oklch(1 0 0 / 0.65);
+  --menu-border-default: oklch(0.25 0.02 260 / 0.14);
+}
+
+:root.dark[data-opc-visual-theme='liquid-glass'] {
+  --opc-l1-rail-bg: oklch(0.14 0.015 265 / 0.48);
+  --opc-l1-sidebar-bg: oklch(0.155 0.014 265 / 0.56);
+  --opc-l1-chrome-bg: oklch(0.14 0.014 265 / 0.38);
+  --opc-l1-specular-border: oklch(1 0 0 / 0.15);
+  --opc-l1-specular-shadow: inset 1px 0 0 oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.14);
+  --opc-l2-island-bg: oklch(0.172 0.008 260 / 0.9);
+  --opc-l2-island-border: oklch(1 0 0 / 0.16);
+  --opc-l2-island-shadow:
+    0 22px 54px oklch(0 0 0 / 0.5), 0 2px 12px oklch(0 0 0 / 0.28),
+    inset 0 1px 0 oklch(1 0 0 / 0.16);
+  --floating-surface: oklch(0.205 0.012 262 / 0.78);
+  --dialog-surface: oklch(0.195 0.01 262 / 0.86);
+  --floating-border-default: oklch(1 0 0 / 0.18);
+  --menu-border-default: oklch(1 0 0 / 0.12);
+}
+
+/* L0: High-saturation aurora mesh or user custom wallpaper covering the window frame. */
+:root[data-opc-visual-theme='liquid-glass'] body {
+  background-color: var(--mc-app-shell);
+  background-image: var(--opc-glass-wallpaper);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+:root[data-opc-visual-theme='liquid-glass'] .app-shell-frame[data-shell-card] {
+  background-color: transparent;
+}
+
+/* L1: Translucent glass chrome on primary rail, sidebars, titlebar, and status bar. */
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects])
+  :is(
+    [data-opc-primary-rail],
+    [data-sidebar-content-shell],
+    [data-opc-task-sidebar],
+    .settings-view-shell:has(> [data-settings-sidebar])
+  ) {
+  background-color: var(--opc-l1-sidebar-bg);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: var(--opc-l1-specular-shadow);
+}
+
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects]) [data-opc-primary-rail] {
+  background-color: var(--opc-l1-rail-bg);
+}
+
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects]) [data-opc-task-sidebar] {
+  border-color: var(--opc-l1-specular-border);
+  border-radius: var(--shell-card-radius);
+  margin: 4px 0 8px 6px;
+}
+
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects]) [data-orca-status-bar] {
+  background-color: var(--opc-l1-chrome-bg);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-top: 1px solid var(--opc-l1-specular-border);
+}
+
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects])
+  [data-shell-card]
+  :is(.titlebar, .titlebar-left-floating, [data-app-left-column] .titlebar-left) {
+  background-color: transparent;
+}
+
+/* L1 Portals: Popovers, Dropdowns, Selects, Dialogs, Command Palette, HoverCards, Sheets. */
+:root[data-opc-visual-theme='liquid-glass']:not([data-reduce-effects])
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='select-content'],
+    [data-slot='hover-card-content'],
+    [data-slot='dialog-content'],
+    [data-slot='command-dialog-content'],
+    [data-slot='sheet-content']
+  ) {
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-color: var(--floating-border-default);
+}
+
+/* L2: Floating high-contrast content islands with 8px breathing frame and specular rim. */
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  [data-workspace-shell-content]:not([data-shell-card-settings], [data-shell-card-opc-tasks]) {
+  margin-top: var(--shell-card-inset);
+  margin-bottom: var(--shell-card-inset);
+  margin-left: var(--shell-card-inset);
+  border: 1px solid var(--opc-l2-island-border);
+  border-radius: var(--shell-card-radius);
+  box-shadow: var(--opc-l2-island-shadow);
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  .titlebar
+  + *
+  > [data-workspace-shell-content]:not([data-shell-card-settings], [data-shell-card-opc-tasks]) {
+  margin-top: 4px;
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  [data-workspace-shell-content]:not(
+    [data-shell-card-settings],
+    [data-shell-card-opc-tasks]
+  )::before {
+  background-color: var(--opc-l2-island-bg);
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  :is(
+    [data-workspace-shell-content]:not([data-shell-card-settings], [data-shell-card-opc-tasks])
+      .tab-group-canvas,
+    [data-opc-worktree-header],
+    [data-creation-surface]
+  ) {
+  background-color: transparent;
+}
+
+/* Connected Right Sidebar stays part of the floating L2 island inside the 8px right frame. */
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  [data-workspace-shell-content][data-shell-card-right-connected]:not(
+    [data-shell-card-settings],
+    [data-shell-card-opc-tasks]
+  ) {
+  border-right: none;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+:root[data-opc-visual-theme='liquid-glass'] [data-shell-card] [data-right-sidebar-open] {
+  margin-right: 0;
+  margin-top: var(--shell-card-inset);
+  margin-bottom: var(--shell-card-inset);
+  border: 1px solid var(--opc-l2-island-border);
+  border-left: 1px solid var(--mc-border);
+  border-radius: var(--shell-card-radius);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  background-color: var(--opc-l2-island-bg);
+  box-shadow: var(--opc-l2-island-shadow);
+  overflow: hidden;
+}
+
+:root[data-opc-visual-theme='liquid-glass'] [data-shell-card] [data-right-sidebar-panel-card] {
+  background-color: transparent;
+}
+
+/* Full-page OPC Tasks & Settings cards: sidebar stays L1 glass, main board/content floats as L2 island. */
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  [data-workspace-shell-content][data-shell-card-opc-tasks] {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  [data-workspace-shell-content][data-shell-card-opc-tasks]::before {
+  background-color: transparent;
+}
+
+:root[data-opc-visual-theme='liquid-glass'] [data-opc-tasks-page] {
+  background-color: transparent;
+}
+
+:root[data-opc-visual-theme='liquid-glass'] [data-opc-tasks-main],
+:root[data-opc-visual-theme='liquid-glass'] [data-shell-card] [data-settings-card] {
+  margin: 4px 0 var(--shell-card-inset) var(--shell-card-inset);
+  border: 1px solid var(--opc-l2-island-border);
+  border-radius: var(--shell-card-radius);
+  background-color: var(--opc-l2-island-bg);
+  box-shadow: var(--opc-l2-island-shadow);
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-shell-card]
+  .settings-view-shell:has(> [data-settings-sidebar]) {
+  border-radius: var(--shell-card-radius);
+  margin: 4px 0 var(--shell-card-inset) 6px;
+}
+
+/* Strict sharpness invariant: zero backdrop-filter inside L2 islands, terminals, code editors, diffs, and prose. */
+:root[data-opc-visual-theme='liquid-glass']
+  :is(
+    [data-workspace-shell-content],
+    [data-opc-tasks-main],
+    [data-settings-card],
+    [data-right-sidebar-open],
+    [data-right-sidebar-panel-card],
+    .xterm,
+    .xterm *,
+    .monaco-editor,
+    .monaco-diff-editor,
+    .diff-review,
+    .cm-editor,
+    [data-native-chat-root]
+  ) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Reduced transparency accessibility fallback: solid high-contrast surfaces, zero backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-opc-visual-theme='liquid-glass']
+    :is(
+      [data-opc-primary-rail],
+      [data-sidebar-content-shell],
+      [data-opc-task-sidebar],
+      .settings-view-shell:has(> [data-settings-sidebar]),
+      [data-orca-status-bar],
+      [data-slot='popover-content'],
+      [data-slot='dropdown-menu-content'],
+      [data-slot='select-content'],
+      [data-slot='hover-card-content'],
+      [data-slot='dialog-content'],
+      [data-slot='command-dialog-content'],
+      [data-slot='sheet-content']
+    ) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root[data-opc-visual-theme='liquid-glass'] {
+    --opc-l1-rail-bg: var(--mc-app-shell);
+    --opc-l1-sidebar-bg: var(--mc-app-shell);
+    --opc-l1-chrome-bg: var(--mc-app-shell);
+    --opc-l2-island-bg: var(--mc-page-canvas);
+    --floating-surface: var(--popover);
+    --dialog-surface: var(--background);
+  }
+}
+
+:root[data-opc-visual-theme='liquid-glass'][data-reduce-effects] {
+  --opc-l1-rail-bg: var(--mc-app-shell);
+  --opc-l1-sidebar-bg: var(--mc-app-shell);
+  --opc-l1-chrome-bg: var(--mc-app-shell);
+  --opc-l2-island-bg: var(--mc-page-canvas);
+}
+
+/* WebGL2 OpcGlassLens layering: lens paints at z=1 underneath crisp z=2 icons and labels. */
+[data-opc-glass-host] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-opc-glass-host] > [data-opc-glass-lens] {
+  z-index: 1;
+}
+
+[data-opc-glass-host] [data-opc-glass-key] {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-opc-glass-host][data-opc-glass-ready='true']
+  :is([data-opc-glass-key][aria-current='page'], [data-opc-glass-key][data-state='on']) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-opc-visual-theme='liquid-glass']
+  [data-opc-glass-host]
+  [data-slot='toggle-group'][data-variant='segmented-card'] {
+  background-color: oklch(0.5 0.01 260 / 0.14);
+}

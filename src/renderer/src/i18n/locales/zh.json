@@ -31837,6 +31837,23 @@
       "linkTaskTitleLabel": "任务标题",
       "linkTaskDescLabel": "任务说明",
       "linkTaskSubmit": "保存并关联"
+    },
+    "appearance": {
+      "railTrigger": "外观主题",
+      "title": "视觉外观主题",
+      "description": "在「纯净极简」与「液态玻璃壁纸画框」之间一键切换，支持 4 套极光配色与自定义壁纸。",
+      "modeSwitchAria": "视觉外观模式切换",
+      "modeMinimal": "纯净极简",
+      "modeLiquidGlass": "液态玻璃",
+      "presetsLabel": "极光壁纸预设",
+      "presetAuroraViolet": "极光蓝紫",
+      "presetSunsetCoral": "落日橘粉",
+      "presetEmeraldForest": "翡翠森光",
+      "presetMidnightOcean": "午夜深海",
+      "customWallpaper": "自定义本地壁纸…",
+      "clearCustomWallpaper": "清除自定义壁纸",
+      "wallpaperTooLarge": "所选壁纸图片过大（最大支持 20 MB）。",
+      "wallpaperUnsupported": "不支持的壁纸图片格式。"
     }
   }
 }

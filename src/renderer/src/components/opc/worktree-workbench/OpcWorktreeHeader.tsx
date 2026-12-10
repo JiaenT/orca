@@ -9,8 +9,9 @@ import {
   Link2,
   Terminal as TerminalIcon
 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { OpcGlassLens } from '../liquid-glass/OpcGlassLens'
 import { CarriedBotAvatar } from '@/components/bots/BotAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,6 +61,7 @@ export function OpcWorktreeHeader({
 }): React.JSX.Element {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
+  const modeHostRef = useRef<HTMLDivElement | null>(null)
 
   const displayBranch =
     worktree.branch.replace(/^refs\/heads\//, '') || worktree.displayName || repo.displayName
@@ -144,7 +146,13 @@ export function OpcWorktreeHeader({
         ) : null}
       </div>
 
-      <div className="shrink-0" style={NO_DRAG_STYLE}>
+      <div
+        ref={modeHostRef}
+        data-opc-glass-host=""
+        className="relative shrink-0"
+        style={NO_DRAG_STYLE}
+      >
+        <OpcGlassLens activeKey={mode} hostRef={modeHostRef} orientation="horizontal" />
         <ToggleGroup
           type="single"
           variant="segmented-pill"
@@ -157,13 +165,13 @@ export function OpcWorktreeHeader({
           }}
           aria-label={t('opc.worktree.modeSwitchLabel', 'Worktree view mode')}
         >
-          <ToggleGroupItem value="activity">
+          <ToggleGroupItem value="activity" data-opc-glass-key="activity">
             <span className="inline-flex items-center gap-1.5">
               <Activity className="size-3.5 shrink-0" aria-hidden />
               <span>{t('opc.worktree.modeActivity', 'Activity & chats')}</span>
             </span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="diff">
+          <ToggleGroupItem value="diff" data-opc-glass-key="diff">
             <span className="inline-flex items-center gap-1.5">
               <FileDiff className="size-3.5 shrink-0" aria-hidden />
               <span>{t('opc.worktree.modeDiff', 'Diff')}</span>
@@ -176,7 +184,7 @@ export function OpcWorktreeHeader({
               ) : null}
             </span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="terminal">
+          <ToggleGroupItem value="terminal" data-opc-glass-key="terminal">
             <span className="inline-flex items-center gap-1.5">
               <TerminalIcon className="size-3.5 shrink-0" aria-hidden />
               <span>{t('opc.worktree.modeTerminal', 'Terminal')}</span>

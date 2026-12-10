@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   FolderGit2,
   Kanban,
@@ -15,6 +16,8 @@ import { useBotsEnabled } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import { useOpcInboxBadgeCount } from '@/lib/opc-inbox-store'
 import { useAppStore } from '@/store/index'
+import { OpcGlassLens } from './liquid-glass/OpcGlassLens'
+import { OpcRailAppearancePopover } from './liquid-glass/OpcRailAppearancePopover'
 
 export const OPC_RAIL_COLLAPSED_WIDTH = 56
 export const OPC_RAIL_EXPANDED_WIDTH = 148
@@ -22,6 +25,7 @@ export const OPC_RAIL_EXPANDED_WIDTH = 148
 function RailNavButton({
   expanded,
   active,
+  glassKey,
   icon,
   label,
   badgeCount = 0,
@@ -29,6 +33,7 @@ function RailNavButton({
 }: {
   expanded: boolean
   active: boolean
+  glassKey?: string
   icon: React.ReactNode
   label: string
   badgeCount?: number
@@ -41,6 +46,7 @@ function RailNavButton({
       size={expanded ? 'sm' : 'icon-sm'}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
+      data-opc-glass-key={glassKey}
       onClick={onClick}
       className={expanded ? 'w-full justify-start' : 'relative'}
     >
@@ -93,6 +99,17 @@ export function OpcPrimaryRail({
   const openOpcTasksPage = useAppStore((s) => s.openOpcTasksPage)
   const openOrgChartPage = useAppStore((s) => s.openOrgChartPage)
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
+  const navGroupRef = useRef<HTMLDivElement | null>(null)
+  const activeNavKey =
+    activeView === 'opc-tasks'
+      ? 'tasks'
+      : activeView === 'terminal' && opcSidebarMode === 'messages'
+        ? 'messages'
+        : activeView === 'org-chart'
+          ? 'org-chart'
+          : activeView === 'terminal' && opcSidebarMode === 'projects'
+            ? 'projects'
+            : ''
 
   const tasksLabel = t('opc.rail.tasks', 'Tasks')
   const messagesLabel = t('opc.rail.messages', 'Messages')
@@ -116,10 +133,16 @@ export function OpcPrimaryRail({
         )}
         style={style}
       >
-        <div className={cn('flex flex-col gap-1', !opcRailExpanded && 'items-center')}>
+        <div
+          ref={navGroupRef}
+          data-opc-glass-host=""
+          className={cn('relative flex flex-col gap-1', !opcRailExpanded && 'items-center')}
+        >
+          <OpcGlassLens activeKey={activeNavKey} hostRef={navGroupRef} orientation="vertical" />
           <RailNavButton
             expanded={opcRailExpanded}
             active={activeView === 'opc-tasks'}
+            glassKey="tasks"
             icon={<Kanban className="size-4 shrink-0" aria-hidden />}
             label={tasksLabel}
             badgeCount={resolvedInboxCount}
@@ -128,6 +151,7 @@ export function OpcPrimaryRail({
           <RailNavButton
             expanded={opcRailExpanded}
             active={activeView === 'terminal' && opcSidebarMode === 'messages'}
+            glassKey="messages"
             icon={<MessageSquare className="size-4 shrink-0" aria-hidden />}
             label={messagesLabel}
             onClick={() => setOpcSidebarMode('messages')}
@@ -135,6 +159,7 @@ export function OpcPrimaryRail({
           <RailNavButton
             expanded={opcRailExpanded}
             active={activeView === 'org-chart'}
+            glassKey="org-chart"
             icon={<Network className="size-4 shrink-0" aria-hidden />}
             label={orgChartLabel}
             onClick={openOrgChartPage}
@@ -142,6 +167,7 @@ export function OpcPrimaryRail({
           <RailNavButton
             expanded={opcRailExpanded}
             active={activeView === 'terminal' && opcSidebarMode === 'projects'}
+            glassKey="projects"
             icon={<FolderGit2 className="size-4 shrink-0" aria-hidden />}
             label={projectsLabel}
             onClick={() => setOpcSidebarMode('projects')}
@@ -154,6 +180,7 @@ export function OpcPrimaryRail({
             !opcRailExpanded && 'items-center'
           )}
         >
+          <OpcRailAppearancePopover expanded={opcRailExpanded} />
           <RailNavButton
             expanded={opcRailExpanded}
             active={false}

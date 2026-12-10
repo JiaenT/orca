@@ -45,6 +45,7 @@ export const SHELL_IPC_CHANNELS = [
   'shell:pickAttachment',
   'shell:pickAttachments',
   'shell:pickImage',
+  'shell:pickWallpaperImage',
   'shell:pickRepoIconImage',
   'shell:pickAudio'
 ] as const

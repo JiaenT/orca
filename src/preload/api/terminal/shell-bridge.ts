@@ -1,4 +1,5 @@
 import type { RepoIconPickResult } from '../../../shared/repository/appearance/repo-icon-pick-failure-copy'
+import type { WallpaperImagePickResult } from '../../../shared/shell/opening/shell-wallpaper-pick-types'
 import { ipcRenderer } from 'electron'
 import type {
   ShellOpenExternalEditorRequest,
@@ -56,6 +57,9 @@ export const shellApi = {
   pickAttachments: (): Promise<string[]> => ipcRenderer.invoke('shell:pickAttachments'),
 
   pickImage: (): Promise<string | null> => ipcRenderer.invoke('shell:pickImage'),
+
+  pickWallpaperImage: (): Promise<WallpaperImagePickResult> =>
+    ipcRenderer.invoke('shell:pickWallpaperImage'),
 
   pickRepoIconImage: (): Promise<RepoIconPickResult> =>
     ipcRenderer.invoke('shell:pickRepoIconImage'),

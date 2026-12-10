@@ -33818,6 +33818,23 @@
       "linkTaskTitleLabel": "Title",
       "linkTaskDescLabel": "Description",
       "linkTaskSubmit": "Save & link"
+    },
+    "appearance": {
+      "railTrigger": "Visual theme",
+      "title": "Visual style",
+      "description": "Switch between Minimal and Liquid Glass wallpaper frame with aurora backdrops.",
+      "modeSwitchAria": "Visual style mode",
+      "modeMinimal": "Minimal",
+      "modeLiquidGlass": "Liquid Glass",
+      "presetsLabel": "Wallpaper backdrop presets",
+      "presetAuroraViolet": "Aurora Violet",
+      "presetSunsetCoral": "Sunset Coral",
+      "presetEmeraldForest": "Emerald Forest",
+      "presetMidnightOcean": "Midnight Ocean",
+      "customWallpaper": "Custom local wallpaper…",
+      "clearCustomWallpaper": "Clear custom wallpaper",
+      "wallpaperTooLarge": "Selected wallpaper image is too large (max 20 MB).",
+      "wallpaperUnsupported": "Unsupported wallpaper image format."
     }
   }
 }

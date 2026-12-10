@@ -298,7 +298,10 @@ export default function OpcTasksPage({
           onOpenQuickCreate={() => openQuickCreate('planned')}
         />
 
-        <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-mc-page-canvas">
+        <main
+          data-opc-tasks-main=""
+          className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-mc-page-canvas"
+        >
           {isInboxActive ? (
             <OpcInboxPage
               embedded
