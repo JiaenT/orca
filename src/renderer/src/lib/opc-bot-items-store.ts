@@ -114,34 +114,6 @@ export async function moveOwnerBotItemStatus(
   await Promise.all([refreshOpcBotItemsBoard(), refreshOpcInbox()])
 }
 
-export async function reassignOwnerBotItem(
-  bot: BotRef,
-  uid: string,
-  assignee: { kind: 'bot'; botId: string } | { kind: 'owner' }
-): Promise<void> {
-  await callBotRpc(bot, 'bots.items.owner.reassign', {
-    botId: bot.id,
-    item: uid,
-    assignee
-  })
-  await Promise.all([refreshOpcBotItemsBoard(), refreshOpcInbox()])
-}
-
-export async function commentOwnerBotItem(
-  bot: BotRef,
-  uid: string,
-  text: string,
-  questionId?: string
-): Promise<void> {
-  await callBotRpc(bot, 'bots.items.owner.comment', {
-    botId: bot.id,
-    item: uid,
-    text,
-    ...(questionId ? { questionId } : {})
-  })
-  await Promise.all([refreshOpcBotItemsBoard(), refreshOpcInbox()])
-}
-
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (watchers++ === 0) {

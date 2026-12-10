@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import type { BotItemShow } from '@/components/bots/items/use-bot-items'
+import { BotItemPane } from '@/components/bots/items/BotItemPane'
+import type { BotItemWalkState } from '@/components/bots/items/use-bot-item-walk'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import type { BotRef } from '@/lib/bot-hosts'
 import {
-  commentOwnerBotItem,
   createOwnerBotItem,
   moveOwnerBotItemStatus,
-  reassignOwnerBotItem,
   refreshOpcBotItemsBoard,
   useOpcBotItemsBoard
 } from '@/lib/opc-bot-items-store'
@@ -27,7 +26,6 @@ import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-boa
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { BotItemsOwnerAddParams } from '../../../../../shared/rpc-contract/bots-items-params'
 import OpcInboxPage from '../OpcInboxPage'
-import { OpcBotItemDetailPanel } from './OpcBotItemDetailPanel'
 import { OpcQuickCreateDialog } from './OpcQuickCreateDialog'
 import { OpcTaskBoardView } from './OpcTaskBoardView'
 import { OpcTaskListView } from './OpcTaskListView'
@@ -52,13 +50,6 @@ export type OpcTasksPageProps = {
   inboxNeedsYouOverride?: readonly BotInboxNeedsYouItem[]
   onCreateItem?: (input: BotItemsOwnerAddParams) => Promise<BotItem | null>
   onMoveStatus?: (bot: BotRef, uid: string, status: BotItemStatus, note?: string) => Promise<void>
-  onReassign?: (
-    bot: BotRef,
-    uid: string,
-    assignee: { kind: 'bot'; botId: string } | { kind: 'owner' }
-  ) => Promise<void>
-  onComment?: (bot: BotRef, uid: string, text: string, questionId?: string) => Promise<void>
-  onShowItem?: (bot: BotRef, uid: string) => Promise<BotItemShow>
   onOpenInbox?: () => void
 }
 
@@ -79,9 +70,6 @@ export default function OpcTasksPage({
   inboxNeedsYouOverride,
   onCreateItem,
   onMoveStatus,
-  onReassign,
-  onComment,
-  onShowItem,
   onOpenInbox
 }: OpcTasksPageProps = {}): React.JSX.Element {
   const t = useTranslate()
@@ -139,6 +127,45 @@ export default function OpcTasksPage({
     () => (selectedUid ? (entries.find((entry) => entry.item.uid === selectedUid) ?? null) : null),
     [entries, selectedUid]
   )
+  const selectedBot = selectedEntry
+    ? (botById.get(selectedEntry.item.owner.botId) ?? botById.get(selectedEntry.botId) ?? null)
+    : null
+  const orderedUids = useMemo(
+    () => filteredEntries.map((entry) => entry.item.uid),
+    [filteredEntries]
+  )
+  const boardWalk = useMemo<BotItemWalkState>(() => {
+    const uid = selectedEntry?.item.uid ?? null
+    const currentIndex = uid ? orderedUids.indexOf(uid) : -1
+    return {
+      uid,
+      place: currentIndex >= 0 ? { index: currentIndex + 1, total: orderedUids.length } : null,
+      pending: false,
+      failed: false,
+      canStep: (direction) =>
+        currentIndex >= 0 &&
+        currentIndex + direction >= 0 &&
+        currentIndex + direction < orderedUids.length,
+      open: (nextUid) => setSelectedUid(nextUid),
+      step: (direction) => {
+        const nextUid = orderedUids[currentIndex + direction]
+        if (nextUid) {
+          setSelectedUid(nextUid)
+        }
+      },
+      retry: () => {
+        void refreshOpcBotItemsBoard()
+      },
+      markGone: () => {
+        setSelectedUid(null)
+        void refreshOpcBotItemsBoard()
+      },
+      close: () => {
+        setSelectedUid(null)
+        return null
+      }
+    }
+  }, [orderedUids, selectedEntry])
 
   const openQuickCreate = useCallback((initial: 'planned' | 'working' = 'planned') => {
     setQuickCreateStatus(initial)
@@ -334,18 +361,24 @@ export default function OpcTasksPage({
                 )}
               </div>
 
-              {selectedEntry ? (
-                <OpcBotItemDetailPanel
-                  entry={selectedEntry}
-                  bots={bots}
-                  repos={repos}
-                  groups={groups}
-                  onClose={() => setSelectedUid(null)}
-                  onMoveStatus={handleMoveStatus}
-                  onReassign={onReassign ?? reassignOwnerBotItem}
-                  onComment={onComment ?? commentOwnerBotItem}
-                  onShowItem={onShowItem}
-                />
+              {selectedEntry && selectedBot ? (
+                <aside
+                  data-opc-item-detail={selectedEntry.item.uid}
+                  className="flex min-h-0 w-[460px] max-w-[54%] shrink-0 flex-col border-l border-mc-border bg-mc-page-canvas"
+                >
+                  <BotItemPane
+                    bot={selectedBot}
+                    uid={selectedEntry.item.uid}
+                    listed={selectedEntry.item}
+                    walk={boardWalk}
+                    offline={false}
+                    onBack={() => {
+                      setSelectedUid(null)
+                      void refreshOpcBotItemsBoard()
+                    }}
+                    named
+                  />
+                </aside>
               ) : null}
             </>
           )}

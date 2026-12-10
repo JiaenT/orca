@@ -20,6 +20,42 @@ vi.mock('sonner', () => ({
   }
 }))
 
+vi.mock('@/components/bots/items/BotItemPane', async () => {
+  const { Button } = await import('@/components/ui/button')
+  return {
+    BotItemPane: ({
+      bot,
+      uid,
+      listed,
+      walk,
+      onBack,
+      named
+    }: {
+      bot: { id: string }
+      uid: string
+      listed?: { uid: string }
+      walk: { place: { index: number; total: number } | null; step: (direction: 1 | -1) => void }
+      onBack: () => void
+      named?: boolean
+    }) => (
+      <div
+        data-native-bot-item-pane={uid}
+        data-bot-id={bot.id}
+        data-listed-uid={listed?.uid ?? ''}
+        data-named={named ? 'true' : 'false'}
+        data-walk-place={walk.place ? `${walk.place.index}/${walk.place.total}` : ''}
+      >
+        <Button type="button" data-pane-step-next="" onClick={() => walk.step(1)}>
+          Next
+        </Button>
+        <Button type="button" data-pane-back="" onClick={onBack}>
+          Back
+        </Button>
+      </div>
+    )
+  }
+})
+
 function makeBot(partial: Pick<Bot, 'id' | 'name' | 'folder' | 'agent' | 'chatSessionId'>): Bot {
   return {
     folderWorkspaceId: `fw-${partial.id}`,
@@ -335,21 +371,7 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
     })
   })
 
-  it('opens native detail panel, loads timeline, and answers --ask quick replies', async () => {
-    const onComment = vi.fn(async () => {})
-    const onShowItem = vi.fn(async () => ({
-      item: ENTRIES[3]!.item,
-      events: [
-        {
-          id: 'e1',
-          kind: 'made' as const,
-          actor: { kind: 'owner' as const },
-          data: { title: 'Confirm release target', status: 'needs_you' },
-          at: 1000
-        }
-      ]
-    }))
-
+  it('opens native BotItemPane in the detail drawer, supports walk stepping, and closes onBack', () => {
     const { container } = render(
       <OpcTasksPage
         entriesOverride={ENTRIES}
@@ -358,43 +380,30 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
         groupsOverride={[]}
         inboxApprovalsOverride={[]}
         inboxNeedsYouOverride={[]}
-        onShowItem={onShowItem}
-        onComment={onComment}
       />
     )
 
     fireEvent.click(container.querySelector('[data-opc-item-card="uid-4"]')!)
-    await waitFor(() => {
-      expect(document.querySelector('[data-opc-item-detail="uid-4"]')).not.toBeNull()
-    })
+    const drawer = document.querySelector('[data-opc-item-detail="uid-4"]')
+    expect(drawer).not.toBeNull()
+    const pane = drawer?.querySelector('[data-native-bot-item-pane="uid-4"]')
+    expect(pane).not.toBeNull()
+    expect(pane?.getAttribute('data-bot-id')).toBe('bot-linus')
+    expect(pane?.getAttribute('data-listed-uid')).toBe('uid-4')
+    expect(pane?.getAttribute('data-named')).toBe('true')
+    expect(pane?.getAttribute('data-walk-place')).toBe('4/5')
 
-    expect(screen.getByText('Ready to ship v2?')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Ship now' }))
+    fireEvent.click(drawer!.querySelector('[data-pane-step-next]')!)
+    const nextDrawer = document.querySelector('[data-opc-item-detail="uid-5"]')
+    expect(nextDrawer).not.toBeNull()
+    expect(
+      nextDrawer
+        ?.querySelector('[data-native-bot-item-pane="uid-5"]')
+        ?.getAttribute('data-walk-place')
+    ).toBe('5/5')
 
-    await waitFor(() => {
-      expect(onComment).toHaveBeenCalledWith(
-        { id: 'bot-linus', hostId: LOCAL_EXECUTION_HOST_ID },
-        'uid-4',
-        'Ship now',
-        'e9'
-      )
-    })
-
-    const commentBox = document.querySelector('[data-opc-detail-comment-input]')
-    if (!(commentBox instanceof HTMLTextAreaElement)) {
-      throw new Error('Missing detail comment textarea')
-    }
-    fireEvent.change(commentBox, { target: { value: 'Also update release notes.' } })
-    fireEvent.click(document.querySelector('[data-opc-detail-comment-submit]')!)
-
-    await waitFor(() => {
-      expect(onComment).toHaveBeenCalledWith(
-        { id: 'bot-linus', hostId: LOCAL_EXECUTION_HOST_ID },
-        'uid-4',
-        'Also update release notes.',
-        'e9'
-      )
-    })
+    fireEvent.click(nextDrawer!.querySelector('[data-pane-back]')!)
+    expect(document.querySelector('[data-opc-item-detail]')).toBeNull()
   })
 
   it('embeds Inbox cleanly into Work sidebar with a single button and restores board on view click', () => {
