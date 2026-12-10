@@ -62,8 +62,8 @@ export function BotOrgCard({
     <div
       data-org-bot-card={bot.id}
       className={cn(
-        'group relative flex w-[236px] shrink-0 flex-col rounded-xl border bg-card transition-colors',
-        bot.isLead ? 'border-theme-accent/60' : 'border-border hover:border-foreground/25'
+        'group relative flex w-[236px] shrink-0 flex-col rounded-mc-card border bg-card shadow-mc-card transition-colors',
+        bot.isLead ? 'border-theme-accent/60' : 'border-border hover:border-mc-border-strong'
       )}
     >
       <div className="flex items-start justify-between gap-2 px-4 pt-3.5">

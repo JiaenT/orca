@@ -27,7 +27,7 @@ export function WorktreeGroupMessageCard({
     message.authorKind === 'owner' ? t('opc.worktree.ownerAuthor', 'You') : message.authorName
 
   return (
-    <div className="rounded-lg border border-border bg-card p-3">
+    <div className="rounded-mc-card border border-border bg-card p-3 shadow-mc-card">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {message.authorKind === 'bot' ? (
@@ -45,7 +45,7 @@ export function WorktreeGroupMessageCard({
           <span className="truncate text-[11px] text-muted-foreground">· {message.groupName}</span>
           {message.matchedTaskCodes.map((code) => (
             <Badge key={code} variant="compactOutline">
-              <span className="font-mono">{code}</span>
+              <span className="font-mono tabular-nums">{code}</span>
             </Badge>
           ))}
           {message.approvalDecision ? (
@@ -137,7 +137,7 @@ export function WorktreeApprovalRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
+    <div className="flex items-center justify-between gap-2 rounded-mc-card border border-border bg-card px-3 py-2 shadow-mc-card">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <Badge variant={approval.status === 'pending' ? 'compactWarning' : 'compactOutline'}>
@@ -185,7 +185,7 @@ export function WorktreeDelegationRow({
   delegation: BotDelegationSummary
 }): React.JSX.Element {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs">
+    <div className="flex items-center justify-between gap-2 rounded-mc-card border border-border bg-card px-3 py-2 text-xs shadow-mc-card">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="font-medium text-foreground">{delegation.fromBotName}</span>
         <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />

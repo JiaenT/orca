@@ -241,10 +241,39 @@
   --color-git-graph-lane-3: var(--git-graph-lane-3);
   --color-git-graph-lane-4: var(--git-graph-lane-4);
   --color-git-graph-lane-5: var(--git-graph-lane-5);
+  --color-mc-app-shell: var(--mc-app-shell);
+  --color-mc-page-canvas: var(--mc-page-canvas);
+  --color-mc-surface: var(--mc-surface);
+  --color-mc-surface-raised: var(--mc-surface-raised);
+  --color-mc-surface-subtle: var(--mc-surface-subtle);
+  --color-mc-surface-hover: var(--mc-surface-hover);
+  --color-mc-surface-selected: var(--mc-surface-selected);
+  --color-mc-term-bg: var(--mc-term-bg);
+  --color-mc-border: var(--mc-border);
+  --color-mc-border-strong: var(--mc-border-strong);
+  --color-mc-border-canvas: var(--mc-border-canvas);
+  --color-mc-fg: var(--mc-fg);
+  --color-mc-fg-secondary: var(--mc-fg-secondary);
+  --color-mc-fg-muted: var(--mc-fg-muted);
+  --color-mc-accent: var(--mc-accent);
+  --color-mc-accent-soft: var(--mc-accent-soft);
+  --color-mc-amber: var(--mc-amber);
+  --color-mc-amber-soft: var(--mc-amber-soft);
+  --color-mc-purple: var(--mc-purple);
+  --color-mc-purple-soft: var(--mc-purple-soft);
+  --color-mc-green: var(--mc-green);
+  --color-mc-green-soft: var(--mc-green-soft);
+  --color-mc-red: var(--mc-red);
+  --color-mc-red-soft: var(--mc-red-soft);
   --color-annotation-highlight: var(--annotation-highlight);
   --color-search-match: var(--markdown-search-match);
-  --shadow-floating: 0 10px 24px rgb(0 0 0 / 0.18);
+  --shadow-floating: var(--mc-shadow-raised);
+  --shadow-mc-card: var(--mc-shadow-card);
+  --shadow-mc-raised: var(--mc-shadow-raised);
   --shadow-notice: var(--notice-shadow);
+  --radius-mc-canvas: var(--mc-radius-canvas);
+  --radius-mc-card: var(--mc-radius-card);
+  --radius-mc-sm: var(--mc-radius-sm);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -298,40 +327,81 @@
   --divider-grab-reach: 7px;
   --divider-hover-delay: 200ms;
   --app-header-height: 36px;
-  /* The app-rail shell: header row, rail, list, right sidebar, gutter and status bar share the sidebar color;
-     the workspace panel floats on it as a rounded card. */
+  /* Multica / Linear OKLCH Design Tokens (Light Mode default) */
+  --mc-font-sans:
+    'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Segoe UI', sans-serif;
+  --mc-font-mono:
+    'JetBrains Mono', 'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas,
+    'Liberation Mono', monospace;
+  --mc-radius-canvas: 10px;
+  --mc-radius-card: 8px;
+  --mc-radius-sm: 6px;
+  --mc-on-solid: oklch(0.99 0.002 260);
+
+  --mc-app-shell: oklch(0.958 0.004 260);
+  --mc-page-canvas: oklch(0.996 0.001 260);
+  --mc-surface: oklch(1 0 0);
+  --mc-surface-raised: oklch(1 0 0);
+  --mc-surface-subtle: oklch(0.976 0.003 260);
+  --mc-surface-hover: oklch(0.968 0.004 260);
+  --mc-surface-selected: oklch(0.945 0.008 262);
+  --mc-term-bg: oklch(0.165 0.008 260);
+
+  --mc-border: oklch(0.2 0.01 260 / 0.085);
+  --mc-border-strong: oklch(0.2 0.01 260 / 0.15);
+  --mc-border-canvas: oklch(0.2 0.01 260 / 0.1);
+
+  --mc-fg: oklch(0.185 0.012 260);
+  --mc-fg-secondary: oklch(0.415 0.012 260);
+  --mc-fg-muted: oklch(0.565 0.012 260);
+
+  --mc-accent: oklch(0.545 0.185 268);
+  --mc-accent-soft: oklch(0.545 0.185 268 / 0.1);
+  --mc-amber: oklch(0.645 0.155 68);
+  --mc-amber-soft: oklch(0.765 0.155 78 / 0.16);
+  --mc-purple: oklch(0.555 0.175 298);
+  --mc-purple-soft: oklch(0.555 0.175 298 / 0.11);
+  --mc-green: oklch(0.555 0.155 152);
+  --mc-green-soft: oklch(0.655 0.155 152 / 0.13);
+  --mc-red: oklch(0.565 0.195 24);
+  --mc-red-soft: oklch(0.565 0.195 24 / 0.1);
+
+  --mc-shadow-card: 0 1px 2px oklch(0.22 0.02 260 / 0.045);
+  --mc-shadow-raised:
+    0 20px 50px oklch(0.22 0.02 260 / 0.16), 0 0 0 1px oklch(0.22 0.02 260 / 0.08);
+
+  /* The app-rail shell: header row, rail, list, right sidebar, gutter and status bar share --mc-app-shell;
+     the workspace panel floats on it as a rounded --mc-page-canvas inset card. */
   --shell-frame: var(--worktree-sidebar);
-  /* Matches the pane card radius so a pane in a card corner follows the same arc. */
-  --shell-card-radius: var(--radius-md);
-  --shell-card-inset: 6px;
-  --app-font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --shell-card-radius: var(--mc-radius-canvas);
+  --shell-card-inset: 8px;
+  --app-font-family: var(--mc-font-sans);
   --font-sans: var(--app-font-family);
-  --font-mono:
-    'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
-    monospace;
+  --font-mono: var(--mc-font-mono);
   --radius: 0.625rem;
-  --orca-security-background: #fff;
-  --orca-security-foreground: #0a0a0a;
-  --orca-security-card: #fff;
-  --orca-security-card-foreground: #0a0a0a;
-  --orca-security-popover: #fff;
-  --orca-security-popover-foreground: #0a0a0a;
-  --orca-security-primary: #171717;
-  --orca-security-primary-foreground: #fafafa;
-  --orca-security-secondary: #f5f5f5;
-  --orca-security-secondary-foreground: #171717;
-  --orca-security-muted: #f5f5f5;
-  --orca-security-muted-foreground: #696969;
-  --orca-security-accent: #f5f5f5;
-  --orca-security-accent-foreground: #171717;
-  --orca-security-border: #e5e5e5;
-  --orca-security-input: #e5e5e5;
-  --orca-security-ring: #a1a1a1;
-  --orca-security-floating-surface: rgba(255, 255, 255, 0.82);
-  --orca-security-dialog-surface: rgba(255, 255, 255, 0.96);
-  --background: #fff;
-  --editor-surface: #ffffff;
-  --foreground: #0a0a0a;
+  --orca-security-background: var(--mc-page-canvas);
+  --orca-security-foreground: var(--mc-fg);
+  --orca-security-card: var(--mc-surface);
+  --orca-security-card-foreground: var(--mc-fg);
+  --orca-security-popover: var(--mc-surface-raised);
+  --orca-security-popover-foreground: var(--mc-fg);
+  --orca-security-primary: var(--mc-fg);
+  --orca-security-primary-foreground: var(--mc-page-canvas);
+  --orca-security-secondary: var(--mc-surface-subtle);
+  --orca-security-secondary-foreground: var(--mc-fg);
+  --orca-security-muted: var(--mc-surface-subtle);
+  --orca-security-muted-foreground: var(--mc-fg-muted);
+  --orca-security-accent: var(--mc-surface-hover);
+  --orca-security-accent-foreground: var(--mc-fg);
+  --orca-security-border: var(--mc-border);
+  --orca-security-input: var(--mc-border-strong);
+  --orca-security-ring: var(--mc-fg-muted);
+  --orca-security-floating-surface: color-mix(in oklab, var(--mc-surface-raised) 92%, transparent);
+  --orca-security-dialog-surface: color-mix(in oklab, var(--mc-surface-raised) 97%, transparent);
+  --background: var(--mc-page-canvas);
+  --editor-surface: var(--mc-page-canvas);
+  --foreground: var(--mc-fg);
   --chat-canvas-mix: 0%;
   --chat-foreground-mix: 88%;
   --chat-strong-mix: 98%;
@@ -351,31 +421,31 @@
   --chat-content-max-width: 46rem;
   /* Why: unitless so each markdown surface multiplies it by its own font size; zoom keeps characters per line. */
   --markdown-reading-measure-em: 60;
-  --card: #fff;
-  --card-foreground: #0a0a0a;
+  --card: var(--mc-surface);
+  --card-foreground: var(--mc-fg);
   /* Why: another product's logo is drawn for a white backdrop in both themes. */
   --brand-mark: #fff;
-  --brand-mark-foreground: #0a0a0a;
-  --popover: #fff;
-  --popover-foreground: #0a0a0a;
+  --brand-mark-foreground: var(--mc-fg);
+  --popover: var(--mc-surface-raised);
+  --popover-foreground: var(--mc-fg);
   /* Glass tints for menus and dialogs; a plugin theme replaces both with its --popover. */
-  --floating-surface: rgba(255, 255, 255, 0.82);
-  --dialog-surface: color-mix(in srgb, var(--background) 96%, transparent);
+  --floating-surface: color-mix(in oklab, var(--mc-surface-raised) 92%, transparent);
+  --dialog-surface: color-mix(in oklab, var(--mc-surface-raised) 96%, transparent);
   /* Built-in floating outlines and menu separators; app themes override via --floating-border / --menu-separator. */
-  --floating-border-default: rgb(0 0 0 / 0.14);
-  --menu-border-default: rgb(0 0 0 / 0.07);
-  --menu-separator-default: rgb(0 0 0 / 0.07);
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #696969;
-  --accent: #f5f5f5;
-  --accent-foreground: #171717;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #a1a1a1;
+  --floating-border-default: var(--mc-border-strong);
+  --menu-border-default: var(--mc-border);
+  --menu-separator-default: var(--mc-border);
+  --primary: var(--mc-fg);
+  --primary-foreground: var(--mc-page-canvas);
+  --secondary: var(--mc-surface-subtle);
+  --secondary-foreground: var(--mc-fg);
+  --muted: var(--mc-surface-subtle);
+  --muted-foreground: var(--mc-fg-muted);
+  --accent: var(--mc-surface-hover);
+  --accent-foreground: var(--mc-fg);
+  --border: var(--mc-border);
+  --input: var(--mc-border-strong);
+  --ring: var(--mc-fg-muted);
   --terminal-pane-locate: var(--color-blue-600);
   --ai-action-accent: var(--color-violet-500);
   /* Use one question hue across surfaces, distinct from working-yellow. */
@@ -406,22 +476,22 @@
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  --worktree-sidebar: #f5f5f5;
-  --worktree-sidebar-foreground: #0a0a0a;
-  --worktree-sidebar-accent: #eaeaea;
-  --worktree-sidebar-accent-foreground: #171717;
-  --worktree-sidebar-border: #e5e5e5;
-  --worktree-sidebar-section-divider: #d4d4d8;
-  --worktree-sidebar-ring: #a1a1a1;
+  --worktree-sidebar: var(--mc-app-shell);
+  --worktree-sidebar-foreground: var(--mc-fg);
+  --worktree-sidebar-accent: var(--mc-surface-hover);
+  --worktree-sidebar-accent-foreground: var(--mc-fg);
+  --worktree-sidebar-border: var(--mc-border);
+  --worktree-sidebar-section-divider: var(--mc-border-strong);
+  --worktree-sidebar-ring: var(--mc-fg-muted);
   --sidebar-seam-border: none;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #0a0a0a;
-  --sidebar-primary: #171717;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #f5f5f5;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #e5e5e5;
-  --sidebar-ring: #a1a1a1;
+  --sidebar: var(--mc-app-shell);
+  --sidebar-foreground: var(--mc-fg);
+  --sidebar-primary: var(--mc-accent);
+  --sidebar-primary-foreground: var(--mc-on-solid);
+  --sidebar-accent: var(--mc-surface-selected);
+  --sidebar-accent-foreground: var(--mc-fg);
+  --sidebar-border: var(--mc-border);
+  --sidebar-ring: var(--mc-fg-muted);
   --terminal-pane-title-on-dark-fg: rgb(255 255 255 / 0.49);
   --terminal-pane-title-on-dark-active-fg: rgb(255 255 255 / 0.58);
   --terminal-pane-title-on-dark-input-fg: rgb(255 255 255 / 0.7);
@@ -502,28 +572,60 @@
 }
 
 .dark {
-  --orca-security-background: #0a0a0a;
-  --orca-security-foreground: #f0f0f0;
-  --orca-security-card: #171717;
-  --orca-security-card-foreground: #f0f0f0;
-  --orca-security-popover: #171717;
-  --orca-security-popover-foreground: #f0f0f0;
-  --orca-security-primary: #e5e5e5;
-  --orca-security-primary-foreground: #171717;
-  --orca-security-secondary: #262626;
-  --orca-security-secondary-foreground: #f0f0f0;
-  --orca-security-muted: #262626;
-  --orca-security-muted-foreground: #acacac;
-  --orca-security-accent: #404040;
-  --orca-security-accent-foreground: #f0f0f0;
-  --orca-security-border: rgb(255 255 255 / 0.07);
-  --orca-security-input: rgb(255 255 255 / 0.15);
-  --orca-security-ring: #737373;
-  --orca-security-floating-surface: rgba(0, 0, 0, 0.72);
-  --orca-security-dialog-surface: rgba(23, 23, 23, 0.96);
-  --background: #0a0a0a;
-  --editor-surface: #1e1e1e;
-  --foreground: #f0f0f0;
+  /* Multica / Linear OKLCH Design Tokens (Dark Mode) */
+  --mc-app-shell: oklch(0.145 0.006 260);
+  --mc-page-canvas: oklch(0.172 0.007 260);
+  --mc-surface: oklch(0.205 0.008 260);
+  --mc-surface-raised: oklch(0.232 0.009 260);
+  --mc-surface-subtle: oklch(0.188 0.007 260);
+  --mc-surface-hover: oklch(0.245 0.01 260);
+  --mc-surface-selected: oklch(0.268 0.014 260);
+  --mc-term-bg: oklch(0.125 0.006 260);
+
+  --mc-border: oklch(1 0 0 / 0.075);
+  --mc-border-strong: oklch(1 0 0 / 0.13);
+  --mc-border-canvas: oklch(1 0 0 / 0.085);
+
+  --mc-fg: oklch(0.945 0.004 260);
+  --mc-fg-secondary: oklch(0.755 0.008 260);
+  --mc-fg-muted: oklch(0.575 0.009 260);
+
+  --mc-accent: oklch(0.675 0.165 268);
+  --mc-accent-soft: oklch(0.675 0.165 268 / 0.14);
+  --mc-amber: oklch(0.795 0.145 78);
+  --mc-amber-soft: oklch(0.795 0.145 78 / 0.13);
+  --mc-purple: oklch(0.715 0.155 298);
+  --mc-purple-soft: oklch(0.715 0.155 298 / 0.14);
+  --mc-green: oklch(0.745 0.145 152);
+  --mc-green-soft: oklch(0.745 0.145 152 / 0.13);
+  --mc-red: oklch(0.675 0.185 24);
+  --mc-red-soft: oklch(0.675 0.185 24 / 0.14);
+
+  --mc-shadow-card: 0 1px 2px oklch(0 0 0 / 0.28);
+  --mc-shadow-raised: 0 18px 48px oklch(0 0 0 / 0.55), 0 0 0 1px oklch(1 0 0 / 0.09);
+
+  --orca-security-background: var(--mc-page-canvas);
+  --orca-security-foreground: var(--mc-fg);
+  --orca-security-card: var(--mc-surface);
+  --orca-security-card-foreground: var(--mc-fg);
+  --orca-security-popover: var(--mc-surface-raised);
+  --orca-security-popover-foreground: var(--mc-fg);
+  --orca-security-primary: var(--mc-fg);
+  --orca-security-primary-foreground: var(--mc-app-shell);
+  --orca-security-secondary: var(--mc-surface-subtle);
+  --orca-security-secondary-foreground: var(--mc-fg);
+  --orca-security-muted: var(--mc-surface-subtle);
+  --orca-security-muted-foreground: var(--mc-fg-muted);
+  --orca-security-accent: var(--mc-surface-hover);
+  --orca-security-accent-foreground: var(--mc-fg);
+  --orca-security-border: var(--mc-border);
+  --orca-security-input: var(--mc-border-strong);
+  --orca-security-ring: var(--mc-fg-muted);
+  --orca-security-floating-surface: color-mix(in oklab, var(--mc-surface-raised) 88%, transparent);
+  --orca-security-dialog-surface: color-mix(in oklab, var(--mc-surface-raised) 96%, transparent);
+  --background: var(--mc-page-canvas);
+  --editor-surface: var(--mc-page-canvas);
+  --foreground: var(--mc-fg);
   --chat-canvas-mix: 5%;
   --chat-foreground-mix: 88%;
   --chat-strong-mix: 98%;
@@ -541,28 +643,28 @@
   --chat-composer-border-mix: 9%;
   --chat-selection-mix: 40%;
   --chat-content-max-width: 46rem;
-  --card: #171717;
-  --card-foreground: #f0f0f0;
+  --card: var(--mc-surface);
+  --card-foreground: var(--mc-fg);
   --brand-mark: #fff;
-  --brand-mark-foreground: #0a0a0a;
-  --popover: #171717;
-  --popover-foreground: #f0f0f0;
-  --floating-surface: rgba(0, 0, 0, 0.72);
-  --dialog-surface: rgba(23, 23, 23, 0.96);
-  --floating-border-default: rgb(255 255 255 / 0.14);
-  --menu-border-default: rgb(255 255 255 / 0.09);
-  --menu-separator-default: rgb(255 255 255 / 0.1);
-  --primary: #e5e5e5;
-  --primary-foreground: #171717;
-  --secondary: #262626;
-  --secondary-foreground: #f0f0f0;
-  --muted: #262626;
-  --muted-foreground: #acacac;
-  --accent: #404040;
-  --accent-foreground: #f0f0f0;
-  --border: rgb(255 255 255 / 0.07);
-  --input: rgb(255 255 255 / 0.15);
-  --ring: #737373;
+  --brand-mark-foreground: oklch(0.185 0.012 260);
+  --popover: var(--mc-surface-raised);
+  --popover-foreground: var(--mc-fg);
+  --floating-surface: color-mix(in oklab, var(--mc-surface-raised) 88%, transparent);
+  --dialog-surface: color-mix(in oklab, var(--mc-surface-raised) 96%, transparent);
+  --floating-border-default: var(--mc-border-strong);
+  --menu-border-default: var(--mc-border);
+  --menu-separator-default: var(--mc-border);
+  --primary: var(--mc-fg);
+  --primary-foreground: var(--mc-app-shell);
+  --secondary: var(--mc-surface-subtle);
+  --secondary-foreground: var(--mc-fg);
+  --muted: var(--mc-surface-subtle);
+  --muted-foreground: var(--mc-fg-muted);
+  --accent: var(--mc-surface-hover);
+  --accent-foreground: var(--mc-fg);
+  --border: var(--mc-border);
+  --input: var(--mc-border-strong);
+  --ring: var(--mc-fg-muted);
   --terminal-pane-locate: var(--color-blue-400);
   --ai-action-accent: var(--color-violet-400);
   --agent-question: var(--color-orange-500);
@@ -580,25 +682,23 @@
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  /* Mirror light mode’s lifted worktree sidebar above the dark canvas. */
-  --worktree-sidebar: #2a2a2a;
-  --worktree-sidebar-foreground: #f0f0f0;
-  --worktree-sidebar-accent: #353535;
-  --worktree-sidebar-accent-foreground: #f0f0f0;
-  /* Match --border / --sidebar-border (7%) so the left sidebar's divider lines
-     aren't brighter than the rest of the UI in dark mode (#5906). */
-  --worktree-sidebar-border: rgb(255 255 255 / 0.07);
-  --worktree-sidebar-section-divider: rgb(255 255 255 / 0.14);
-  --worktree-sidebar-ring: #737373;
+  /* Outer app shell & left navigation rail share --mc-app-shell beneath the elevated --mc-page-canvas. */
+  --worktree-sidebar: var(--mc-app-shell);
+  --worktree-sidebar-foreground: var(--mc-fg);
+  --worktree-sidebar-accent: var(--mc-surface-hover);
+  --worktree-sidebar-accent-foreground: var(--mc-fg);
+  --worktree-sidebar-border: var(--mc-border);
+  --worktree-sidebar-section-divider: var(--mc-border-strong);
+  --worktree-sidebar-ring: var(--mc-fg-muted);
   --sidebar-seam-border: none;
-  --sidebar: #171717;
-  --sidebar-foreground: #f0f0f0;
-  --sidebar-primary: #1447e6;
-  --sidebar-primary-foreground: #f0f0f0;
-  --sidebar-accent: #262626;
-  --sidebar-accent-foreground: #f0f0f0;
-  --sidebar-border: rgb(255 255 255 / 0.07);
-  --sidebar-ring: #525252;
+  --sidebar: var(--mc-app-shell);
+  --sidebar-foreground: var(--mc-fg);
+  --sidebar-primary: var(--mc-accent);
+  --sidebar-primary-foreground: var(--mc-on-solid);
+  --sidebar-accent: var(--mc-surface-selected);
+  --sidebar-accent-foreground: var(--mc-fg);
+  --sidebar-border: var(--mc-border);
+  --sidebar-ring: var(--mc-fg-muted);
   --terminal-pane-title-on-dark-fg: rgb(255 255 255 / 0.49);
   --terminal-pane-title-on-dark-active-fg: rgb(255 255 255 / 0.58);
   --terminal-pane-title-on-dark-input-fg: rgb(255 255 255 / 0.7);
@@ -665,7 +765,7 @@
   color-scheme: light;
   --chat-sheet-mix: 0%;
   --destructive: #e40014;
-  --destructive-foreground: #fff;
+  --destructive-foreground: var(--mc-on-solid);
   --status-success: #147638;
   --status-success-background: color-mix(in srgb, var(--status-success) 10%, transparent);
   --status-success-border: color-mix(in srgb, var(--status-success) 25%, transparent);
@@ -1218,14 +1318,8 @@ body[data-modal-overlay-open]
     overflow: hidden;
     /* Why: mobile browser chrome changes the visible viewport while open. */
     height: 100dvh;
-    font-family: var(
-      --app-font-family,
-      'Geist',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif
-    );
+    font-family: var(--app-font-family, var(--mc-font-sans));
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     letter-spacing: 0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -1747,8 +1841,9 @@ body[data-modal-overlay-open]
   border-left: var(--sidebar-seam-border, none);
 }
 
-/* App-rail shell (AppWorkspaceShell [data-shell-card]): rail, header row, list, right sidebar and status bar share
-   the frame color; the workspace content sits inside it as a rounded card flush at the top edge. */
+/* Inset App Shell (AppWorkspaceShell [data-shell-card]): outer frame, titlebar, left rail/sidebar,
+   right sidebar and status bar rest on --mc-app-shell; primary workspace content sits inset inside
+   an elevated --mc-page-canvas container with 10px corners and a 1px --mc-border-canvas hairline. */
 .app-shell-frame[data-shell-card] {
   padding-right: var(--shell-card-inset);
   background-color: var(--shell-frame);
@@ -1757,14 +1852,15 @@ body[data-modal-overlay-open]
 [data-shell-card] [data-workspace-shell-content] {
   position: relative;
   isolation: isolate;
-  border: 1px solid var(--sidebar-border);
+  overflow: hidden;
+  border: 1px solid var(--mc-border-canvas);
   border-top: none;
   border-radius: var(--shell-card-radius);
 }
 
 /* Non-workspace pages sit below a 36px .titlebar, so keep the top hairline visible there. */
 [data-shell-card] .titlebar + * > [data-workspace-shell-content] {
-  border-top: 1px solid var(--sidebar-border);
+  border-top: 1px solid var(--mc-border-canvas);
 }
 
 [data-shell-card] [data-workspace-shell-content][data-shell-card-inset-left] {
@@ -1852,7 +1948,7 @@ body[data-modal-overlay-open]
 
 [data-shell-card] [data-settings-card] {
   overflow: hidden;
-  border: 1px solid var(--sidebar-border);
+  border: 1px solid var(--mc-border-canvas);
   border-radius: var(--shell-card-radius);
   background-color: var(--background);
 }

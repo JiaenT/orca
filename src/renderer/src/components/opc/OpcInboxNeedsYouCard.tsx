@@ -42,7 +42,7 @@ export function OpcInboxNeedsYouCard({
   return (
     <article
       data-inbox-needs-you-card={item.uid}
-      className="flex items-start gap-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs"
+      className="flex items-start gap-3 rounded-mc-card border border-border bg-card p-3.5 shadow-mc-card"
     >
       {liveBot ? (
         <BotAvatar bot={liveBot} className="mt-0.5 size-8 shrink-0 rounded-md text-sm" />
@@ -56,8 +56,10 @@ export function OpcInboxNeedsYouCard({
           {entry.botTitle ? (
             <span className="text-xs text-muted-foreground">{entry.botTitle}</span>
           ) : null}
-          <Badge variant="compactOutline">{formatBotItemNumber(item.number)}</Badge>
-          <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+          <Badge variant="compactOutline">
+            <span className="font-mono tabular-nums">{formatBotItemNumber(item.number)}</span>
+          </Badge>
+          <span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground">
             {formatUiShortTimeAgo(item.lastActivityAt, intlLocale)}
           </span>
         </div>

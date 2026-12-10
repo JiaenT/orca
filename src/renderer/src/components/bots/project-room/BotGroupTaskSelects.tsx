@@ -5,8 +5,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   BOT_GROUP_TASK_STATUSES,
@@ -26,19 +26,6 @@ function statusLabel(t: Translate, status: BotGroupTaskStatus): string {
     case 'todo':
       return t('bots.groups.tasks.statusTodo', 'Todo')
   }
-}
-
-function statusDotClass(status: BotGroupTaskStatus): string {
-  if (status === 'in_progress') {
-    return 'bg-workspace-status-progress'
-  }
-  if (status === 'in_review') {
-    return 'bg-status-warning-foreground'
-  }
-  if (status === 'done') {
-    return 'bg-muted-foreground/50'
-  }
-  return 'bg-foreground/45'
 }
 
 export function TaskStatusSelect({
@@ -79,10 +66,7 @@ export function TaskStatusSelect({
         {BOT_GROUP_TASK_STATUSES.map((item) => (
           <SelectItem key={item} value={item}>
             <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className={cn('size-1.5 shrink-0 rounded-full', statusDotClass(item))}
-              />
+              <OpcStatusIcon status={item} size={14} />
               <span>{statusLabel(t, item)}</span>
             </span>
           </SelectItem>

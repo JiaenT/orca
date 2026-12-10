@@ -129,14 +129,14 @@ export function BotGroupTaskCard({
     <div
       data-group-task-card={task.id}
       className={cn(
-        'space-y-2 rounded-lg border border-border/75 bg-card/70 p-2.5 transition-colors',
+        'space-y-2 rounded-mc-card border border-border bg-card p-2.5 shadow-mc-card transition-colors',
         task.status === 'done' && 'opacity-70'
       )}
     >
       <div className="flex items-start justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="shrink-0 rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-foreground">
+            <span className="shrink-0 rounded-mc-sm border border-border bg-mc-surface-subtle px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-foreground">
               {task.code}
             </span>
             <span

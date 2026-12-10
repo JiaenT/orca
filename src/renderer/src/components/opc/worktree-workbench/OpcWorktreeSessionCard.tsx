@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bot as BotIcon, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
 import { CarriedBotAvatar } from '@/components/bots/BotAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,18 +41,9 @@ export function WorktreeTaskStatusBadge({
         : status === 'done'
           ? t('bots.groups.tasks.statusDone', 'Done')
           : t('bots.groups.tasks.statusTodo', 'Todo')
-  const dotClass =
-    status === 'in_progress'
-      ? 'bg-workspace-status-progress'
-      : status === 'in_review'
-        ? 'bg-status-warning-foreground'
-        : status === 'done'
-          ? 'bg-muted-foreground/50'
-          : 'bg-foreground/45'
-
   return (
     <Badge variant="compactOutline">
-      <span aria-hidden className={cn('size-1.5 rounded-full', dotClass)} />
+      <OpcStatusIcon status={status} size={14} />
       <span>{label}</span>
     </Badge>
   )
@@ -78,7 +70,7 @@ export function WorktreeSessionCard({
         : t('opc.worktree.sessionIdle', 'Completed')
 
   return (
-    <div className="rounded-lg border border-border bg-card p-3">
+    <div className="rounded-mc-card border border-border bg-card p-3 shadow-mc-card">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {session.bot ? (
@@ -107,9 +99,9 @@ export function WorktreeSessionCard({
                   className={cn(
                     'size-1.5 rounded-full',
                     session.status === 'running'
-                      ? 'animate-pulse bg-workspace-status-progress'
+                      ? 'animate-pulse bg-mc-accent'
                       : session.status === 'error'
-                        ? 'bg-destructive'
+                        ? 'bg-mc-red'
                         : 'bg-muted-foreground/50'
                   )}
                 />
@@ -154,7 +146,7 @@ export function WorktreeSessionCard({
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <div className="mt-2 space-y-2 rounded-md border border-border/70 bg-muted/30 p-2.5 text-xs">
+                <div className="mt-2 space-y-2 rounded-mc-sm border border-border bg-mc-surface-subtle p-2.5 text-xs">
                   {session.lastPrompt ? (
                     <div>
                       <div className="text-[10px] font-medium text-muted-foreground">

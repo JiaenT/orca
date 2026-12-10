@@ -77,7 +77,7 @@ export function OpcWorktreeHeader({
     <header
       data-opc-worktree-header=""
       className={cn(
-        'flex min-h-(--app-header-height) shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 py-1.5',
+        'flex min-h-(--app-header-height) shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-3 py-1.5',
         !rightSidebarOpen && 'pr-[calc(var(--window-controls-width)+44px)]'
       )}
       style={
@@ -107,7 +107,7 @@ export function OpcWorktreeHeader({
         {primaryTask ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <Badge variant="compactOutline">
-              <span className="font-mono">{primaryTask.task.code}</span>
+              <span className="font-mono tabular-nums">{primaryTask.task.code}</span>
             </Badge>
             <span className="min-w-0 truncate text-xs font-medium text-foreground">
               {primaryTask.task.title}

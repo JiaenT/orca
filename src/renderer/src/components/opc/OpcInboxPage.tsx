@@ -85,7 +85,7 @@ export default function OpcInboxPage(): React.JSX.Element {
         <div className="mx-auto max-w-3xl space-y-6">
           {tab === 'pending' ? (
             totalPending === 0 ? (
-              <div className="mt-12 rounded-xl border border-dashed border-border bg-card p-6 text-center">
+              <div className="mt-12 rounded-mc-card border border-dashed border-border bg-mc-surface-subtle p-6 text-center">
                 <div className="text-sm font-medium text-foreground">
                   {t('opc.inbox.emptyPendingTitle', 'All caught up')}
                 </div>
@@ -139,7 +139,7 @@ export default function OpcInboxPage(): React.JSX.Element {
               </>
             )
           ) : resolvedApprovals.length === 0 ? (
-            <div className="mt-12 rounded-xl border border-dashed border-border bg-card p-6 text-center">
+            <div className="mt-12 rounded-mc-card border border-dashed border-border bg-mc-surface-subtle p-6 text-center">
               <div className="text-sm font-medium text-foreground">
                 {t('opc.inbox.emptyResolvedTitle', 'No resolved approvals yet')}
               </div>

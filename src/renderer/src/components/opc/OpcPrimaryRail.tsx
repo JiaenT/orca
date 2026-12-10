@@ -37,7 +37,7 @@ function RailNavButton({
   const button = (
     <Button
       type="button"
-      variant={active ? 'secondary' : 'ghost-muted'}
+      variant={active ? 'rail-active' : 'ghost-muted'}
       size={expanded ? 'sm' : 'icon-sm'}
       aria-label={label}
       aria-current={active ? 'page' : undefined}

@@ -60,7 +60,7 @@ function ApprovalPayloadDetails({
   switch (payload.kind) {
     case 'add_group_members':
       return (
-        <div className="mt-2 rounded-md border border-border/70 bg-muted/30 px-2.5 py-2 text-xs text-foreground">
+        <div className="mt-2 rounded-mc-sm border border-border bg-mc-surface-subtle px-2.5 py-2 text-xs text-foreground">
           <span className="font-medium">{t('opc.inbox.detailMembers', 'Members')}: </span>
           <span>{payload.botIds.map(botName).join(', ')}</span>
           {payload.reason ? <p className="mt-1 text-muted-foreground">{payload.reason}</p> : null}
@@ -68,7 +68,7 @@ function ApprovalPayloadDetails({
       )
     case 'create_group_task':
       return (
-        <div className="mt-2 space-y-1 rounded-md border border-border/70 bg-muted/30 px-2.5 py-2 text-xs text-foreground">
+        <div className="mt-2 space-y-1 rounded-mc-sm border border-border bg-mc-surface-subtle px-2.5 py-2 text-xs text-foreground">
           <div className="font-medium">
             {payload.code ? `[${payload.code}] ` : ''}
             {payload.title}
@@ -94,7 +94,7 @@ function ApprovalPayloadDetails({
       )
     case 'delegate_handoff':
       return (
-        <div className="mt-2 space-y-1 rounded-md border border-border/70 bg-muted/30 px-2.5 py-2 text-xs text-foreground">
+        <div className="mt-2 space-y-1 rounded-mc-sm border border-border bg-mc-surface-subtle px-2.5 py-2 text-xs text-foreground">
           <div className="font-medium">
             {botName(payload.fromBotId)} → {botName(payload.toBotId)}
             {payload.subject ? ` · ${payload.subject}` : ''}
@@ -106,7 +106,7 @@ function ApprovalPayloadDetails({
       )
     case 'decision':
       return (
-        <div className="mt-2 space-y-1 rounded-md border border-border/70 bg-muted/30 px-2.5 py-2 text-xs text-foreground">
+        <div className="mt-2 space-y-1 rounded-mc-sm border border-border bg-mc-surface-subtle px-2.5 py-2 text-xs text-foreground">
           <div>{payload.question}</div>
           {payload.recommendation ? (
             <p className="text-muted-foreground">
@@ -180,7 +180,7 @@ export function OpcInboxApprovalCard({
   return (
     <article
       data-inbox-approval-card={record.id}
-      className="rounded-xl border border-border bg-card p-3.5 shadow-2xs"
+      className="rounded-mc-card border border-border bg-card p-3.5 shadow-mc-card"
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant={record.kind === 'decision' ? 'compactWarning' : 'compactOutline'}>
@@ -198,7 +198,7 @@ export function OpcInboxApprovalCard({
         ) : record.groupName && !compact ? (
           <span className="text-xs text-muted-foreground">· {record.groupName}</span>
         ) : null}
-        <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+        <span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground">
           {formatUiShortTimeAgo(record.createdAt, intlLocale)}
         </span>
       </div>

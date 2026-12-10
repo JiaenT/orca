@@ -59,7 +59,7 @@ export function OpcWorktreeDirectiveBar({
 
   if (!primaryTask) {
     return (
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-background px-4 py-2.5">
         <span className="truncate text-xs text-muted-foreground">
           {t(
             'opc.worktree.unlinkedBarHint',
@@ -127,7 +127,7 @@ export function OpcWorktreeDirectiveBar({
   }
 
   return (
-    <div className="shrink-0 border-t border-border bg-background/95 px-4 py-2.5">
+    <div className="shrink-0 border-t border-border bg-background px-4 py-2.5">
       <div className="mx-auto flex w-full max-w-4xl items-center gap-2">
         <Select
           value={selectedBotId || ROOM_TARGET_VALUE}

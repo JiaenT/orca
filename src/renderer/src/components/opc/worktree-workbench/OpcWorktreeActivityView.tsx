@@ -56,7 +56,7 @@ export function OpcWorktreeActivityView({
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
           {!hasTimelineContent ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-mc-card border border-dashed border-border bg-mc-surface-subtle px-6 py-12 text-center">
               <MessageSquare className="size-8 text-muted-foreground/70" aria-hidden />
               <h2 className="mt-3 text-sm font-semibold text-foreground">
                 {t(
@@ -102,12 +102,12 @@ export function OpcWorktreeActivityView({
                 {linkedTasks.map((entry) => (
                   <div
                     key={`${entry.groupId}:${entry.task.id}`}
-                    className="rounded-xl border border-border bg-card p-3.5"
+                    className="rounded-mc-card border border-border bg-card p-3.5 shadow-mc-card"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <Badge variant="compactOutline">
-                          <span className="font-mono">{entry.task.code}</span>
+                          <span className="font-mono tabular-nums">{entry.task.code}</span>
                         </Badge>
                         <span className="truncate text-sm font-semibold text-foreground">
                           {entry.task.title}
@@ -168,7 +168,7 @@ export function OpcWorktreeActivityView({
               </Button>
             </div>
             {sessions.length === 0 ? (
-              <p className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5 text-xs text-muted-foreground">
+              <p className="rounded-mc-card border border-border bg-mc-surface-subtle px-3 py-2.5 text-xs text-muted-foreground">
                 {t(
                   'opc.worktree.sessionsEmpty',
                   'No Agent chat sessions recorded directly in this worktree directory.'
