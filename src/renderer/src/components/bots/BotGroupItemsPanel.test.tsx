@@ -37,7 +37,8 @@ const planned = makeTestBotItem(1, {
 })
 const first = { id: 'a', name: 'Release bot', hostId: 'local', avatar: null, paused: true }
 const second = { ...first, id: 'b', name: 'Docs bot' }
-let members = [first, second]
+let members: (typeof first & { agent?: 'claude' | 'codex'; title?: string })[] = [first, second]
+let mockOpenCounts = new Map<string, number>()
 let outside = 0
 let capturedFilter: BotItemFilter | undefined
 let capturedMembers: readonly { id: string; hostId: string }[] = []
@@ -87,7 +88,7 @@ vi.mock('./use-bot-group-items', () => ({
       needs: [],
       stoppedForSignIn: [],
       shown: [planned],
-      openCounts: new Map(),
+      openCounts: mockOpenCounts,
       botOf: () => first,
       // The planned row is the paired member's while it's read; older closed items aren't loaded.
       botOfUid: (uid: string) =>
@@ -111,7 +112,10 @@ vi.mock('./use-bot-group-items', () => ({
   }
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  mockOpenCounts = new Map()
+  cleanup()
+})
 
 it('shows the all-clear when one member resumes in an otherwise idle group', () => {
   members = [first, second]
@@ -289,14 +293,23 @@ it('falls back to the group list when on-demand RPC finds no owning member', asy
   expect(currentPaneBot()).toBeNull()
 })
 
-it('renders collapsible group members with PMO badge and opens native New task dialog', () => {
-  members = [first, second]
+it('renders collapsible frameless group members with single-row metadata, hidden engine label, and hover actions', () => {
+  members = [
+    { ...first, agent: 'claude', title: 'Product' },
+    { ...second, agent: 'codex' }
+  ]
+  mockOpenCounts = new Map([['a', 2]])
   const room = { ...group, pmoBotId: 'b' }
   render(<BotGroupItemsPanel group={room} />, { wrapper: TooltipProvider })
 
   expect(screen.getByText('Release bot')).toBeTruthy()
   expect(screen.getByText('Docs bot')).toBeTruthy()
   expect(screen.getByText('PMO')).toBeTruthy()
+  expect(screen.getByText('Product · 2 active')).toBeTruthy()
+  expect(screen.queryByText('Claude Code')).toBeNull()
+  expect(screen.queryByText('Codex')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Mention @Release bot' })).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: 'Open Identity' }).length).toBe(2)
 
   const membersToggle = screen.getByRole('button', { name: /Members/ })
   fireEvent.click(membersToggle)

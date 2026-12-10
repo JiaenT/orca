@@ -29974,6 +29974,7 @@
         "manage": "管理",
         "mentionBot": "提及 @{{name}}",
         "openIdentity": "打开身份页",
+        "memberActiveTasks": "{{count}} 进行中",
         "boundReposLabel": "绑定项目仓库",
         "boundReposCount": "已绑定 {{count}} 个",
         "regularGroupHint": "可选",

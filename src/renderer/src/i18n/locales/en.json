@@ -30733,6 +30733,7 @@
         "manage": "Manage",
         "mentionBot": "Mention @{{name}}",
         "openIdentity": "Open Identity",
+        "memberActiveTasks": "{{count}} active",
         "boundReposLabel": "Bound project repositories",
         "boundReposCount": "{{count}} bound",
         "regularGroupHint": "Optional",
