@@ -70,6 +70,7 @@ export function SidebarBotsSection({
     s.activeView === 'activity' ||
     s.activeView === 'org-chart' ||
     s.activeView === 'inbox' ||
+    s.activeView === 'opc-tasks' ||
     selectActiveBotGroupRoomId(s) !== null
       ? null
       : getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)

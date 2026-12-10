@@ -22,6 +22,15 @@ const badgeVariants = cva(
         /** Compact warm warning tag (11px), e.g. PMO role badge. */
         compactWarning:
           'border-status-warning-border bg-status-warning-background text-2xs text-status-warning-text',
+        /** Multica restrained micro-signal for `needsHuman` attention & inbox count. */
+        mcAmber:
+          'border-transparent bg-mc-amber-soft px-1.5 py-0 text-[10.5px] font-medium text-mc-amber',
+        /** Multica restrained micro-signal for an actively running Agent task. */
+        mcRunning:
+          'border-transparent bg-mc-accent-soft px-1.5 py-0 text-[10.5px] font-medium text-mc-accent',
+        /** Multica neutral hairline monospace chip (repo / worktree indicator). */
+        mcMonoChip:
+          'h-[19px] max-w-[115px] rounded-[4px] border-mc-border bg-mc-surface-subtle px-1.5 py-0 font-mono text-[10.5px] font-normal text-mc-fg-muted',
         /** Compact muted outlined tag (11px), e.g. Disabled status in shortcut rows. */
         compactMuted: 'border-border text-2xs text-muted-foreground',
         /** Compact subtle-bordered muted tag (11px), e.g. terminal routing hints in shortcut rows. */

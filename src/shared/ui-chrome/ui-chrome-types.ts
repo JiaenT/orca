@@ -141,3 +141,4 @@ export type TopLevelView =
   | 'mobile'
   | 'org-chart'
   | 'inbox'
+  | 'opc-tasks'

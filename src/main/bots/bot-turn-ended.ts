@@ -36,6 +36,21 @@ export function botTurnEnded(
           console.warn('[bots] could not close finished task chat', error)
         )
       }
+      void import('../opc/opc-issue-automation')
+        .then(({ createRuntimeOpcIssueAutomationDeps, settleOpcIssueSessionTurnEnded }) => {
+          const failedReason =
+            ended?.outcome === 'failure'
+              ? 'Agent 执行失败，请检查工作记录'
+              : ended?.outcome === 'cancellation'
+                ? 'Agent 执行被中断，等待确认'
+                : undefined
+          return settleOpcIssueSessionTurnEnded(
+            createRuntimeOpcIssueAutomationDeps(runtime),
+            sessionId,
+            failedReason
+          )
+        })
+        .catch((error: unknown) => console.warn('[opc] could not settle OPC issue turn', error))
     })
 }
 
@@ -105,12 +120,24 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
   return {
     turnEnded: (sessionId, turnId, ended) => botTurnEnded(runtime, sessionId, turnId, ended),
     turnReplied: (sessionId, turnId) => botTurnReplied(runtime, sessionId, turnId),
-    requestFailed: (failure) =>
+    requestFailed: (failure) => {
       void import('../runtime/rpc/methods/orchestration/messaging/bot-request-outcome')
         .then(({ settleBotRequestFailure }) => settleBotRequestFailure(runtime, failure))
         .catch((error: unknown) =>
           console.warn('[bots] could not settle a failed bot request', error)
-        ),
+        )
+      void import('../opc/opc-issue-automation')
+        .then(({ createRuntimeOpcIssueAutomationDeps, settleOpcIssueSessionTurnEnded }) =>
+          settleOpcIssueSessionTurnEnded(
+            createRuntimeOpcIssueAutomationDeps(runtime),
+            failure.sessionId,
+            failure.outcome === 'interruption'
+              ? 'Agent 执行被中断，等待确认'
+              : 'Agent 请求失败，需要人工处理'
+          )
+        )
+        .catch((error: unknown) => console.warn('[opc] could not settle failed OPC issue', error))
+    },
     groupRoomOf: (sessionId) => botGroupRoomOfSession(runtime, sessionId),
     recentChats: notes.recentChats,
     unansweredQuestionNote: notes.turnNote,

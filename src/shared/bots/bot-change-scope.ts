@@ -18,7 +18,8 @@ export const BOT_CHANGE_KINDS = [
   'access',
   'settings',
   'items',
-  'approvals'
+  'approvals',
+  'opcIssues'
 ] as const
 
 export type BotChangeKind = (typeof BOT_CHANGE_KINDS)[number]

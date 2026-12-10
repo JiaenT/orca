@@ -11,7 +11,7 @@ type AppRailSettingsState = {
   settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
 }
 
-export const OPC_RAIL_FULL_PAGE_IDS = ['inbox', 'org-chart'] as const
+export const OPC_RAIL_FULL_PAGE_IDS = ['inbox', 'opc-tasks', 'org-chart'] as const
 
 export function selectOpcRailVisible(state: Pick<UISlice, 'activeView'>): boolean {
   return state.activeView !== 'settings'

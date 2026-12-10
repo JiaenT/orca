@@ -1,6 +1,7 @@
 import {
   FolderGit2,
   Inbox,
+  Kanban,
   MessageSquare,
   Network,
   PanelLeftClose,
@@ -89,10 +90,12 @@ export function OpcPrimaryRail({
   const toggleOpcRailExpanded = useAppStore((s) => s.toggleOpcRailExpanded)
   const setOpcSidebarMode = useAppStore((s) => s.setOpcSidebarMode)
   const openInboxPage = useAppStore((s) => s.openInboxPage)
+  const openOpcTasksPage = useAppStore((s) => s.openOpcTasksPage)
   const openOrgChartPage = useAppStore((s) => s.openOrgChartPage)
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
 
   const inboxLabel = t('opc.rail.inbox', 'Inbox')
+  const tasksLabel = t('opc.rail.tasks', 'Tasks')
   const messagesLabel = t('opc.rail.messages', 'Messages')
   const orgChartLabel = t('bots.org.sidebarEntry', 'Org Chart')
   const projectsLabel = t('opc.rail.projects', 'Code')
@@ -120,6 +123,13 @@ export function OpcPrimaryRail({
             label={inboxLabel}
             badgeCount={resolvedInboxCount}
             onClick={openInboxPage}
+          />
+          <RailNavButton
+            expanded={opcRailExpanded}
+            active={activeView === 'opc-tasks'}
+            icon={<Kanban className="size-4 shrink-0" aria-hidden />}
+            label={tasksLabel}
+            onClick={openOpcTasksPage}
           />
           <RailNavButton
             expanded={opcRailExpanded}

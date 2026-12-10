@@ -259,6 +259,8 @@
   --color-mc-accent-soft: var(--mc-accent-soft);
   --color-mc-amber: var(--mc-amber);
   --color-mc-amber-soft: var(--mc-amber-soft);
+  --color-mc-amber-border: var(--mc-amber-border);
+  --color-mc-on-solid: var(--mc-on-solid);
   --color-mc-purple: var(--mc-purple);
   --color-mc-purple-soft: var(--mc-purple-soft);
   --color-mc-green: var(--mc-green);
@@ -360,6 +362,7 @@
   --mc-accent-soft: oklch(0.545 0.185 268 / 0.1);
   --mc-amber: oklch(0.645 0.155 68);
   --mc-amber-soft: oklch(0.765 0.155 78 / 0.16);
+  --mc-amber-border: oklch(0.645 0.155 68 / 0.42);
   --mc-purple: oklch(0.555 0.175 298);
   --mc-purple-soft: oklch(0.555 0.175 298 / 0.11);
   --mc-green: oklch(0.555 0.155 152);
@@ -594,6 +597,7 @@
   --mc-accent-soft: oklch(0.675 0.165 268 / 0.14);
   --mc-amber: oklch(0.795 0.145 78);
   --mc-amber-soft: oklch(0.795 0.145 78 / 0.13);
+  --mc-amber-border: oklch(0.795 0.145 78 / 0.42);
   --mc-purple: oklch(0.715 0.155 298);
   --mc-purple-soft: oklch(0.715 0.155 298 / 0.14);
   --mc-green: oklch(0.745 0.145 152);

@@ -72,6 +72,13 @@ import {
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
 import { MobileWebBundleChunkParamsSchema } from '../mobile-web-bundle/bundle-rpc-contract'
 import { MobileWebBundleLocaleCatalogParamsSchema } from '../mobile-web-bundle/locale-catalog-contract'
+import {
+  OpcIssueAgentReportParams,
+  OpcIssueCreateParams,
+  OpcIssueDeleteParams,
+  OpcIssueUpdateParams,
+  OpcIssuesListParams
+} from '../opc/opc-issue-rpc-schemas'
 import { OrcadMigrationBlobChunkRequestSchema } from '../orcad-migration/orcad-migration-blob-transfer'
 import { OrcadMigrationSnapshotChunkRequestSchema } from '../orcad-migration/orcad-migration-scrollback'
 import {
@@ -2170,6 +2177,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'notifications.testPush': null,
   'notifications.unregisterPush': null,
   'notifications.unsubscribe': NotificationUnsubscribeParams,
+  'opc.issues.create': OpcIssueCreateParams,
+  'opc.issues.delete': OpcIssueDeleteParams,
+  'opc.issues.list': OpcIssuesListParams,
+  'opc.issues.report': OpcIssueAgentReportParams,
+  'opc.issues.update': OpcIssueUpdateParams,
   'orcaAccount.selectOrg': OrcaAccountSelectOrgParams,
   'orcaAccount.signIn.cancel': OrcaAccountSignInFlowParams,
   'orcaAccount.signIn.complete': OrcaAccountSignInCompleteParams,

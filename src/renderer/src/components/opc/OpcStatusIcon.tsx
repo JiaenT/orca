@@ -1,8 +1,7 @@
 import { cn } from '@/lib/class-names'
+import { OPC_ISSUE_STATUSES, type OpcIssueStatus } from '../../../../shared/opc/opc-issue-types'
 
-export const OPC_ISSUE_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done'] as const
-
-export type OpcIssueStatus = (typeof OPC_ISSUE_STATUSES)[number]
+export { OPC_ISSUE_STATUSES, type OpcIssueStatus }
 
 export function OpcStatusIcon({
   status,

@@ -13,7 +13,8 @@ const TOP_LEVEL_VIEW_LOOKUP: Record<TopLevelView, true> = {
   artifacts: true,
   mobile: true,
   'org-chart': true,
-  inbox: true
+  inbox: true,
+  'opc-tasks': true
 }
 
 export function isTopLevelView(value: unknown): value is TopLevelView {

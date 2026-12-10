@@ -32,6 +32,17 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         // Active item in the OPC primary navigation rail over --mc-app-shell.
         'rail-active': 'bg-mc-surface-selected text-mc-fg hover:bg-mc-surface-selected',
+        // Multica / Linear primary CTA over --mc-page-canvas.
+        'mc-accent': 'bg-mc-accent text-mc-on-solid hover:bg-mc-accent/90',
+        // Multica task sidebar row (nav, agent roster, project filter).
+        'mc-nav': 'text-mc-fg-secondary hover:bg-mc-surface-hover hover:text-mc-fg',
+        'mc-nav-active':
+          'bg-mc-surface-selected text-mc-fg font-medium hover:bg-mc-surface-selected',
+        // Multica header filter pill (all / running / needs-human).
+        'mc-filter':
+          'border border-transparent text-mc-fg-muted hover:bg-mc-surface-hover hover:text-mc-fg',
+        'mc-filter-active':
+          'border border-mc-border-strong bg-mc-surface text-mc-fg hover:bg-mc-surface',
         // A tonal pill in dense app/connector rows: slightly higher contrast and a 1px inset hairline than shared `secondary`.
         'secondary-pill':
           'bg-[color-mix(in_srgb,var(--secondary),var(--secondary-foreground)_4.5%)] text-secondary-foreground outline-solid outline-1 -outline-offset-1 outline-black/12 hover:bg-[color-mix(in_srgb,var(--secondary),var(--secondary-foreground)_10.5%)] dark:bg-[color-mix(in_srgb,var(--secondary),var(--secondary-foreground)_6.5%)] dark:outline-white/12 dark:hover:bg-[color-mix(in_srgb,var(--secondary),var(--secondary-foreground)_11.5%)]',

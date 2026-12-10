@@ -12,6 +12,7 @@ export type OpcInboxSnapshot = {
   pendingApprovalsCount: number
   needsYouItems: readonly BotInboxNeedsYouItem[]
   needsYouCount: number
+  needsHumanIssuesCount: number
   loaded: boolean
   loading: boolean
 }
@@ -24,6 +25,7 @@ const EMPTY_SNAPSHOT: OpcInboxSnapshot = {
   pendingApprovalsCount: 0,
   needsYouItems: EMPTY_NEEDS_YOU,
   needsYouCount: 0,
+  needsHumanIssuesCount: 0,
   loaded: false,
   loading: false
 }
@@ -47,6 +49,7 @@ function setSnapshot(next: OpcInboxSnapshot): void {
     snapshot.loading === next.loading &&
     snapshot.pendingApprovalsCount === next.pendingApprovalsCount &&
     snapshot.needsYouCount === next.needsYouCount &&
+    snapshot.needsHumanIssuesCount === next.needsHumanIssuesCount &&
     snapshot.approvals === next.approvals &&
     snapshot.needsYouItems === next.needsYouItems
   ) {
@@ -72,9 +75,14 @@ export async function refreshOpcInbox(): Promise<void> {
       botHostTarget(LOCAL_EXECUTION_HOST_ID),
       'bots.inbox.needsYou',
       { limit: 100 }
-    )
+    ),
+    callRuntimeRpc<{ needsHumanCount: number }>(
+      botHostTarget(LOCAL_EXECUTION_HOST_ID),
+      'opc.issues.list',
+      {}
+    ).catch(() => ({ needsHumanCount: 0 }))
   ])
-    .then(([approvalsRes, needsRes]) => {
+    .then(([approvalsRes, needsRes, issuesRes]) => {
       if (seq !== requestSeq) {
         return
       }
@@ -85,6 +93,7 @@ export async function refreshOpcInbox(): Promise<void> {
         pendingApprovalsCount: approvalsRes.pendingCount,
         needsYouItems: nextNeedsYou,
         needsYouCount: needsRes.totalCount,
+        needsHumanIssuesCount: issuesRes.needsHumanCount,
         loaded: true,
         loading: false
       })
@@ -132,7 +141,7 @@ function subscribe(listener: () => void): () => void {
         void refreshOpcInbox()
       },
       LOCAL_EXECUTION_HOST_ID,
-      { kinds: ['approvals', 'items', 'bot'] }
+      { kinds: ['approvals', 'items', 'bot', 'opcIssues'] }
     )
     void refreshOpcInbox()
   }
@@ -159,7 +168,9 @@ export function useOpcInboxSnapshot(enabled = true): OpcInboxSnapshot {
 
 export function useOpcInboxBadgeCount(enabled = true): number {
   const current = useOpcInboxSnapshot(enabled)
-  return enabled ? current.pendingApprovalsCount + current.needsYouCount : 0
+  return enabled
+    ? current.pendingApprovalsCount + current.needsYouCount + current.needsHumanIssuesCount
+    : 0
 }
 
 export function useGroupPendingApprovals(

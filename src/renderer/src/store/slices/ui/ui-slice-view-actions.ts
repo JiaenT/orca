@@ -237,6 +237,16 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforeInbox
       })),
+    openOpcTasksPage: () =>
+      set((state) => ({
+        activeView: 'opc-tasks',
+        previousViewBeforeOpcTasks:
+          state.activeView === 'opc-tasks' ? state.previousViewBeforeOpcTasks : state.activeView
+      })),
+    closeOpcTasksPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeOpcTasks
+      })),
     setNewWorkspaceDraft: (draft) => set({ newWorkspaceDraft: draft }),
     clearNewWorkspaceDraft: () => set({ newWorkspaceDraft: null })
   }
