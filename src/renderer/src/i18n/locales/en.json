@@ -33786,6 +33786,7 @@
       "switchToBoard": "Switch to board view",
       "switchToList": "Switch to list view",
       "titlePlaceholder": "Describe the deliverable…",
+      "toggleBranchAria": "Toggle {{label}}",
       "viewAll": "All tasks",
       "viewByAgent": "By Agent",
       "viewNeedsMe": "My work",

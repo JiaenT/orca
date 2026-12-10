@@ -31805,6 +31805,7 @@
       "switchToBoard": "切换为看板视图",
       "switchToList": "切换为列表视图",
       "titlePlaceholder": "一句话描述需要交付的事情…",
+      "toggleBranchAria": "展开或收起 {{label}}",
       "viewAll": "全部任务",
       "viewByAgent": "按 Agent",
       "viewNeedsMe": "待我处理",

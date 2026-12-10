@@ -9,6 +9,7 @@ import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-item
 import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../../shared/repository/repo-types'
+import { clearOpcTaskSidebarCollapseOverrides } from './opc-task-sidebar-collapse'
 import OpcTasksPage from './OpcTasksPage'
 
 vi.mock('sonner', () => ({
@@ -212,6 +213,7 @@ const APPROVAL: BotApprovalRecord = {
 
 afterEach(() => {
   useAppStore.getState().setOpcTasksSection('tasks')
+  clearOpcTaskSidebarCollapseOverrides()
   cleanup()
 })
 
@@ -248,9 +250,11 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
     // Canceled item (#6) is omitted on Board view.
     expect(container.querySelector('[data-opc-item-card="uid-6"]')).toBeNull()
 
-    // Multica sidebar shows Inbox preview + Views + borderless Repo rows with empty "No tasks" under idle-repo.
+    // Multica sidebar shows Inbox preview + collapses empty repo/view branches by default until expanded.
     expect(screen.getByText('Approve dmg notarization key')).toBeDefined()
-    expect(screen.getAllByText('No tasks').length).toBeGreaterThan(0)
+    expect(screen.queryByText('No tasks')).toBeNull()
+    fireEvent.click(container.querySelector('[data-opc-branch-toggle="project:repo-empty"]')!)
+    expect(screen.getByText('No tasks')).toBeDefined()
   })
 
   it('shows quiet "No tasks" inside empty columns', () => {
@@ -437,9 +441,8 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
 
     const inboxSection = container.querySelector('[data-opc-sidebar-inbox]')
     expect(inboxSection).not.toBeNull()
-    expect(
-      inboxSection?.querySelectorAll('button:not([data-opc-sidebar-inbox-preview])').length
-    ).toBe(1)
+    expect(inboxSection?.querySelectorAll('[data-opc-sidebar-nav="inbox"]').length).toBe(1)
+    expect(inboxSection?.querySelectorAll('[data-opc-branch-toggle="inbox"]').length).toBe(1)
     expect(container.querySelector('[data-opc-sidebar-inbox-count]')?.textContent).toBe('2')
 
     fireEvent.click(container.querySelector('[data-opc-sidebar-inbox-preview="approval:apr-1"]')!)
@@ -476,5 +479,58 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
     expect(main?.className).not.toContain('border-mc-border-canvas')
     expect(sidebar?.className).toContain('border-r')
     expect(sidebar?.className).toContain('border-mc-border')
+  })
+
+  it('supports two-level sidebar collapsing, hides empty branches by default, and persists manual toggles', () => {
+    const first = render(
+      <OpcTasksPage
+        entriesOverride={[]}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[]}
+        inboxNeedsYouOverride={[]}
+      />
+    )
+
+    const sidebar = first.container.querySelector('[data-opc-task-sidebar]')
+    expect(sidebar).not.toBeNull()
+    expect(sidebar?.textContent).not.toContain('No tasks')
+    expect(sidebar?.textContent).not.toContain('All clear')
+
+    fireEvent.click(first.container.querySelector('[data-opc-branch-toggle="inbox"]')!)
+    expect(first.container.querySelector('[data-opc-sidebar-inbox]')?.textContent).toContain(
+      'All clear'
+    )
+
+    fireEvent.click(first.container.querySelector('[data-opc-branch-toggle="view:all"]')!)
+    expect(first.container.querySelector('[data-opc-task-sidebar]')?.textContent).toContain(
+      'No tasks'
+    )
+
+    fireEvent.click(first.container.querySelector('[data-opc-sidebar-section-toggle="views"]')!)
+    expect(first.container.querySelector('[data-opc-sidebar-nav="all"]')).toBeNull()
+
+    fireEvent.click(first.container.querySelector('[data-opc-sidebar-section-toggle="projects"]')!)
+    expect(first.container.querySelector('[data-opc-project-filter="repo-orca"]')).toBeNull()
+
+    first.unmount()
+
+    const remounted = render(
+      <OpcTasksPage
+        entriesOverride={[]}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[]}
+        inboxNeedsYouOverride={[]}
+      />
+    )
+
+    expect(remounted.container.querySelector('[data-opc-sidebar-nav="all"]')).toBeNull()
+    expect(remounted.container.querySelector('[data-opc-project-filter="repo-orca"]')).toBeNull()
+    expect(remounted.container.querySelector('[data-opc-sidebar-inbox]')?.textContent).toContain(
+      'All clear'
+    )
   })
 })
