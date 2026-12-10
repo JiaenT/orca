@@ -1,6 +1,7 @@
 import { Bot as BotIcon, CheckSquare2, Folder, Inbox, Plus, User, Users } from 'lucide-react'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -8,6 +9,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotApprovalRecord, BotInboxNeedsYouItem } from '../../../../../shared/bots/bot-group'
 import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 import type { Repo } from '../../../../../shared/repository/repo-types'
+import { buildInboxAttentionItems } from '../inbox/opc-inbox-items'
 import {
   matchesSidebarView,
   resolveEntryRepoId,
@@ -74,6 +76,7 @@ export function OpcTaskSidebar({
   needsYouItems,
   bots,
   repos,
+  inboxActive,
   selectedView,
   selectedAgentId,
   selectedProjectId,
@@ -89,10 +92,11 @@ export function OpcTaskSidebar({
   needsYouItems: readonly BotInboxNeedsYouItem[]
   bots: readonly Bot[]
   repos: readonly Repo[]
+  inboxActive: boolean
   selectedView: OpcTaskSidebarView
   selectedAgentId: string | null
   selectedProjectId: OpcProjectFilterId
-  onOpenInbox: () => void
+  onOpenInbox: (focusKey?: string) => void
   onSelectView: (view: OpcTaskSidebarView) => void
   onToggleAgent: (agentId: string) => void
   onSelectProject: (projectId: OpcProjectFilterId) => void
@@ -102,22 +106,16 @@ export function OpcTaskSidebar({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
 
-  const inboxPreviews: InboxPreviewRow[] = [
-    ...approvals
-      .filter((record) => record.status === 'pending')
-      .map((record) => ({
-        key: `approval:${record.id}`,
-        title: record.title,
-        at: record.createdAt
-      })),
-    ...needsYouItems.map((entry) => ({
-      key: `needs:${entry.item.uid}`,
-      title: entry.item.title,
-      at: entry.item.lastActivityAt
-    }))
-  ]
-    .sort((a, b) => b.at - a.at)
-    .slice(0, 3)
+  const inboxItems = buildInboxAttentionItems({
+    pendingApprovals: approvals.filter((record) => record.status === 'pending'),
+    needsYouItems
+  })
+  const totalPendingInbox = inboxItems.length
+  const inboxPreviews: InboxPreviewRow[] = inboxItems.slice(0, 3).map((item) => ({
+    key: item.key,
+    title: item.kind === 'approval' ? item.record.title : item.entry.item.title,
+    at: item.updatedAt
+  }))
 
   const noTasksLabel = t('opc.tasks.noTasks', 'No tasks')
   const unassignedLabel = t('opc.tasks.noProject', 'No project')
@@ -169,29 +167,29 @@ export function OpcTaskSidebar({
       </div>
 
       <section className="flex flex-col gap-1" data-opc-sidebar-inbox="">
-        <div className="flex items-center justify-between px-1">
-          <Button
-            type="button"
-            variant="mc-nav-active"
-            size="xs"
-            data-opc-sidebar-nav="inbox"
-            onClick={onOpenInbox}
-          >
-            <span>{t('opc.tasks.inboxLabel', 'Inbox')}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="icon-xs"
-            aria-label={t('opc.tasks.openInboxAria', 'Open Inbox')}
-            title={t('opc.tasks.openInboxAria', 'Open Inbox')}
-            onClick={onOpenInbox}
-          >
-            <Inbox aria-hidden />
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant={inboxActive ? 'mc-nav-active' : 'mc-nav'}
+          size="sm"
+          data-opc-sidebar-nav="inbox"
+          aria-current={inboxActive ? 'page' : undefined}
+          onClick={() => onOpenInbox()}
+          className="w-full justify-between"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <Inbox className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{t('opc.tasks.inboxLabel', 'Inbox')}</span>
+          </span>
+          {totalPendingInbox > 0 ? (
+            <Badge variant="mcAmber" data-opc-sidebar-inbox-count="">
+              <span className="font-mono tabular-nums">
+                {totalPendingInbox > 99 ? '99+' : totalPendingInbox}
+              </span>
+            </Badge>
+          ) : null}
+        </Button>
 
-        <div className="flex flex-col gap-0.5 pt-0.5">
+        <div className="ml-[15px] flex flex-col gap-0.5 border-l border-mc-border py-0.5 pl-3">
           {inboxPreviews.length === 0 ? (
             <div className="px-2 py-0.5 text-[11.5px] text-mc-fg-muted">
               {t('opc.tasks.noPendingInbox', 'All clear')}
@@ -204,7 +202,7 @@ export function OpcTaskSidebar({
                 variant="mc-nav"
                 size="xs"
                 data-opc-sidebar-inbox-preview={row.key}
-                onClick={onOpenInbox}
+                onClick={() => onOpenInbox(row.key)}
                 className="w-full justify-between"
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -239,7 +237,7 @@ export function OpcTaskSidebar({
 
         <div className="flex flex-col gap-1">
           {viewOptions.map((option) => {
-            const active = selectedView === option.id && selectedAgentId === null
+            const active = !inboxActive && selectedView === option.id && selectedAgentId === null
             const branchEntries = option.withBranch
               ? previewEntriesFor(entries, (entry) => matchesSidebarView(entry, option.id))
               : []
@@ -270,7 +268,7 @@ export function OpcTaskSidebar({
           {bots.length > 0 ? (
             <div className="ml-[15px] flex flex-col gap-0.5 border-l border-mc-border py-0.5 pl-3">
               {bots.map((bot) => {
-                const active = selectedAgentId === bot.id
+                const active = !inboxActive && selectedAgentId === bot.id
                 return (
                   <Button
                     key={bot.id}
@@ -299,7 +297,7 @@ export function OpcTaskSidebar({
 
         <div className="flex flex-col gap-1">
           {repos.map((repo) => {
-            const active = selectedProjectId === repo.id
+            const active = !inboxActive && selectedProjectId === repo.id
             const repoEntries = previewEntriesFor(
               entries,
               (entry) => resolveEntryRepoId(entry, repos) === repo.id
@@ -330,10 +328,12 @@ export function OpcTaskSidebar({
           <div className="flex flex-col gap-0.5">
             <Button
               type="button"
-              variant={selectedProjectId === 'unassigned' ? 'mc-nav-active' : 'mc-nav'}
+              variant={
+                !inboxActive && selectedProjectId === 'unassigned' ? 'mc-nav-active' : 'mc-nav'
+              }
               size="sm"
               data-opc-project-filter="unassigned"
-              aria-pressed={selectedProjectId === 'unassigned'}
+              aria-pressed={!inboxActive && selectedProjectId === 'unassigned'}
               onClick={() =>
                 onSelectProject(selectedProjectId === 'unassigned' ? 'all' : 'unassigned')
               }

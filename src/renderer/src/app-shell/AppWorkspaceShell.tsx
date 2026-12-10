@@ -45,7 +45,6 @@ const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/Work
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const BotOrgChartPage = lazy(() => import('../components/bots/org-chart/BotOrgChartPage'))
-const OpcInboxPage = lazy(() => import('../components/opc/OpcInboxPage'))
 const OpcTasksPage = lazy(() => import('../components/opc/tasks/OpcTasksPage'))
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
@@ -157,7 +156,6 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       {activeView === 'org-chart' ? <BotOrgChartPage /> : null}
-      {activeView === 'inbox' ? <OpcInboxPage /> : null}
       {activeView === 'opc-tasks' ? <OpcTasksPage /> : null}
       <BotShareReceiveMount />
       <BotTemplatesMount />

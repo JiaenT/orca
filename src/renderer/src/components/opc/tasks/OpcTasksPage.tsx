@@ -26,6 +26,7 @@ import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-item
 import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { BotItemsOwnerAddParams } from '../../../../../shared/rpc-contract/bots-items-params'
+import OpcInboxPage from '../OpcInboxPage'
 import { OpcBotItemDetailPanel } from './OpcBotItemDetailPanel'
 import { OpcQuickCreateDialog } from './OpcQuickCreateDialog'
 import { OpcTaskBoardView } from './OpcTaskBoardView'
@@ -86,7 +87,8 @@ export default function OpcTasksPage({
   const t = useTranslate()
   const botsEnabled = useBotsEnabled()
   const storeRepos = useAppStore((s) => s.repos)
-  const openInboxPage = useAppStore((s) => s.openInboxPage)
+  const opcTasksSection = useAppStore((s) => s.opcTasksSection)
+  const setOpcTasksSection = useAppStore((s) => s.setOpcTasksSection)
   const liveBoard = useOpcBotItemsBoard(botsEnabled && entriesOverride === undefined)
   const liveInbox = useOpcInboxSnapshot(
     botsEnabled && inboxApprovalsOverride === undefined && inboxNeedsYouOverride === undefined
@@ -107,8 +109,10 @@ export default function OpcTasksPage({
   const [selectedProjectId, setSelectedProjectId] = useState<OpcProjectFilterId>('all')
   const [includeCanceled, setIncludeCanceled] = useState(false)
   const [selectedUid, setSelectedUid] = useState<string | null>(null)
+  const [inboxSelectedKey, setInboxSelectedKey] = useState<string | null>(null)
   const [quickCreateOpen, setQuickCreateOpen] = useState(false)
   const [quickCreateStatus, setQuickCreateStatus] = useState<'planned' | 'working'>('planned')
+  const isInboxActive = opcTasksSection === 'inbox'
 
   const botById = useMemo(() => new Map(bots.map((bot) => [bot.id, bot])), [bots])
   const repoNameById = useMemo(
@@ -235,93 +239,119 @@ export default function OpcTasksPage({
           needsYouItems={needsYouItems}
           bots={bots}
           repos={repos}
+          inboxActive={isInboxActive}
           selectedView={selectedView}
           selectedAgentId={selectedAgentId}
           selectedProjectId={selectedProjectId}
-          onOpenInbox={onOpenInbox ?? openInboxPage}
+          onOpenInbox={(focusKey) => {
+            setInboxSelectedKey(focusKey ?? null)
+            setSelectedUid(null)
+            setOpcTasksSection('inbox')
+            onOpenInbox?.()
+          }}
           onSelectView={(nextView) => {
             setSelectedView(nextView)
             setSelectedAgentId(null)
             setSelectedUid(null)
+            setOpcTasksSection('tasks')
           }}
           onToggleAgent={(agentId) => {
             const togglingOff = selectedAgentId === agentId
             setSelectedAgentId(togglingOff ? null : agentId)
             setSelectedView(togglingOff ? 'all' : 'by_agent')
             setSelectedUid(null)
+            setOpcTasksSection('tasks')
           }}
           onSelectProject={(projectId) => {
             setSelectedProjectId(projectId)
             setSelectedUid(null)
+            setOpcTasksSection('tasks')
           }}
-          onSelectEntry={(entry) => setSelectedUid(entry.item.uid)}
+          onSelectEntry={(entry) => {
+            setSelectedUid(entry.item.uid)
+            setOpcTasksSection('tasks')
+          }}
           onOpenQuickCreate={() => openQuickCreate('planned')}
         />
 
         <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-mc-canvas border border-mc-border-canvas bg-mc-page-canvas">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <OpcTasksHeader
-              activeHeaderTitle={activeHeaderTitle}
-              bots={bots}
-              repos={repos}
-              selectedAgentId={selectedAgentId}
-              selectedProjectId={selectedProjectId}
-              includeCanceled={includeCanceled}
-              viewMode={viewMode}
-              onSelectView={(id) => {
-                setSelectedView(id)
-                setSelectedAgentId(null)
-              }}
-              onChangeAgentId={setSelectedAgentId}
-              onChangeProjectId={setSelectedProjectId}
-              onChangeIncludeCanceled={setIncludeCanceled}
-              onClearFilters={() => {
-                setSelectedAgentId(null)
-                setSelectedProjectId('all')
-                setIncludeCanceled(false)
-              }}
-              onToggleViewMode={() => setViewMode((prev) => (prev === 'board' ? 'list' : 'board'))}
-              onOpenQuickCreate={() => openQuickCreate('planned')}
+          {isInboxActive ? (
+            <OpcInboxPage
+              embedded
+              approvalsOverride={inboxApprovalsOverride}
+              needsYouOverride={inboxNeedsYouOverride}
+              selectedKey={inboxSelectedKey}
+              onSelectKey={setInboxSelectedKey}
             />
+          ) : (
+            <>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <OpcTasksHeader
+                  activeHeaderTitle={activeHeaderTitle}
+                  bots={bots}
+                  repos={repos}
+                  selectedAgentId={selectedAgentId}
+                  selectedProjectId={selectedProjectId}
+                  includeCanceled={includeCanceled}
+                  viewMode={viewMode}
+                  onSelectView={(id) => {
+                    setSelectedView(id)
+                    setSelectedAgentId(null)
+                  }}
+                  onChangeAgentId={setSelectedAgentId}
+                  onChangeProjectId={setSelectedProjectId}
+                  onChangeIncludeCanceled={setIncludeCanceled}
+                  onClearFilters={() => {
+                    setSelectedAgentId(null)
+                    setSelectedProjectId('all')
+                    setIncludeCanceled(false)
+                  }}
+                  onToggleViewMode={() =>
+                    setViewMode((prev) => (prev === 'board' ? 'list' : 'board'))
+                  }
+                  onOpenQuickCreate={() => openQuickCreate('planned')}
+                />
 
-            {viewMode === 'board' ? (
-              <OpcTaskBoardView
-                entries={filteredEntries}
-                botById={botById}
-                repos={repos}
-                repoNameById={repoNameById}
-                onSelectEntry={(entry) => setSelectedUid(entry.item.uid)}
-                onMoveEntryToColumn={handleDropToColumn}
-                onQuickCreateInColumn={(column) =>
-                  openQuickCreate(column === 'working' ? 'working' : 'planned')
-                }
-                onRefresh={() => void refreshOpcBotItemsBoard()}
-              />
-            ) : (
-              <OpcTaskListView
-                entries={filteredEntries}
-                botById={botById}
-                repos={repos}
-                repoNameById={repoNameById}
-                includeCanceled={includeCanceled}
-                onSelectEntry={(entry) => setSelectedUid(entry.item.uid)}
-              />
-            )}
-          </div>
+                {viewMode === 'board' ? (
+                  <OpcTaskBoardView
+                    entries={filteredEntries}
+                    botById={botById}
+                    repos={repos}
+                    repoNameById={repoNameById}
+                    onSelectEntry={(entry) => setSelectedUid(entry.item.uid)}
+                    onMoveEntryToColumn={handleDropToColumn}
+                    onQuickCreateInColumn={(column) =>
+                      openQuickCreate(column === 'working' ? 'working' : 'planned')
+                    }
+                    onRefresh={() => void refreshOpcBotItemsBoard()}
+                  />
+                ) : (
+                  <OpcTaskListView
+                    entries={filteredEntries}
+                    botById={botById}
+                    repos={repos}
+                    repoNameById={repoNameById}
+                    includeCanceled={includeCanceled}
+                    onSelectEntry={(entry) => setSelectedUid(entry.item.uid)}
+                  />
+                )}
+              </div>
 
-          {selectedEntry ? (
-            <OpcBotItemDetailPanel
-              entry={selectedEntry}
-              bots={bots}
-              repos={repos}
-              groups={groups}
-              onClose={() => setSelectedUid(null)}
-              onMoveStatus={handleMoveStatus}
-              onReassign={onReassign ?? reassignOwnerBotItem}
-              onComment={onComment ?? commentOwnerBotItem}
-              onShowItem={onShowItem}
-            />
-          ) : null}
+              {selectedEntry ? (
+                <OpcBotItemDetailPanel
+                  entry={selectedEntry}
+                  bots={bots}
+                  repos={repos}
+                  groups={groups}
+                  onClose={() => setSelectedUid(null)}
+                  onMoveStatus={handleMoveStatus}
+                  onReassign={onReassign ?? reassignOwnerBotItem}
+                  onComment={onComment ?? commentOwnerBotItem}
+                  onShowItem={onShowItem}
+                />
+              ) : null}
+            </>
+          )}
         </main>
 
         <OpcQuickCreateDialog

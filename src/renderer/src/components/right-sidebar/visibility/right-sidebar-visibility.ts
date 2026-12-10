@@ -17,7 +17,6 @@ const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'mobile',
   'plugins',
   'org-chart',
-  'inbox',
   'opc-tasks'
 ])
 

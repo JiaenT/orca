@@ -2,8 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Input } from '@/components/ui/input'
+import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { BotApprovalRecord } from '../../../../../shared/bots/bot-group'
+import type { BotApprovalRecord, BotInboxNeedsYouItem } from '../../../../../shared/bots/bot-group'
 import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
 import type { BotItemBoardEntry } from '../../../../../shared/bots/bot-items-board'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
@@ -173,7 +174,10 @@ const APPROVAL: BotApprovalRecord = {
   }
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  useAppStore.getState().setOpcTasksSection('tasks')
+  cleanup()
+})
 
 describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
   it('maps 4 borderless columns, pins needs_you before waiting, and hides canceled until list toggle', () => {
@@ -391,5 +395,66 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
         'e9'
       )
     })
+  })
+
+  it('embeds Inbox cleanly into Work sidebar with a single button and restores board on view click', () => {
+    const newerNeedsYou: BotInboxNeedsYouItem = {
+      botId: 'bot-linus',
+      botName: 'Linus Torvalds',
+      botTitle: 'Lead Engineer',
+      botAgent: 'codex',
+      botAvatar: null,
+      hostId: LOCAL_EXECUTION_HOST_ID,
+      item: {
+        ...makeEntry('uid-90', 90, 'Confirm notarization keychain', 'needs_you', {
+          itemOverrides: {
+            question: { eventId: 'e90', text: 'Unlock keychain?', gist: 'Unlock keychain?' },
+            lastActivityAt: 9999
+          }
+        }).item
+      }
+    }
+
+    const { container } = render(
+      <OpcTasksPage
+        entriesOverride={ENTRIES}
+        botsOverride={BOTS}
+        reposOverride={REPOS}
+        groupsOverride={[]}
+        inboxApprovalsOverride={[APPROVAL]}
+        inboxNeedsYouOverride={[newerNeedsYou]}
+      />
+    )
+
+    const inboxSection = container.querySelector('[data-opc-sidebar-inbox]')
+    expect(inboxSection).not.toBeNull()
+    expect(
+      inboxSection?.querySelectorAll('button:not([data-opc-sidebar-inbox-preview])').length
+    ).toBe(1)
+    expect(container.querySelector('[data-opc-sidebar-inbox-count]')?.textContent).toBe('2')
+
+    fireEvent.click(container.querySelector('[data-opc-sidebar-inbox-preview="approval:apr-1"]')!)
+    expect(container.querySelector('[data-opc-task-sidebar]')).not.toBeNull()
+    expect(container.querySelector('[data-opc-inbox-page]')).not.toBeNull()
+    expect(container.querySelector('[data-inbox-approval-card="apr-1"]')).not.toBeNull()
+    expect(
+      container.querySelector('[data-opc-sidebar-nav="inbox"]')?.getAttribute('aria-current')
+    ).toBe('page')
+
+    fireEvent.click(container.querySelector('[data-opc-sidebar-nav="all"]')!)
+    expect(container.querySelector('[data-opc-inbox-page]')).toBeNull()
+    expect(container.querySelector('[data-opc-board-column="planned"]')).not.toBeNull()
+    expect(
+      container.querySelector('[data-opc-sidebar-nav="inbox"]')?.getAttribute('aria-current')
+    ).toBeNull()
+
+    fireEvent.click(container.querySelector('[data-opc-sidebar-nav="inbox"]')!)
+    expect(container.querySelector('[data-opc-inbox-page]')).not.toBeNull()
+    expect(
+      container.querySelector('[data-opc-sidebar-nav="inbox"]')?.getAttribute('aria-current')
+    ).toBe('page')
+    expect(container.querySelector('[data-opc-sidebar-nav="all"]')?.className).not.toContain(
+      'bg-mc-surface-selected'
+    )
   })
 })

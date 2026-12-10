@@ -227,19 +227,18 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforeOrgChart
       })),
+    setOpcTasksSection: (section) => set({ opcTasksSection: section }),
     openInboxPage: () =>
       set((state) => ({
-        activeView: 'inbox',
-        previousViewBeforeInbox:
-          state.activeView === 'inbox' ? state.previousViewBeforeInbox : state.activeView
-      })),
-    closeInboxPage: () =>
-      set((state) => ({
-        activeView: state.previousViewBeforeInbox
+        activeView: 'opc-tasks',
+        opcTasksSection: 'inbox',
+        previousViewBeforeOpcTasks:
+          state.activeView === 'opc-tasks' ? state.previousViewBeforeOpcTasks : state.activeView
       })),
     openOpcTasksPage: () =>
       set((state) => ({
         activeView: 'opc-tasks',
+        opcTasksSection: 'tasks',
         previousViewBeforeOpcTasks:
           state.activeView === 'opc-tasks' ? state.previousViewBeforeOpcTasks : state.activeView
       })),

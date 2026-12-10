@@ -17,7 +17,6 @@ type PageCloseActions = Pick<
   | 'closeMobilePage'
   | 'closePluginsPage'
   | 'closeOrgChartPage'
-  | 'closeInboxPage'
   | 'closeOpcTasksPage'
 >
 
@@ -38,7 +37,6 @@ const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageC
   mobile: 'closeMobilePage',
   plugins: 'closePluginsPage',
   'org-chart': 'closeOrgChartPage',
-  inbox: 'closeInboxPage',
   'opc-tasks': 'closeOpcTasksPage'
 }
 

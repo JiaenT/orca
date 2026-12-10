@@ -130,6 +130,8 @@ it('renders OpcPrimaryRail ahead of legacy AppRail and collapses the list on OPC
     expect(container.querySelector('[data-legacy-rail-probe]')).toBeNull()
 
     act(() => useAppStore.getState().openInboxPage())
+    expect(useAppStore.getState().activeView).toBe('opc-tasks')
+    expect(useAppStore.getState().opcTasksSection).toBe('inbox')
     expect(selectWorkspaceListOpen(useAppStore.getState())).toBe(false)
     expect(mounts).toBe(1)
     expect(probeInColumn(container)).toBe(true)

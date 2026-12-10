@@ -120,7 +120,9 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
       'inbox',
       'opc-tasks'
     ])
-    .transform((view) => (view === 'botTemplates' ? 'terminal' : view))
+    .transform((view) =>
+      view === 'botTemplates' ? 'terminal' : view === 'inbox' ? 'opc-tasks' : view
+    )
 )
 
 export const UiUpdateFields = lazyZodSchema(() =>
