@@ -261,7 +261,12 @@ export function AppWorkspaceShell(props: {
                   style={layout.leftSidebarStyle}
                 />
               }
-              opcRail={<OpcPrimaryRail style={layout.leftSidebarStyle} />}
+              opcRail={
+                <OpcPrimaryRail
+                  listVisible={layout.showSidebar && layout.sidebarOpen}
+                  style={layout.leftSidebarStyle}
+                />
+              }
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
             />
             <div

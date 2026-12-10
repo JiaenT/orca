@@ -456,5 +456,16 @@ describe('OpcTasksPage (Phase 8 native BotItems + Multica UI)', () => {
     expect(container.querySelector('[data-opc-sidebar-nav="all"]')?.className).not.toContain(
       'bg-mc-surface-selected'
     )
+
+    // Single outer card contract: no nested rounded-canvas border or edge inset gutters.
+    const root = container.querySelector('[data-opc-tasks-page]')
+    const main = container.querySelector('[data-opc-tasks-page] > main')
+    const sidebar = container.querySelector('[data-opc-task-sidebar]')
+    expect(root?.className).not.toContain('pr-2')
+    expect(root?.className).not.toContain('pb-2')
+    expect(main?.className).not.toContain('rounded-mc-canvas')
+    expect(main?.className).not.toContain('border-mc-border-canvas')
+    expect(sidebar?.className).toContain('border-r')
+    expect(sidebar?.className).toContain('border-mc-border')
   })
 })

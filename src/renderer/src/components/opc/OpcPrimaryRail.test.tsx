@@ -33,8 +33,18 @@ describe('OpcPrimaryRail', () => {
     const tasksButton = screen.getByRole('button', { name: 'Tasks' })
     expect(tasksButton.textContent).toContain('3')
 
+    const nav = container.querySelector('[data-opc-primary-rail]')
+    expect(nav?.className).not.toContain('border-r')
+    expect(nav?.className).not.toContain('after:bg-worktree-sidebar-border')
+
     fireEvent.click(tasksButton)
     expect(useAppStore.getState().activeView).toBe('opc-tasks')
     expect(useAppStore.getState().opcTasksSection).toBe('tasks')
+
+    cleanup()
+    const withList = render(<OpcPrimaryRail listVisible />)
+    expect(withList.container.querySelector('[data-opc-primary-rail]')?.className).toContain(
+      'after:bg-worktree-sidebar-border'
+    )
   })
 })

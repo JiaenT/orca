@@ -129,7 +129,7 @@ export default function OpcInboxPage({
 
   const content = (
     <>
-      <header className="flex h-[46px] shrink-0 items-center justify-between gap-3 border-b border-mc-border px-4">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-mc-border px-4">
         <div className="flex min-w-0 items-center gap-2">
           {!embedded && onClose ? (
             <Button
@@ -257,19 +257,12 @@ export default function OpcInboxPage({
     </>
   )
 
-  if (embedded) {
-    return (
-      <div data-opc-inbox-page="" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {content}
-      </div>
-    )
-  }
-
   return (
-    <div data-opc-inbox-page="" className="flex min-h-0 flex-1 overflow-hidden bg-mc-app-shell p-2">
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-mc-canvas border border-mc-border-canvas bg-mc-page-canvas">
-        {content}
-      </main>
+    <div
+      data-opc-inbox-page=""
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-mc-page-canvas"
+    >
+      {content}
     </div>
   )
 }

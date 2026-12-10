@@ -229,10 +229,7 @@ export default function OpcTasksPage({
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div
-        data-opc-tasks-page=""
-        className="flex min-h-0 flex-1 overflow-hidden bg-mc-app-shell pr-2 pb-2"
-      >
+      <div data-opc-tasks-page="" className="flex min-h-0 flex-1 overflow-hidden bg-mc-page-canvas">
         <OpcTaskSidebar
           entries={entries}
           approvals={approvals}
@@ -274,7 +271,7 @@ export default function OpcTasksPage({
           onOpenQuickCreate={() => openQuickCreate('planned')}
         />
 
-        <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-mc-canvas border border-mc-border-canvas bg-mc-page-canvas">
+        <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-mc-page-canvas">
           {isInboxActive ? (
             <OpcInboxPage
               embedded

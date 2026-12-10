@@ -74,10 +74,12 @@ function RailNavButton({
 
 export function OpcPrimaryRail({
   style,
-  inboxCount
+  inboxCount,
+  listVisible = false
 }: {
   style?: React.CSSProperties
   inboxCount?: number
+  listVisible?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const botsEnabled = useBotsEnabled()
@@ -107,7 +109,9 @@ export function OpcPrimaryRail({
         aria-label={t('opc.rail.navigationLabel', 'OPC Navigation')}
         data-opc-primary-rail={opcRailExpanded ? 'expanded' : 'collapsed'}
         className={cn(
-          'flex min-h-0 flex-1 shrink-0 flex-col justify-between border-r border-worktree-sidebar-border bg-worktree-sidebar py-2 transition-[width] duration-150',
+          'relative flex min-h-0 flex-1 shrink-0 flex-col justify-between bg-worktree-sidebar py-2 transition-[width] duration-150',
+          listVisible &&
+            'after:pointer-events-none after:absolute after:top-2.5 after:right-0 after:bottom-2.5 after:w-px after:bg-worktree-sidebar-border',
           opcRailExpanded ? 'w-[148px] px-2' : 'w-14 items-center px-1.5'
         )}
         style={style}
