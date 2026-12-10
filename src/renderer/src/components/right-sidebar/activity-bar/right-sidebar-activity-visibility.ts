@@ -25,8 +25,8 @@ export function getVisibleRightSidebarActivityItems(
   }: RightSidebarActivityVisibilityState
 ): ActivityBarItem[] {
   if (isGroupHome) {
-    // A group's page keeps its Items; its folder panels are always empty.
-    return items.filter((item) => item.botOnly)
+    // A group's page keeps its Items and Project Brief tab; its folder panels are always empty.
+    return items.filter((item) => item.botOnly || item.groupHomeOnly)
   }
   if (isBot) {
     // A bot's own tabs lead; Files comes last.
@@ -38,6 +38,7 @@ export function getVisibleRightSidebarActivityItems(
   return items.filter(
     (item) =>
       !item.botPageOnly &&
+      !item.groupHomeOnly &&
       (item.botOnly
         ? hasChatWorkers
         : (!item.gitOnly ||

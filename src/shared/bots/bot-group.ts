@@ -31,37 +31,8 @@ export {
   BotGroupDelete,
   BotGroupBriefRead,
   BotGroupBriefWrite,
-  BotGroupRelayContinue,
-  BotGroupTasksList,
-  BotGroupTaskCreate,
-  BotGroupTaskUpdate,
-  BotGroupTaskDelete
+  BotGroupRelayContinue
 } from './bot-group-command-schemas'
-
-export {
-  BOT_GROUP_TASK_STATUSES,
-  BOT_GROUP_TASKS_MAX,
-  BOT_GROUP_TASK_CODE_MAX,
-  BOT_GROUP_TASK_TITLE_MAX,
-  BOT_GROUP_TASK_DESC_MAX,
-  BOT_GROUP_TASK_BRANCH_MAX,
-  BotGroupTaskStatusSchema,
-  BotGroupTaskSchema,
-  BotGroupTasksDocumentSchema,
-  deriveBotGroupTaskPrefix,
-  normalizeTaskCode,
-  suggestNextTaskCode,
-  parsePrefixedTaskSeq,
-  suggestTaskBranchName,
-  sanitizeWorktreeSeedName,
-  extractTaskCodeFromBranch,
-  sortBotGroupTasks,
-  activeTasksForBot,
-  buildTaskDispatchMessage,
-  type BotGroupTask,
-  type BotGroupTaskStatus,
-  type BotGroupTasksDocument
-} from './bot-group-tasks'
 
 export {
   DEFAULT_BOT_GROUP_AUTO_RELAY_CAP,
@@ -92,8 +63,16 @@ export {
   BOT_APPROVAL_TITLE_MAX,
   BOT_APPROVAL_SUMMARY_MAX,
   BOT_APPROVAL_NOTE_MAX,
+  BOT_PMO_TASK_CODE_MAX,
+  BOT_PMO_TASK_TITLE_MAX,
+  BOT_PMO_TASK_DESC_MAX,
+  BOT_PMO_TASK_BRANCH_MAX,
+  BOT_PMO_TASK_WORKTREE_PATH_MAX,
+  BOT_PMO_TASK_STATUS_INPUTS,
   BotApprovalKindSchema,
   BotApprovalStatusSchema,
+  BotPmoTaskStatusInputSchema,
+  normalizePmoTaskStatus,
   BotApprovalPayloadSchema,
   BotApprovalRecordSchema,
   BotApprovalsDocumentSchema,
@@ -111,13 +90,15 @@ export {
   type BotApprovalPayload,
   type BotApprovalRecord,
   type BotApprovalsDocument,
-  type BotInboxNeedsYouItem
+  type BotInboxNeedsYouItem,
+  type BotPmoTaskStatusInput
 } from './bot-inbox-approvals'
 
 export {
   BotWorktreeWorkbenchParams,
   type BotWorktreeWorkbenchInput,
   type BotWorktreeParticipant,
+  type BotWorktreeLinkedItem,
   type BotWorktreeLinkedTask,
   type BotWorktreeCandidateGroup,
   type BotWorktreeGroupMessage,

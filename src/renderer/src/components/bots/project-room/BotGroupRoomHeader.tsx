@@ -1,4 +1,4 @@
-import { Pause, PanelRight, Play, Settings } from 'lucide-react'
+import { Pause, Play, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -14,9 +14,7 @@ export function BotGroupRoomHeader({
   roomName,
   memberBots,
   isProjectRoom,
-  panelOpen,
   relayBusy,
-  onTogglePanel,
   onToggleRelayPause,
   onOpenSettings
 }: {
@@ -24,9 +22,7 @@ export function BotGroupRoomHeader({
   roomName: string
   memberBots: readonly Bot[]
   isProjectRoom: boolean
-  panelOpen: boolean
   relayBusy: boolean
-  onTogglePanel: () => void
   onToggleRelayPause: () => void
   onOpenSettings: () => void
 }): React.JSX.Element {
@@ -35,7 +31,6 @@ export function BotGroupRoomHeader({
   const pauseLabel = group.relayPaused
     ? t('bots.groups.projectRoom.resumeRelay', 'Resume relay')
     : t('bots.groups.projectRoom.pauseRelay', 'Pause relay')
-  const panelLabel = t('bots.groups.projectRoom.togglePanel', 'Project panel')
   const settingsLabel = t('bots.groups.panel.settings', 'Group settings…')
 
   return (
@@ -82,16 +77,6 @@ export function BotGroupRoomHeader({
           onClick={onOpenSettings}
         >
           <Settings />
-        </Button>
-        <Button
-          variant={panelOpen ? 'secondary' : 'ghost'}
-          size="icon-xs"
-          title={panelLabel}
-          aria-label={panelLabel}
-          aria-pressed={panelOpen}
-          onClick={onTogglePanel}
-        >
-          <PanelRight />
         </Button>
       </div>
     </header>

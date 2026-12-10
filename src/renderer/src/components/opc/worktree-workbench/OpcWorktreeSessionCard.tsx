@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bot as BotIcon, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import { useBotItemStatusName } from '@/components/bots/items/bot-item-status-name'
 import { OpcStatusIcon } from '@/components/opc/OpcStatusIcon'
 import { CarriedBotAvatar } from '@/components/bots/BotAvatar'
 import { Badge } from '@/components/ui/badge'
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { BotGroupTaskStatus } from '../../../../../shared/bots/bot-group'
+import type { BotItemStatus } from '../../../../../shared/bots/bot-items'
 import type { BotWorktreeAgentSession } from '../../../../../shared/bots/bot-worktree-workbench'
 
 export function formatWorktreeRelativeTime(t: Translate, timestamp: number): string {
@@ -27,24 +28,12 @@ export function formatWorktreeRelativeTime(t: Translate, timestamp: number): str
   return t('opc.worktree.timeDaysAgo', '{{count}}d ago', { count: diffDays })
 }
 
-export function WorktreeTaskStatusBadge({
-  status
-}: {
-  status: BotGroupTaskStatus
-}): React.JSX.Element {
-  const t = useTranslate()
-  const label =
-    status === 'in_progress'
-      ? t('bots.groups.tasks.statusInProgress', 'In Progress')
-      : status === 'in_review'
-        ? t('bots.groups.tasks.statusInReview', 'In Review')
-        : status === 'done'
-          ? t('bots.groups.tasks.statusDone', 'Done')
-          : t('bots.groups.tasks.statusTodo', 'Todo')
+export function WorktreeTaskStatusBadge({ status }: { status: BotItemStatus }): React.JSX.Element {
+  const statusName = useBotItemStatusName()
   return (
     <Badge variant="compactOutline">
       <OpcStatusIcon status={status} size={14} />
-      <span>{label}</span>
+      <span>{statusName(status)}</span>
     </Badge>
   )
 }

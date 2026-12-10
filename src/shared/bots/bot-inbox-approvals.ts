@@ -2,14 +2,52 @@ import * as z from 'zod'
 import type { Bot, BotAgent } from '../bot-types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import type { BotItem } from './bot-items'
-import {
-  BOT_GROUP_TASK_BRANCH_MAX,
-  BOT_GROUP_TASK_CODE_MAX,
-  BOT_GROUP_TASK_DESC_MAX,
-  BOT_GROUP_TASK_TITLE_MAX,
-  BotGroupTaskStatusSchema
-} from './bot-group-tasks'
+import type { BotItem, BotItemStatus } from './bot-items'
+
+export const BOT_PMO_TASK_CODE_MAX = 32
+export const BOT_PMO_TASK_TITLE_MAX = 200
+export const BOT_PMO_TASK_DESC_MAX = 4_000
+export const BOT_PMO_TASK_BRANCH_MAX = 120
+export const BOT_PMO_TASK_WORKTREE_PATH_MAX = 4_096
+
+export const BOT_PMO_TASK_STATUS_INPUTS = [
+  'planned',
+  'working',
+  'waiting',
+  'needs_you',
+  'done',
+  'canceled',
+  // Legacy aliases kept so older prompts and persisted approvals remain valid:
+  'todo',
+  'in_progress',
+  'in_review'
+] as const
+export type BotPmoTaskStatusInput = (typeof BOT_PMO_TASK_STATUS_INPUTS)[number]
+export const BotPmoTaskStatusInputSchema = lazyZodSchema(() => z.enum(BOT_PMO_TASK_STATUS_INPUTS))
+
+/** Maps native BotItem statuses and legacy tasks.json aliases to canonical BotItemStatus. */
+export function normalizePmoTaskStatus(raw?: BotPmoTaskStatusInput): BotItemStatus {
+  if (!raw) {
+    return 'planned'
+  }
+  switch (raw) {
+    case 'working':
+    case 'in_progress':
+      return 'working'
+    case 'waiting':
+      return 'waiting'
+    case 'needs_you':
+    case 'in_review':
+      return 'needs_you'
+    case 'done':
+      return 'done'
+    case 'canceled':
+      return 'canceled'
+    case 'planned':
+    case 'todo':
+      return 'planned'
+  }
+}
 
 export const BOT_APPROVAL_KINDS = [
   'add_group_members',
@@ -41,13 +79,14 @@ export const BotApprovalPayloadSchema = lazyZodSchema(() =>
     z.object({
       kind: z.literal('create_group_task'),
       groupId: z.string().min(1),
-      code: z.string().max(BOT_GROUP_TASK_CODE_MAX).optional(),
-      title: z.string().trim().min(1).max(BOT_GROUP_TASK_TITLE_MAX),
-      description: z.string().max(BOT_GROUP_TASK_DESC_MAX).optional(),
-      status: BotGroupTaskStatusSchema.optional(),
+      code: z.string().max(BOT_PMO_TASK_CODE_MAX).optional(),
+      title: z.string().trim().min(1).max(BOT_PMO_TASK_TITLE_MAX),
+      description: z.string().max(BOT_PMO_TASK_DESC_MAX).optional(),
+      status: BotPmoTaskStatusInputSchema.optional(),
       assigneeBotId: z.string().min(1).nullable().optional(),
       repoId: z.string().min(1).nullable().optional(),
-      branch: z.string().max(BOT_GROUP_TASK_BRANCH_MAX).nullable().optional()
+      branch: z.string().max(BOT_PMO_TASK_BRANCH_MAX).nullable().optional(),
+      worktreePath: z.string().max(BOT_PMO_TASK_WORKTREE_PATH_MAX).nullable().optional()
     }),
     z.object({
       kind: z.literal('delegate_handoff'),
@@ -157,13 +196,14 @@ export const BotPmoTaskCreateParams = lazyZodSchema(() =>
   z.object({
     callerSessionId: z.string().min(1).optional(),
     groupId: z.string().min(1),
-    code: z.string().max(BOT_GROUP_TASK_CODE_MAX).optional(),
-    title: z.string().trim().min(1).max(BOT_GROUP_TASK_TITLE_MAX),
-    description: z.string().max(BOT_GROUP_TASK_DESC_MAX).optional(),
-    status: BotGroupTaskStatusSchema.optional(),
+    code: z.string().max(BOT_PMO_TASK_CODE_MAX).optional(),
+    title: z.string().trim().min(1).max(BOT_PMO_TASK_TITLE_MAX),
+    description: z.string().max(BOT_PMO_TASK_DESC_MAX).optional(),
+    status: BotPmoTaskStatusInputSchema.optional(),
     assigneeBotId: z.string().min(1).nullable().optional(),
     repoId: z.string().min(1).nullable().optional(),
-    branch: z.string().max(BOT_GROUP_TASK_BRANCH_MAX).nullable().optional()
+    branch: z.string().max(BOT_PMO_TASK_BRANCH_MAX).nullable().optional(),
+    worktreePath: z.string().max(BOT_PMO_TASK_WORKTREE_PATH_MAX).nullable().optional()
   })
 )
 
@@ -172,13 +212,15 @@ export const BotPmoTaskUpdateParams = lazyZodSchema(() =>
     callerSessionId: z.string().min(1).optional(),
     groupId: z.string().min(1),
     taskId: z.string().min(1),
-    code: z.string().max(BOT_GROUP_TASK_CODE_MAX).optional(),
-    title: z.string().trim().min(1).max(BOT_GROUP_TASK_TITLE_MAX).optional(),
-    description: z.string().max(BOT_GROUP_TASK_DESC_MAX).nullable().optional(),
-    status: BotGroupTaskStatusSchema.optional(),
+    code: z.string().max(BOT_PMO_TASK_CODE_MAX).optional(),
+    title: z.string().trim().min(1).max(BOT_PMO_TASK_TITLE_MAX).optional(),
+    description: z.string().max(BOT_PMO_TASK_DESC_MAX).nullable().optional(),
+    status: BotPmoTaskStatusInputSchema.optional(),
+    note: z.string().max(BOT_APPROVAL_NOTE_MAX).optional(),
     assigneeBotId: z.string().min(1).nullable().optional(),
     repoId: z.string().min(1).nullable().optional(),
-    branch: z.string().max(BOT_GROUP_TASK_BRANCH_MAX).nullable().optional()
+    branch: z.string().max(BOT_PMO_TASK_BRANCH_MAX).nullable().optional(),
+    worktreePath: z.string().max(BOT_PMO_TASK_WORKTREE_PATH_MAX).nullable().optional()
   })
 )
 

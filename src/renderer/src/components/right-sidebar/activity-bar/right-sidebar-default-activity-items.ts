@@ -1,6 +1,7 @@
 import {
   Activity,
   Files,
+  FileText,
   GitBranch,
   House,
   ListChecks,
@@ -21,6 +22,7 @@ export function getDefaultRightSidebarActivityItems({
   portsShortcut,
   isBot = false,
   showsHomeTab = isBot,
+  showsGroupBriefTab = false,
   needsYou = 0,
   connectorsNeedingOwner = 0,
   showsPeopleTab = false
@@ -32,6 +34,7 @@ export function getDefaultRightSidebarActivityItems({
   portsShortcut: string
   isBot?: boolean
   showsHomeTab?: boolean
+  showsGroupBriefTab?: boolean
   needsYou?: number
   connectorsNeedingOwner?: number
   /** The owner's window on the host of a shared-capable agent: who has access, and their workspaces. */
@@ -65,6 +68,18 @@ export function getDefaultRightSidebarActivityItems({
           }
         : {})
     },
+    ...(showsGroupBriefTab
+      ? [
+          {
+            id: 'bot-group-brief' as const,
+            icon: FileText,
+            title: t('bots.groups.projectRoom.briefTab', 'Project brief'),
+            shortcut: '',
+            groupHomeOnly: true,
+            labeledTab: true
+          }
+        ]
+      : []),
     {
       id: 'bot-connectors',
       icon: Plug,

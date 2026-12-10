@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
 import type { BotGroup } from '../../shared/bots/bot-group'
+import { botItemEventId, type BotItem } from '../../shared/bots/bot-items'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -18,7 +19,8 @@ import {
 } from './bot-approvals-store'
 import { readBotGroupProjectBrief } from './bot-group-project-brief'
 import { runtimeBotGroups } from './bot-group-runtime'
-import { listGroupTasks } from './bot-group-tasks-store'
+import type { BotItemRecord } from './bot-items-schema'
+import { BotItemsStore } from './bot-items-store'
 import { listRecentBotDelegations } from './bot-org-sync'
 
 const testState = vi.hoisted(() => ({ botsRoot: '' }))
@@ -28,6 +30,15 @@ vi.mock('./bot-home', async (load) => {
   return {
     ...actual,
     botsRootFolder: () => testState.botsRoot
+  }
+})
+
+vi.mock('./bot-mail-chat', async (load) => {
+  const actual = await load<Record<string, unknown>>()
+  return {
+    ...actual,
+    botHomeMailSession: async (_runtime: unknown, bot: { chatSessionId?: string; id: string }) =>
+      bot.chatSessionId ?? `home-${bot.id}`
   }
 })
 
@@ -80,8 +91,38 @@ function makeGroup(overrides: Partial<BotGroup> = {}): BotGroup {
   }
 }
 
+function toWireView(store: BotItemsStore, record: BotItemRecord): BotItem {
+  const links = store.links(record.uid)
+  return {
+    uid: record.uid,
+    number: record.number,
+    owner: { botId: record.ownerBotId, name: record.ownerBotId },
+    title: record.title,
+    description: record.description,
+    doneMeans: record.doneMeans,
+    status: record.status,
+    chat: { id: record.chatId, kind: record.source.kind, title: record.source.title },
+    madeBy: record.madeBy ? { ...record.madeBy, name: null } : null,
+    question: null,
+    closeNote: record.closeNote,
+    wait: null,
+    links: links.map((link) =>
+      link.kind === 'file' ? { kind: 'file', ref: link.ref } : { kind: 'url', ref: link.ref }
+    ),
+    version: record.version,
+    lastEventId: botItemEventId(record.lastEventId),
+    othersLastEventId: botItemEventId(record.lastEventId),
+    snoozedUntil: record.snoozedUntil,
+    lastActivityAt: record.lastActivityAt,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    closedAt: record.closedAt
+  }
+}
+
 describe('bot approvals store, executor & PMO RPCs', () => {
   let db: OrchestrationDb
+  let itemStore: BotItemsStore
   let tempDir: string
   let bots: Bot[]
   let arrived: { to: string; type: string }[]
@@ -92,6 +133,7 @@ describe('bot approvals store, executor & PMO RPCs', () => {
     tempDir = mkdtempSync(join(tmpdir(), 'orca-approvals-'))
     testState.botsRoot = tempDir
     db = new OrchestrationDb(':memory:')
+    itemStore = BotItemsStore.open(':memory:')
     arrived = []
     approvalsChangedCount = 0
     bots = [
@@ -105,6 +147,24 @@ describe('bot approvals store, executor & PMO RPCs', () => {
         enabled: () => true,
         assertEnabled: () => {},
         list: () => bots
+      },
+      botItems: {
+        store: () => itemStore,
+        chatRootOf: (sid: string) => sid,
+        chatTitleOf: () => null,
+        chatSource: (
+          bot: Bot,
+          chatId: string,
+          _root: (id: string) => string,
+          title: string | null
+        ) =>
+          chatId === bot.chatSessionId
+            ? { kind: 'home' as const, title: 'Home Chat' }
+            : { kind: 'chat' as const, title },
+        views: async (records: readonly BotItemRecord[]) =>
+          records.map((rec) => toWireView(itemStore, rec)),
+        changed: () => {},
+        sendOwedMail: async () => {}
       },
       listRepos: () => [],
       notifyBotGroupsChanged: () => {},
@@ -120,6 +180,7 @@ describe('bot approvals store, executor & PMO RPCs', () => {
   })
 
   afterEach(() => {
+    itemStore.dispose()
     db.close()
     rmSync(tempDir, { recursive: true, force: true })
   })
@@ -162,11 +223,11 @@ describe('bot approvals store, executor & PMO RPCs', () => {
       resolveBotApproval(runtime, { approvalId: addReq.id, decision: 'approve' }, tempDir)
     ).rejects.toThrow('bot_approval_already_resolved')
 
-    // 2. create_group_task -> approve creates task in tasks.json
+    // 2. create_group_task -> approve creates a native BotItem (#1) scoped to group chat
     const taskReq = await createBotApproval(
       {
         kind: 'create_group_task',
-        title: 'Create task [OPC-1]: Build Inbox',
+        title: 'Create task: Build Inbox',
         summary: 'Assignee: Linus',
         requesterBotId: 'bot-pmo',
         requesterBotName: 'PMO',
@@ -175,10 +236,10 @@ describe('bot approvals store, executor & PMO RPCs', () => {
         payload: {
           kind: 'create_group_task',
           groupId: group.id,
-          code: 'OPC-1',
           title: 'Build Inbox',
           assigneeBotId: 'bot-dev',
-          branch: 'feat/opc-1'
+          branch: 'feat/opc-1',
+          worktreePath: '/tmp/wt-opc-1'
         }
       },
       tempDir
@@ -189,8 +250,17 @@ describe('bot approvals store, executor & PMO RPCs', () => {
       tempDir
     )
     expect(taskDone.status).toBe('approved')
-    const listedTasks = await listGroupTasks(groups, group.id, tempDir)
-    expect(listedTasks.tasks.some((task) => task.code === 'OPC-1')).toBe(true)
+    expect(taskDone.executionSummary).toContain('#1')
+    const createdItem = itemStore.byNumber(1)
+    expect(createdItem).toMatchObject({
+      ownerBotId: 'bot-dev',
+      chatId: 'bot-group-member-dev',
+      title: 'Build Inbox'
+    })
+    expect(createdItem?.description).toContain('Branch: feat/opc-1')
+    expect(itemStore.links(createdItem!.uid)).toEqual([
+      expect.objectContaining({ kind: 'file', ref: '/tmp/wt-opc-1' })
+    ])
 
     // 3. delegate_handoff -> approve delivers handoff into OrchestrationDb
     const handoffReq = await createBotApproval(
@@ -290,7 +360,7 @@ describe('bot approvals store, executor & PMO RPCs', () => {
     expect((await listBotApprovals({ status: 'all' }, tempDir)).pendingCount).toBe(0)
   })
 
-  it('enforces PMO exclusive PROJECT.md writes, approval modes, and ownerOnly gate', async () => {
+  it('enforces PMO exclusive PROJECT.md writes, approval modes, #N/UID updates, and ownerOnly gate', async () => {
     const groups = runtimeBotGroups(runtime)
     groups.store.put(makeGroup({ pmoApprovalMode: 'approve' }))
 
@@ -332,7 +402,7 @@ describe('bot approvals store, executor & PMO RPCs', () => {
       (await readBotGroupProjectBrief(groups.store.get('group-1'), tempDir)).content
     ).toContain('# Onepage')
 
-    // In 'approve' mode, PMO task create queues in Inbox rather than mutating tasks directly.
+    // In 'approve' mode, PMO task create queues in Inbox rather than mutating native BotItems directly.
     const queuedTask = await invoke(
       'bots.pmo.task.create',
       {
@@ -344,7 +414,7 @@ describe('bot approvals store, executor & PMO RPCs', () => {
       cliCtx
     )
     expect(queuedTask).toMatchObject({ mode: 'approve', queued: true })
-    expect((await listGroupTasks(groups, 'group-1', tempDir)).tasks).toHaveLength(0)
+    expect(itemStore.byNumber(1)).toBeNull()
 
     const pending = await listBotApprovals({ status: 'pending' }, tempDir)
     expect(pending.approvals).toHaveLength(1)
@@ -356,9 +426,67 @@ describe('bot approvals store, executor & PMO RPCs', () => {
     ).rejects.toThrow()
 
     await invoke('bots.approvals.resolve', { approvalId, decision: 'approve' }, desktopCtx)
-    expect((await listGroupTasks(groups, 'group-1', tempDir)).tasks).toHaveLength(1)
+    const itemOne = itemStore.byNumber(1)
+    expect(itemOne).toMatchObject({ number: 1, title: 'Audit logs', status: 'planned' })
 
-    // In 'auto' mode, PMO addMembers executes immediately without queuing.
+    // PMO task update works with `#1`, `1`, and `uid` (including reassign and worktree link).
+    await invoke(
+      'bots.pmo.task.update',
+      {
+        callerSessionId: 'bot-group-member-pmo',
+        groupId: 'group-1',
+        taskId: '#1',
+        status: 'in_progress',
+        title: 'Audit logs v2',
+        worktreePath: '/tmp/wt-audit'
+      },
+      cliCtx
+    )
+    expect(itemStore.byNumber(1)).toMatchObject({ status: 'working', title: 'Audit logs v2' })
+    expect(itemStore.links(itemOne!.uid)).toEqual([
+      expect.objectContaining({ kind: 'file', ref: '/tmp/wt-audit' })
+    ])
+
+    await invoke(
+      'bots.pmo.task.update',
+      {
+        callerSessionId: 'bot-group-member-pmo',
+        groupId: 'group-1',
+        taskId: '1',
+        assigneeBotId: 'bot-pmo'
+      },
+      cliCtx
+    )
+    expect(itemStore.byNumber(1)?.ownerBotId).toBe('bot-pmo')
+
+    await invoke(
+      'bots.pmo.task.update',
+      {
+        callerSessionId: 'bot-group-member-pmo',
+        groupId: 'group-1',
+        taskId: itemOne!.uid,
+        status: 'done',
+        note: 'Verified'
+      },
+      cliCtx
+    )
+    expect(itemStore.byNumber(1)).toMatchObject({ status: 'done', closeNote: 'Verified' })
+
+    // Non-PMO member is refused when calling bots.pmo.task.update.
+    await expect(
+      invoke(
+        'bots.pmo.task.update',
+        {
+          callerSessionId: 'bot-group-member-dev',
+          groupId: 'group-1',
+          taskId: '#1',
+          status: 'working'
+        },
+        cliCtx
+      )
+    ).rejects.toThrow('bot_pmo_forbidden')
+
+    // In 'auto' mode, PMO addMembers & task create execute immediately without queuing.
     groups.store.put(makeGroup({ revision: 2, pmoApprovalMode: 'auto' }))
     const autoMembers = await invoke(
       'bots.pmo.addMembers',
@@ -371,5 +499,22 @@ describe('bot approvals store, executor & PMO RPCs', () => {
     )
     expect(autoMembers).toMatchObject({ mode: 'auto', executed: true })
     expect(groups.store.get('group-1').members.map((m) => m.botId)).toContain('bot-qa')
+
+    const autoTask = await invoke(
+      'bots.pmo.task.create',
+      {
+        callerSessionId: 'bot-group-member-pmo',
+        groupId: 'group-1',
+        title: 'Direct native task',
+        status: 'working',
+        assigneeBotId: 'bot-dev'
+      },
+      cliCtx
+    )
+    expect(autoTask).toMatchObject({
+      mode: 'auto',
+      executed: true,
+      item: { number: 2, title: 'Direct native task', status: 'working' }
+    })
   })
 })

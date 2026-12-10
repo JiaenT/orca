@@ -19,8 +19,12 @@ import { eventRecordOf } from './bot-items-rows'
 import { BotItemNeedsYouCounts } from './bot-item-needs-you-counts'
 import {
   assertBotItemAddable,
+  assertBotItemLinkRoom,
+  assertBotItemText,
+  linkWords,
   uniqueBotItemLinks,
   type BotItemAddInput,
+  type BotItemLinkInput,
   type BotItemOwnerActor,
   type BotItemWriteOutcome
 } from './bot-items-input'
@@ -113,6 +117,90 @@ export class BotItemsStore extends BotItemsOwner {
     const links = uniqueBotItemLinks(input.links)
     assertBotItemAddable({ ...input, links })
     return this.transaction(() => this.insertItem({ ...input, links }, actor, now, wake))
+  }
+
+  /** Edits native item text fields and/or attaches new links as the human owner. */
+  ownerEdit(
+    uid: string,
+    changes: {
+      title?: string
+      description?: string | null
+      doneMeans?: string | null
+      links?: readonly BotItemLinkInput[]
+    },
+    actor: BotItemOwnerActor,
+    now = Date.now()
+  ): BotItemWriteOutcome {
+    if (changes.title !== undefined) {
+      assertBotItemText('title', changes.title)
+      if (!changes.title.trim()) {
+        throw new BotItemError('invalid_argument', 'An item needs a title.')
+      }
+    }
+    if (typeof changes.description === 'string') {
+      assertBotItemText('description', changes.description)
+    }
+    if (typeof changes.doneMeans === 'string') {
+      assertBotItemText('doneMeans', changes.doneMeans)
+    }
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      const fields: Partial<
+        Record<'title' | 'description' | 'doneMeans', { from: string | null; to: string | null }>
+      > = {}
+      const candidates = {
+        title: changes.title?.trim(),
+        description:
+          changes.description === undefined
+            ? undefined
+            : changes.description === null || changes.description === ''
+              ? null
+              : changes.description,
+        doneMeans:
+          changes.doneMeans === undefined
+            ? undefined
+            : changes.doneMeans === null || changes.doneMeans === ''
+              ? null
+              : changes.doneMeans
+      }
+      for (const field of ['title', 'description', 'doneMeans'] as const) {
+        const nextVal = candidates[field]
+        if (nextVal !== undefined && nextVal !== item[field]) {
+          fields[field] = { from: item[field], to: nextVal }
+        }
+      }
+      let eventId: number | null = null
+      if (Object.keys(fields).length > 0) {
+        const nextTitle = fields.title ? fields.title.to : item.title
+        const nextDesc = fields.description ? fields.description.to : item.description
+        const nextDoneMeans = fields.doneMeans ? fields.doneMeans.to : item.doneMeans
+        this.db
+          .prepare('UPDATE items SET title = ?, description = ?, done_means = ? WHERE uid = ?')
+          .run(nextTitle ?? item.title, nextDesc, nextDoneMeans, item.uid)
+        eventId = this.appendEvent(uid, 'edited', actor, { fields }, true, now)
+      }
+      if (changes.links && changes.links.length > 0) {
+        const existing = this.links(uid)
+        const existingKeys = new Set(existing.map(linkWords))
+        const fresh = uniqueBotItemLinks(changes.links).filter(
+          (entry) => !existingKeys.has(linkWords(entry))
+        )
+        if (fresh.length > 0) {
+          assertBotItemLinkRoom(existing.length, fresh.length)
+          const linkEventId = this.appendEvent(
+            uid,
+            'linked',
+            actor,
+            { links: fresh.map(linkWords) },
+            true,
+            now
+          )
+          this.insertLinks(uid, fresh, linkEventId)
+          eventId = linkEventId
+        }
+      }
+      return eventId === null ? { uid, eventId: null, unchanged: true } : { uid, eventId }
+    })
   }
 
   shrinkMemory(): void {

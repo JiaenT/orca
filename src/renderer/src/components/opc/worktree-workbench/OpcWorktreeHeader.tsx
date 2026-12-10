@@ -107,10 +107,10 @@ export function OpcWorktreeHeader({
         {primaryTask ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <Badge variant="compactOutline">
-              <span className="font-mono tabular-nums">{primaryTask.task.code}</span>
+              <span className="font-mono tabular-nums">{primaryTask.item.code}</span>
             </Badge>
             <span className="min-w-0 truncate text-xs font-medium text-foreground">
-              {primaryTask.task.title}
+              {primaryTask.item.title}
             </span>
             {primaryTask.assignee ? (
               <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex">
@@ -122,17 +122,19 @@ export function OpcWorktreeHeader({
                 <span className="max-w-24 truncate">{primaryTask.assignee.name}</span>
               </span>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost-muted"
-              size="xs"
-              onClick={() => onOpenGroup(primaryTask.groupId)}
-            >
-              <span className="hidden sm:inline">
-                {t('opc.worktree.openProjectRoom', 'Open room')}
-              </span>
-              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
-            </Button>
+            {primaryTask.groupId ? (
+              <Button
+                type="button"
+                variant="ghost-muted"
+                size="xs"
+                onClick={() => onOpenGroup(primaryTask.groupId!)}
+              >
+                <span className="hidden sm:inline">
+                  {t('opc.worktree.openProjectRoom', 'Open room')}
+                </span>
+                <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
+              </Button>
+            ) : null}
           </div>
         ) : snapshot.candidateGroups.length > 0 ? (
           <Button type="button" variant="outline" size="xs" onClick={onOpenLinkTask}>

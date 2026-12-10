@@ -174,6 +174,16 @@ const ADD = defineMethod({
 
     const status = params.status ?? 'planned'
     const wake = params.wake ?? status === 'working'
+    const cleanDesc = params.description?.trim()
+    const cleanBranch = params.branch?.trim()
+    const description =
+      cleanBranch && !(cleanDesc && cleanDesc.includes(cleanBranch))
+        ? cleanDesc
+          ? `${cleanDesc}\n\nBranch: ${cleanBranch}`
+          : `Branch: ${cleanBranch}`
+        : cleanDesc
+    const cleanWorktreePath = params.worktreePath?.trim()
+    const links = cleanWorktreePath ? [{ kind: 'file' as const, ref: cleanWorktreePath }] : []
     const store = botItems.store()
     const outcome = await store.ownerAdd(
       {
@@ -181,10 +191,10 @@ const ADD = defineMethod({
         chatId,
         source,
         title: params.title.trim(),
-        ...(params.description?.trim() ? { description: params.description.trim() } : {}),
+        ...(description ? { description } : {}),
         ...(params.doneMeans?.trim() ? { doneMeans: params.doneMeans.trim() } : {}),
         status,
-        links: []
+        links
       },
       actor,
       wake

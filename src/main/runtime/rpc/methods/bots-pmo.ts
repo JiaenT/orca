@@ -11,7 +11,7 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { createBotApproval } from '../../../bots/bot-approvals-store'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
-import { createGroupTask, updateGroupTask } from '../../../bots/bot-group-tasks-store'
+import { createNativeGroupBotItem, updateNativeGroupBotItem } from '../../../bots/bot-pmo-items'
 import { defineMethod, InvalidArgumentError, notShared } from '../core'
 import {
   assertGroupPmoCaller,
@@ -112,24 +112,31 @@ export const BOT_PMO_METHODS = [
     ...notShared('workspace'),
     params: BotPmoTaskCreateParams,
     handler: async (params, context) => {
-      const { groups, group, callerBot } = assertGroupPmoCaller(
+      const { group, callerBot } = assertGroupPmoCaller(
         params.groupId,
         params.callerSessionId,
         context
       )
       const mode = effectiveBotGroupPmoApprovalMode(group)
       if (mode === 'auto') {
-        const result = await createGroupTask(groups, {
-          groupId: group.id,
-          ...(params.code ? { code: params.code } : {}),
-          title: params.title,
-          ...(params.description ? { description: params.description } : {}),
-          status: params.status ?? 'todo',
-          assigneeBotId: params.assigneeBotId ?? null,
-          repoId: params.repoId ?? null,
-          branch: params.branch ?? null
-        })
-        return { mode, executed: true, task: result.task }
+        const callerMember = group.members.find((member) => member.botId === callerBot.id)
+        const callerChatId = context.runtime.botItems.chatRootOf(
+          callerMember?.sessionId ?? params.callerSessionId ?? group.id
+        )
+        const { item } = await createNativeGroupBotItem(
+          context.runtime,
+          group,
+          {
+            title: params.title,
+            description: params.description,
+            status: params.status,
+            assigneeBotId: params.assigneeBotId,
+            branch: params.branch,
+            worktreePath: params.worktreePath
+          },
+          { madeBy: { botId: callerBot.id, chatId: callerChatId } }
+        )
+        return { mode, executed: true, item }
       }
       const assigneeName = params.assigneeBotId
         ? context.runtime.bots.list().find((bot) => bot.id === params.assigneeBotId)?.name
@@ -137,7 +144,8 @@ export const BOT_PMO_METHODS = [
       const summaryParts = [
         params.description?.trim(),
         assigneeName ? `Assignee: ${assigneeName}` : null,
-        params.branch ? `Branch: ${params.branch}` : null
+        params.branch ? `Branch: ${params.branch}` : null,
+        params.worktreePath ? `Worktree: ${params.worktreePath}` : null
       ].filter(Boolean)
       const approval = await createBotApproval({
         kind: 'create_group_task',
@@ -162,7 +170,8 @@ export const BOT_PMO_METHODS = [
           ...(params.status ? { status: params.status } : {}),
           ...(params.assigneeBotId !== undefined ? { assigneeBotId: params.assigneeBotId } : {}),
           ...(params.repoId !== undefined ? { repoId: params.repoId } : {}),
-          ...(params.branch !== undefined ? { branch: params.branch } : {})
+          ...(params.branch !== undefined ? { branch: params.branch } : {}),
+          ...(params.worktreePath !== undefined ? { worktreePath: params.worktreePath } : {})
         }
       })
       context.runtime.notifyBotApprovalsChanged?.()
@@ -174,23 +183,17 @@ export const BOT_PMO_METHODS = [
     ...notShared('workspace'),
     params: BotPmoTaskUpdateParams,
     handler: async (params, context) => {
-      const { groups, group } = assertGroupPmoCaller(
-        params.groupId,
-        params.callerSessionId,
-        context
-      )
-      const result = await updateGroupTask(groups, {
-        groupId: group.id,
+      const { group } = assertGroupPmoCaller(params.groupId, params.callerSessionId, context)
+      return updateNativeGroupBotItem(context.runtime, group, {
         taskId: params.taskId,
-        ...(params.code !== undefined ? { code: params.code } : {}),
         ...(params.title !== undefined ? { title: params.title } : {}),
         ...(params.description !== undefined ? { description: params.description } : {}),
         ...(params.status !== undefined ? { status: params.status } : {}),
+        ...(params.note !== undefined ? { note: params.note } : {}),
         ...(params.assigneeBotId !== undefined ? { assigneeBotId: params.assigneeBotId } : {}),
-        ...(params.repoId !== undefined ? { repoId: params.repoId } : {}),
-        ...(params.branch !== undefined ? { branch: params.branch } : {})
+        ...(params.branch !== undefined ? { branch: params.branch } : {}),
+        ...(params.worktreePath !== undefined ? { worktreePath: params.worktreePath } : {})
       })
-      return { task: result.task }
     }
   })
 ]

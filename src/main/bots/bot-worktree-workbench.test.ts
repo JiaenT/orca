@@ -11,7 +11,7 @@ import { buildRegistry, isStreamingMethod, type RpcContext } from '../runtime/rp
 import { BOT_WORKTREE_WORKBENCH_METHODS } from '../runtime/rpc/methods/bots-worktree-workbench'
 import { createBotApproval } from './bot-approvals-store'
 import { runtimeBotGroups } from './bot-group-runtime'
-import { createGroupTask } from './bot-group-tasks-store'
+import { BotItemsStore } from './bot-items-store'
 import { buildBotWorktreeWorkbench } from './bot-worktree-workbench'
 
 const testState = vi.hoisted(() => ({ botsRoot: '' }))
@@ -65,6 +65,7 @@ function makeGroup(overrides: Partial<BotGroup> = {}): BotGroup {
 
 describe('bot worktree workbench aggregation & RPC', () => {
   let db: OrchestrationDb
+  let itemStore: BotItemsStore
   let tempDir: string
   let bots: Bot[]
   let runtime: OrcaRuntimeService
@@ -73,6 +74,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
     tempDir = mkdtempSync(join(tmpdir(), 'orca-wt-workbench-'))
     testState.botsRoot = tempDir
     db = new OrchestrationDb(':memory:')
+    itemStore = BotItemsStore.open(':memory:')
     bots = [
       makeBot({ id: 'bot-313', name: '313', title: 'Engineer' }),
       makeBot({ id: 'bot-neon', name: 'Neon', title: 'Reviewer', agent: 'gemini' })
@@ -84,6 +86,10 @@ describe('bot worktree workbench aggregation & RPC', () => {
         assertEnabled: () => {},
         list: () => bots
       },
+      botItems: {
+        store: () => itemStore,
+        chatRootOf: (sid: string) => sid
+      },
       listRepos: () => [{ id: 'repo-bs', displayName: 'big_smart', path: '/tmp/big_smart' }],
       notifyBotGroupsChanged: () => {}
     }
@@ -92,11 +98,12 @@ describe('bot worktree workbench aggregation & RPC', () => {
   })
 
   afterEach(() => {
+    itemStore.dispose()
     db.close()
     rmSync(tempDir, { recursive: true, force: true })
   })
 
-  it('aggregates linked tasks, scoped sessions, messages, approvals, and excludes unrelated history', async () => {
+  it('aggregates linked native BotItems, scoped sessions, messages, approvals, and excludes unrelated history', async () => {
     const groups = runtimeBotGroups(runtime)
     groups.store.put(makeGroup())
     groups.store.put(
@@ -109,39 +116,39 @@ describe('bot worktree workbench aggregation & RPC', () => {
       })
     )
 
-    await createGroupTask(
-      groups,
+    itemStore.ownerAdd(
       {
-        groupId: 'group-bs',
-        code: 'BS-1',
+        ownerBotId: 'bot-313',
+        chatId: 'bot-group-member-313',
+        source: { kind: 'chat', title: 'bigsmart 项目群' },
         title: 'Retry timeout fix',
-        status: 'in_progress',
-        assigneeBotId: 'bot-313',
-        repoId: 'repo-bs',
-        worktreeId: 'wt-bs-1',
-        worktreePath: '/tmp/big_smart/.worktrees/feat-bs-1/',
-        branch: 'feat/bs-1'
+        description: 'Branch: feat/bs-1',
+        status: 'working',
+        links: [{ kind: 'file', ref: '/tmp/big_smart/.worktrees/feat-bs-1/' }]
       },
-      tempDir
+      { kind: 'owner' },
+      false,
+      100
     )
-    await createGroupTask(
-      groups,
+    itemStore.ownerAdd(
       {
-        groupId: 'group-bs',
-        code: 'BS-2',
+        ownerBotId: 'bot-neon',
+        chatId: 'bot-group-member-neon',
+        source: { kind: 'chat', title: 'bigsmart 项目群' },
         title: 'Main branch docs',
-        status: 'todo',
-        repoId: 'repo-bs',
-        branch: 'main'
+        status: 'planned',
+        links: []
       },
-      tempDir
+      { kind: 'owner' },
+      false,
+      150
     )
 
     groups.store.append({
       id: 'msg-match',
       groupId: 'group-bs',
       author: { kind: 'owner' },
-      text: '@313 请在 BS-1 上补充重试测试',
+      text: '@313 请在 #1 上补充重试测试',
       createdAt: 200,
       turns: [
         {
@@ -151,7 +158,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
           avatar: null,
           agent: 'claude',
           sessionId: 'bot-group-member-313',
-          reply: '已修复 BS-1，单元测试通过',
+          reply: '已修复 #1，单元测试通过',
           outcome: 'success'
         }
       ]
@@ -168,7 +175,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
     await createBotApproval(
       {
         kind: 'decision',
-        title: 'Approve BS-1 rollout',
+        title: 'Approve #1 rollout',
         summary: 'Ready on feat/bs-1',
         requesterBotId: 'bot-313',
         requesterBotName: '313',
@@ -177,7 +184,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
         payload: {
           kind: 'decision',
           groupId: 'group-bs',
-          question: 'Merge BS-1?'
+          question: 'Merge #1?'
         }
       },
       tempDir
@@ -222,7 +229,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
               state: 'settled',
               outcome: 'success',
               at: 500,
-              prompt: 'Fix BS-1',
+              prompt: 'Fix #1',
               reply: 'Done'
             },
             updatedAt: 500,
@@ -261,7 +268,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
     )
 
     expect(snapshot.branch).toBe('feat/bs-1')
-    expect(snapshot.linkedTasks.map((entry) => entry.task.code)).toEqual(['BS-1'])
+    expect(snapshot.linkedTasks.map((entry) => entry.item.code)).toEqual(['#1'])
     expect(snapshot.candidateGroups.map((group) => [group.id, group.repoMatched])).toEqual([
       ['group-bs', true],
       ['group-other', false]
@@ -271,7 +278,7 @@ describe('bot worktree workbench aggregation & RPC', () => {
     expect(snapshot.sessions[0]?.status).toBe('running')
     expect(snapshot.groupMessages.map((m) => m.id)).toEqual(['msg-match'])
     expect(snapshot.groupMessages[0]?.turnReplies).toHaveLength(1)
-    expect(snapshot.approvals.map((a) => a.title)).toEqual(['Approve BS-1 rollout'])
+    expect(snapshot.approvals.map((a) => a.title)).toEqual(['Approve #1 rollout'])
     expect(snapshot.delegations.map((d) => d.messageId)).toEqual(['del-match'])
   })
 

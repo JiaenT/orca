@@ -4,7 +4,13 @@
 import type { BotItemsCallWrap, BotItemsOp, BotItemsRemote } from './bot-items-ops'
 import type { BotItemWriteRevisions } from './bot-item-write-revisions'
 
-type BotItemsDispatchLinkBehavior = 'neutral' | 'write' | 'add' | 'link' | 'linkStartedWorker'
+type BotItemsDispatchLinkBehavior =
+  | 'neutral'
+  | 'write'
+  | 'add'
+  | 'link'
+  | 'ownerEdit'
+  | 'linkStartedWorker'
 
 const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   // Reads
@@ -58,6 +64,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   // Writes that insert rows into item_links
   add: 'add',
   ownerAdd: 'add',
+  ownerEdit: 'ownerEdit',
   link: 'link',
   linkStartedWorker: 'linkStartedWorker'
 }
@@ -84,8 +91,8 @@ function extractAddedDispatchRefs(
   if (!args) {
     return []
   }
-  if (behavior === 'add') {
-    const input = args[0]
+  if (behavior === 'add' || behavior === 'ownerEdit') {
+    const input = args[behavior === 'add' ? 0 : 1]
     return typeof input === 'object' && input !== null && 'links' in input
       ? extractDispatchRefsFromLinks(input.links)
       : []

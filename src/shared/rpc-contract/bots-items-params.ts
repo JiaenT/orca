@@ -314,7 +314,9 @@ export const BotItemsOwnerAdd = lazyZodSchema(() =>
     doneMeans: OptionalString,
     status: z.enum(['planned', 'working']).optional(),
     wake: OptionalBoolean,
-    groupId: OptionalString
+    groupId: OptionalString,
+    worktreePath: OptionalString,
+    branch: OptionalString
   })
 )
 

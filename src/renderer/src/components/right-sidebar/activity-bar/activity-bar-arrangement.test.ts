@@ -247,4 +247,35 @@ describe('activity bar arrangement', () => {
       'vault'
     ])
   })
+
+  it('shows Home and Project brief tabs only for bot group home workspaces', () => {
+    const groupDefaults = getDefaultRightSidebarActivityItems({
+      t: translate,
+      explorerShortcut: '',
+      sourceControlShortcut: '',
+      checksShortcut: '',
+      portsShortcut: '',
+      showsHomeTab: true,
+      showsGroupBriefTab: true
+    })
+    const groupItems = getVisibleRightSidebarActivityItems(groupDefaults, {
+      isFolder: true,
+      isFolderWorkspace: true,
+      hasRemoteHost: false,
+      isBot: false,
+      isGroupHome: true,
+      hasChatWorkers: false
+    })
+    expect(groupItems.map((item) => item.id)).toEqual(['bot-activity', 'bot-group-brief'])
+
+    const workspaceItems = getVisibleRightSidebarActivityItems(groupDefaults, {
+      isFolder: false,
+      isFolderWorkspace: false,
+      hasRemoteHost: false,
+      isBot: false,
+      isGroupHome: false,
+      hasChatWorkers: false
+    })
+    expect(workspaceItems.map((item) => item.id)).not.toContain('bot-group-brief')
+  })
 })

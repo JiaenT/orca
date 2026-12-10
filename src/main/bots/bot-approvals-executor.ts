@@ -10,7 +10,7 @@ import {
 } from './bot-approvals-notices'
 import { getBotApproval, updateBotApproval } from './bot-approvals-store'
 import { runtimeBotGroups } from './bot-group-runtime'
-import { createGroupTask } from './bot-group-tasks-store'
+import { createNativeGroupBotItem } from './bot-pmo-items'
 import { botRequestPayload, type BotRequestRecord } from './bot-request-view'
 
 export { appendGroupApprovalNotice, notifyBotOfApprovalOutcome } from './bot-approvals-notices'
@@ -53,26 +53,26 @@ async function executeAddGroupMembers(
 async function executeCreateGroupTask(
   runtime: OrcaRuntimeService,
   record: BotApprovalRecord,
-  payload: Extract<BotApprovalPayload, { kind: 'create_group_task' }>,
-  botsRoot?: string
+  payload: Extract<BotApprovalPayload, { kind: 'create_group_task' }>
 ): Promise<string> {
   const groups = runtimeBotGroups(runtime)
   const group = groups.store.get(payload.groupId)
-  const { task } = await createGroupTask(
-    groups,
+  const requesterMember = group.members.find((member) => member.botId === record.requesterBotId)
+  const requesterChatId = runtime.botItems.chatRootOf(requesterMember?.sessionId ?? group.id)
+  const { item } = await createNativeGroupBotItem(
+    runtime,
+    group,
     {
-      groupId: payload.groupId,
-      ...(payload.code ? { code: payload.code } : {}),
       title: payload.title,
-      ...(payload.description ? { description: payload.description } : {}),
-      status: payload.status ?? 'todo',
-      assigneeBotId: payload.assigneeBotId ?? null,
-      repoId: payload.repoId ?? null,
-      branch: payload.branch ?? null
+      description: payload.description,
+      status: payload.status,
+      assigneeBotId: payload.assigneeBotId,
+      branch: payload.branch,
+      worktreePath: payload.worktreePath
     },
-    botsRoot
+    { madeBy: { botId: record.requesterBotId, chatId: requesterChatId } }
   )
-  const summary = `Approved: created task [${task.code}] ${task.title}.`
+  const summary = `Approved: created task #${item.number} ${item.title}.`
   await appendGroupApprovalNotice(runtime, group.id, record, 'approved', summary)
   return summary
 }
@@ -216,12 +216,7 @@ export async function resolveBotApproval(
           executionSummary = await executeAddGroupMembers(runtime, current, current.payload)
           break
         case 'create_group_task':
-          executionSummary = await executeCreateGroupTask(
-            runtime,
-            current,
-            current.payload,
-            botsRoot
-          )
+          executionSummary = await executeCreateGroupTask(runtime, current, current.payload)
           break
         case 'delegate_handoff':
           executionSummary = await executeDelegateHandoff(runtime, current, current.payload)

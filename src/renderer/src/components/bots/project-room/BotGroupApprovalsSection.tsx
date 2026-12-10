@@ -19,7 +19,7 @@ export function BotGroupApprovalsSection({ group }: { group: BotGroup }): React.
   }
 
   return (
-    <section className="space-y-2 p-3">
+    <section className="space-y-2 rounded-md border border-border/60 bg-background/45 px-2 py-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <h3 className="text-xs font-medium text-foreground">

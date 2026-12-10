@@ -288,3 +288,22 @@ it('falls back to the group list when on-demand RPC finds no owning member', asy
   await waitFor(() => expect(screen.getByRole('button', { name: /Planned/ })).toBeTruthy())
   expect(currentPaneBot()).toBeNull()
 })
+
+it('renders collapsible group members with PMO badge and opens native New task dialog', () => {
+  members = [first, second]
+  const room = { ...group, pmoBotId: 'b' }
+  render(<BotGroupItemsPanel group={room} />, { wrapper: TooltipProvider })
+
+  expect(screen.getByText('Release bot')).toBeTruthy()
+  expect(screen.getByText('Docs bot')).toBeTruthy()
+  expect(screen.getByText('PMO')).toBeTruthy()
+
+  const membersToggle = screen.getByRole('button', { name: /Members/ })
+  fireEvent.click(membersToggle)
+  expect(screen.queryByText('Release bot')).toBeNull()
+  fireEvent.click(membersToggle)
+  expect(screen.getByText('Release bot')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: /New task/ }))
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})

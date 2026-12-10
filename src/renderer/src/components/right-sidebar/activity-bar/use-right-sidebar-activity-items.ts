@@ -122,6 +122,7 @@ export function useRightSidebarActivityItems({
       portsShortcut,
       isBot,
       showsHomeTab,
+      showsGroupBriefTab: isGroupHome,
       needsYou,
       connectorsNeedingOwner,
       showsPeopleTab
@@ -149,6 +150,7 @@ export function useRightSidebarActivityItems({
     sourceControlShortcut,
     isBot,
     showsHomeTab,
+    isGroupHome,
     needsYou,
     connectorsNeedingOwner,
     showsPeopleTab,

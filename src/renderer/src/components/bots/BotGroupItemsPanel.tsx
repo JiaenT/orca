@@ -26,6 +26,7 @@ import { useBotItemWalk } from './items/use-bot-item-walk'
 import { useBotItemBackFocus } from './items/use-bot-item-back-focus'
 import { useBotGroupItems } from './use-bot-group-items'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
+import { BotGroupHomeTasksBar, BotGroupHomeTopSections } from './project-room/BotGroupHomeControls'
 
 /** "Ana", "Ana or Bo", "Ana, Bo or Cy". */
 function botNames(bots: readonly Bot[], t: Translate): string {
@@ -39,6 +40,7 @@ function botNames(bots: readonly Bot[], t: Translate): string {
 export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.Element {
   const t = useTranslate()
   const [heldKey, setHeldKey] = useState<string | null>(null)
+  const [managing, setManaging] = useState(false)
   const members = useBotGroupMembers(group, heldKey)
   const [botIds, setBotIds] = useState<readonly string[] | null>(null)
   const [needsYouOnly, setNeedsYouOnly] = useState(false)
@@ -260,6 +262,18 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
                 />
               ) : null
             }
+          />
+          <BotGroupHomeTopSections
+            group={group}
+            members={members}
+            openCounts={merged.openCounts}
+            onOpenSettings={() => setManaging(true)}
+          />
+          <BotGroupHomeTasksBar
+            group={group}
+            members={members}
+            managing={managing}
+            onCloseManaging={() => setManaging(false)}
           />
           <fieldset disabled={merged.offline} className="contents">
             {/* A member's kept rows show while its refresh failed: say so above them, with Retry. */}

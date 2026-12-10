@@ -29,9 +29,9 @@ export const BOT_PMO_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'pmo', 'task', 'create'],
     hidden: true,
-    summary: 'Create or propose a tracked task in a project room (assigned PMO only)',
+    summary: 'Create or propose a tracked native task in a project room (assigned PMO only)',
     usage:
-      'orca bot pmo task create --group <groupId> --title <title> [--code <ID>] [--description <text>] [--status todo|in_progress|in_review|done] [--assignee <name-or-id>] [--branch <branch>] [--repo <repoId>] [--json]',
+      'orca bot pmo task create --group <groupId> --title <title> [--description <text>] [--status planned|working] [--assignee <name-or-id>] [--branch <branch>] [--worktree <path>] [--code <ID>] [--repo <repoId>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'group',
@@ -41,16 +41,17 @@ export const BOT_PMO_COMMAND_SPECS: CommandSpec[] = [
       'status',
       'assignee',
       'branch',
-      'repo'
+      'repo',
+      'worktree'
     ]
   },
   {
     path: ['bot', 'pmo', 'task', 'update'],
     hidden: true,
     summary:
-      'Update status, assignee, or branch on an existing project room task (assigned PMO only)',
+      'Update status, assignee, title, or worktree on an existing native project task (assigned PMO only)',
     usage:
-      'orca bot pmo task update --group <groupId> --task <taskId> [--code <ID>] [--title <title>] [--description <text>] [--status todo|in_progress|in_review|done] [--assignee <name-or-id|none>] [--branch <branch|none>] [--repo <repoId|none>] [--json]',
+      'orca bot pmo task update --group <groupId> --task <#number|number|uid> [--title <title>] [--description <text>] [--status planned|working|waiting|needs_you|done|canceled] [--note <text>] [--assignee <name-or-id>] [--branch <branch>] [--worktree <path>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'group',
@@ -59,9 +60,11 @@ export const BOT_PMO_COMMAND_SPECS: CommandSpec[] = [
       'title',
       'description',
       'status',
+      'note',
       'assignee',
       'branch',
-      'repo'
+      'repo',
+      'worktree'
     ]
   },
   {

@@ -103,32 +103,34 @@ export function OpcWorktreeActivityView({
               <div className="grid gap-2.5">
                 {linkedTasks.map((entry) => (
                   <div
-                    key={`${entry.groupId}:${entry.task.id}`}
+                    key={`${entry.groupId ?? 'bot'}:${entry.item.uid}`}
                     className="rounded-mc-card border border-border bg-card p-3.5 shadow-mc-card"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <Badge variant="compactOutline">
-                          <span className="font-mono tabular-nums">{entry.task.code}</span>
+                          <span className="font-mono tabular-nums">{entry.item.code}</span>
                         </Badge>
                         <span className="truncate text-sm font-semibold text-foreground">
-                          {entry.task.title}
+                          {entry.item.title}
                         </span>
-                        <WorktreeTaskStatusBadge status={entry.task.status} />
+                        <WorktreeTaskStatusBadge status={entry.item.status} />
                       </div>
-                      <Button
-                        type="button"
-                        variant="ghost-muted"
-                        size="xs"
-                        onClick={() => onOpenGroup(entry.groupId)}
-                      >
-                        <span>{entry.groupName}</span>
-                        <ArrowUpRight className="size-3.5" aria-hidden />
-                      </Button>
+                      {entry.groupId && entry.groupName ? (
+                        <Button
+                          type="button"
+                          variant="ghost-muted"
+                          size="xs"
+                          onClick={() => onOpenGroup(entry.groupId!)}
+                        >
+                          <span>{entry.groupName}</span>
+                          <ArrowUpRight className="size-3.5" aria-hidden />
+                        </Button>
+                      ) : null}
                     </div>
-                    {entry.task.description ? (
+                    {entry.item.description ? (
                       <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                        {entry.task.description}
+                        {entry.item.description}
                       </p>
                     ) : null}
                     {entry.assignee ? (

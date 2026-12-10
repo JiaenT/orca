@@ -31,6 +31,7 @@ type QuickCreateProps = {
   open: boolean
   defaultStatus: 'planned' | 'working'
   defaultBotId: string
+  defaultGroupId?: string
   bots: readonly Bot[]
   groups: readonly BotGroup[]
   onOpenChange: (open: boolean) => void
@@ -40,6 +41,7 @@ type QuickCreateProps = {
 function OpcQuickCreateForm({
   defaultStatus,
   defaultBotId,
+  defaultGroupId,
   bots,
   groups,
   onCancel,
@@ -56,7 +58,7 @@ function OpcQuickCreateForm({
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<'planned' | 'working'>(defaultStatus)
-  const [groupId, setGroupId] = useState<string>(HOME_CHAT_SENTINEL)
+  const [groupId, setGroupId] = useState<string>(defaultGroupId || HOME_CHAT_SENTINEL)
   const [wake, setWake] = useState(defaultStatus === 'working')
   const [submitting, setSubmitting] = useState(false)
 
@@ -242,6 +244,7 @@ export function OpcQuickCreateDialog(props: QuickCreateProps): React.JSX.Element
           <OpcQuickCreateForm
             defaultStatus={props.defaultStatus}
             defaultBotId={props.defaultBotId}
+            defaultGroupId={props.defaultGroupId}
             bots={props.bots}
             groups={props.groups}
             onCancel={() => props.onOpenChange(false)}

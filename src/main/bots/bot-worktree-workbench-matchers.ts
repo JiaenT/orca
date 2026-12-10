@@ -57,13 +57,16 @@ export function toWorktreeParticipant(bot: Bot): BotWorktreeParticipant {
 }
 
 export function buildCodeMatchers(codes: readonly string[]): { code: string; re: RegExp }[] {
-  return [...new Set(codes)].map((code) => ({
-    code,
-    re: new RegExp(
-      `(?<![A-Za-z0-9])${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`,
-      'i'
-    )
-  }))
+  return [...new Set(codes)].map((code) => {
+    const hashNum = /^#(\d+)$/.exec(code.trim())
+    const re = hashNum
+      ? new RegExp(`(?<![A-Za-z0-9#])#${hashNum[1]}(?![0-9])`, 'i')
+      : new RegExp(
+          `(?<![A-Za-z0-9])${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`,
+          'i'
+        )
+    return { code, re }
+  })
 }
 
 function matchedCodesIn(text: string, codeMatchers: { code: string; re: RegExp }[]): string[] {

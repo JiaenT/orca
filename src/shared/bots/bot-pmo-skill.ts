@@ -44,13 +44,14 @@ You have the **PMO** role (\`isProjectManager: true\`). When participating in a 
   \`\`\`
 
 ## 3. Managing Tracked Tasks & Branches
+- Tasks in Orca OPC are unified on native BotItems (\`planned | working | waiting | needs_you | done | canceled\`).
 - Create a tracked task (queued in the owner's **Inbox** when \`approvalMode: approve\`, or created directly when \`auto\`):
   \`\`\`bash
-  ${cliCommand} bot pmo task create --group <groupId> --title "<short task title>" [--code <ID>] [--description "<acceptance criteria>"] [--assignee <bot-name-or-id>] [--branch <branch>] [--repo <repoId>]
+  ${cliCommand} bot pmo task create --group <groupId> --title "<short task title>" [--description "<acceptance criteria>"] [--status planned|working] [--assignee <bot-name-or-id>] [--branch <branch>] [--worktree <worktreePath>]
   \`\`\`
-- Update status, assignee, title, or branch on an existing task:
+- Update status, assignee, title, description, or branch/worktree on an existing task (\`--task\` accepts item numbers like \`#1\` or \`1\`, or an item UID):
   \`\`\`bash
-  ${cliCommand} bot pmo task update --group <groupId> --task <taskId> [--status todo|in_progress|in_review|done] [--assignee <bot-name-or-id>] [--branch <branch>]
+  ${cliCommand} bot pmo task update --group <groupId> --task <#number|number|uid> [--title "<title>"] [--description "<text>"] [--status planned|working|waiting|needs_you|done|canceled] [--assignee <bot-name-or-id>] [--branch <branch>] [--worktree <worktreePath>]
   \`\`\`
 
 ## 4. Escalating Decisions to the Owner Inbox

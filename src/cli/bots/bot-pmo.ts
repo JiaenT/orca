@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import {
   BOT_APPROVAL_STATUSES,
-  BOT_GROUP_TASK_STATUSES,
+  BOT_PMO_TASK_STATUS_INPUTS,
   type BotApprovalRecord,
   type BotApprovalStatus,
   type BotGroup,
-  type BotGroupTask,
-  type BotGroupTaskStatus
+  type BotPmoTaskStatusInput
 } from '../../shared/bots/bot-group'
+import type { BotItem } from '../../shared/bots/bot-items'
 import { resolveCallerFilePath } from '../arguments/caller-file-path'
 import {
   getOptionalStringFlag,
@@ -21,15 +21,15 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callBots, findBot } from './bot'
 
-function parseTaskStatus(raw: string | undefined): BotGroupTaskStatus | undefined {
+function parseTaskStatus(raw: string | undefined): BotPmoTaskStatusInput | undefined {
   if (raw === undefined) {
     return undefined
   }
-  const match = BOT_GROUP_TASK_STATUSES.find((status) => status === raw)
+  const match = BOT_PMO_TASK_STATUS_INPUTS.find((status) => status === raw)
   if (!match) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `--status must be one of: ${BOT_GROUP_TASK_STATUSES.join(', ')}`
+      `--status must be one of: ${BOT_PMO_TASK_STATUS_INPUTS.join(', ')}`
     )
   }
   return match
@@ -127,12 +127,13 @@ export const BOT_PMO_HANDLERS: Record<string, CommandHandler> = {
       assigneeRaw && assigneeRaw !== 'none' ? (await findBot(client, assigneeRaw)).id : undefined
     const branch = getOptionalStringFlag(flags, 'branch')
     const repoId = getOptionalStringFlag(flags, 'repo')
+    const worktreePath = getOptionalStringFlag(flags, 'worktree')
 
     const result = await callBots<{
       mode: 'approve' | 'auto'
       executed?: boolean
       queued?: boolean
-      task?: BotGroupTask
+      item?: BotItem
       approval?: BotApprovalRecord
     }>(client, 'bots.pmo.task.create', {
       ...callerChat(),
@@ -143,13 +144,16 @@ export const BOT_PMO_HANDLERS: Record<string, CommandHandler> = {
       ...(status ? { status } : {}),
       ...(assigneeBotId ? { assigneeBotId } : {}),
       ...(repoId ? { repoId } : {}),
-      ...(branch ? { branch } : {})
+      ...(branch ? { branch } : {}),
+      ...(worktreePath ? { worktreePath } : {})
     })
     printResult(result, json, (value) => {
       if (value.queued && value.approval) {
         return `Queued Inbox approval ${value.approval.id}: ${value.approval.title}`
       }
-      return value.task ? `Created task [${value.task.code}] ${value.task.title}.` : 'Task created.'
+      return value.item
+        ? `Created task #${value.item.number} ${value.item.title}.`
+        : 'Task created.'
     })
   },
   'bot pmo task update': async ({ flags, client, json }) => {
@@ -159,6 +163,7 @@ export const BOT_PMO_HANDLERS: Record<string, CommandHandler> = {
     const title = getOptionalStringFlag(flags, 'title')
     const descriptionRaw = getOptionalStringFlagAllowingEmpty(flags, 'description')
     const status = parseTaskStatus(getOptionalStringFlag(flags, 'status'))
+    const note = getOptionalStringFlag(flags, 'note')
     const assigneeRaw = getOptionalStringFlag(flags, 'assignee')
     const assigneeBotId =
       assigneeRaw === undefined
@@ -168,10 +173,11 @@ export const BOT_PMO_HANDLERS: Record<string, CommandHandler> = {
           : (await findBot(client, assigneeRaw)).id
     const branch = nullableFlagValue(getOptionalStringFlagAllowingEmpty(flags, 'branch'))
     const repoId = nullableFlagValue(getOptionalStringFlagAllowingEmpty(flags, 'repo'))
+    const worktreePath = nullableFlagValue(getOptionalStringFlagAllowingEmpty(flags, 'worktree'))
     const description =
       descriptionRaw === undefined ? undefined : descriptionRaw.trim() ? descriptionRaw : null
 
-    const result = await callBots<{ task: BotGroupTask }>(client, 'bots.pmo.task.update', {
+    const result = await callBots<{ item: BotItem }>(client, 'bots.pmo.task.update', {
       ...callerChat(),
       groupId,
       taskId,
@@ -179,14 +185,16 @@ export const BOT_PMO_HANDLERS: Record<string, CommandHandler> = {
       ...(title !== undefined ? { title } : {}),
       ...(description !== undefined ? { description } : {}),
       ...(status !== undefined ? { status } : {}),
+      ...(note !== undefined ? { note } : {}),
       ...(assigneeBotId !== undefined ? { assigneeBotId } : {}),
       ...(repoId !== undefined ? { repoId } : {}),
-      ...(branch !== undefined ? { branch } : {})
+      ...(branch !== undefined ? { branch } : {}),
+      ...(worktreePath !== undefined ? { worktreePath } : {})
     })
     printResult(
       result,
       json,
-      (value) => `Updated [${value.task.code}] ${value.task.title} (${value.task.status}).`
+      (value) => `Updated #${value.item.number} ${value.item.title} (${value.item.status}).`
     )
   },
   'bot approve request': async ({ flags, client, json }) => {

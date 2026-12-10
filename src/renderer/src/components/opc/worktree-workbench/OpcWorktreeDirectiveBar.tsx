@@ -48,16 +48,24 @@ export function OpcWorktreeDirectiveBar({
 
   useEffect(() => {
     setSelectedBotId(primaryTask?.assignee?.id ?? '')
-  }, [primaryTask?.task.id, primaryTask?.assignee?.id])
+  }, [primaryTask?.item.uid, primaryTask?.assignee?.id])
+
+  const fallbackGroup = useMemo(
+    () => candidateGroups.find((group) => group.repoMatched) ?? candidateGroups[0] ?? null,
+    [candidateGroups]
+  )
+  const targetGroupId = primaryTask?.groupId ?? fallbackGroup?.id ?? null
+  const targetGroupName = primaryTask?.groupName ?? fallbackGroup?.name ?? ''
+  const targetGroupRevision = primaryTask?.groupRevision ?? fallbackGroup?.revision ?? 1
 
   const groupMembers = useMemo(() => {
-    if (!primaryTask) {
+    if (!targetGroupId) {
       return []
     }
-    return candidateGroups.find((group) => group.id === primaryTask.groupId)?.members ?? []
-  }, [candidateGroups, primaryTask])
+    return candidateGroups.find((group) => group.id === targetGroupId)?.members ?? []
+  }, [candidateGroups, targetGroupId])
 
-  if (!primaryTask) {
+  if (!primaryTask || !targetGroupId) {
     return (
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-background px-4 py-2.5">
         <span className="truncate text-xs text-muted-foreground">
@@ -85,7 +93,7 @@ export function OpcWorktreeDirectiveBar({
   const targetBot = selectedBotId
     ? (groupMembers.find((member) => member.id === selectedBotId) ?? primaryTask.assignee)
     : null
-  const liveGroup = groups.find((candidate) => candidate.id === primaryTask.groupId)
+  const liveGroup = groups.find((candidate) => candidate.id === targetGroupId)
   const branchLabel = worktree.branch.replace(/^refs\/heads\//, '') || worktree.displayName
 
   const handleSend = async (): Promise<void> => {
@@ -96,13 +104,13 @@ export function OpcWorktreeDirectiveBar({
     setSending(true)
     try {
       const targetPrefix = targetBot ? `@${targetBot.name} ` : ''
-      const text = `${targetPrefix}[${primaryTask.task.code}] ${trimmed}\n(${branchLabel} · ${worktree.path})`
+      const text = `${targetPrefix}${primaryTask.item.code} ${trimmed}\n(${branchLabel} · ${worktree.path})`
       await callBotRpc<{ message: BotGroupMessage }>(
         liveGroup ?? ownBotHost(),
         'bots.groups.send',
         {
-          groupId: primaryTask.groupId,
-          revision: liveGroup?.revision ?? primaryTask.groupRevision,
+          groupId: targetGroupId,
+          revision: liveGroup?.revision ?? targetGroupRevision,
           messageId: createBrowserUuid(),
           text
         }
@@ -112,10 +120,10 @@ export function OpcWorktreeDirectiveBar({
         targetBot
           ? t('opc.worktree.directiveSentToBot', 'Sent to @{{name}} in {{group}}', {
               name: targetBot.name,
-              group: primaryTask.groupName
+              group: targetGroupName
             })
           : t('opc.worktree.directiveSentToRoom', 'Posted to {{group}}', {
-              group: primaryTask.groupName
+              group: targetGroupName
             })
       )
       onSent()
@@ -171,15 +179,15 @@ export function OpcWorktreeDirectiveBar({
                   'Send instruction to @{{name}} about {{code}}…',
                   {
                     name: targetBot.name,
-                    code: primaryTask.task.code
+                    code: primaryTask.item.code
                   }
                 )
               : t(
                   'opc.worktree.directiveRoomPlaceholder',
                   'Post update to {{group}} about {{code}}…',
                   {
-                    group: primaryTask.groupName,
-                    code: primaryTask.task.code
+                    group: targetGroupName,
+                    code: primaryTask.item.code
                   }
                 )
           }

@@ -2,7 +2,7 @@ import * as z from 'zod'
 import type { Bot, BotAgent, BotDelegationSummary } from '../bot-types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import type { BotGroupTask } from './bot-group-tasks'
+import type { BotItemStatus } from './bot-items'
 import type { BotApprovalRecord } from './bot-inbox-approvals'
 
 export const BotWorktreeWorkbenchParams = lazyZodSchema(() =>
@@ -27,11 +27,22 @@ export type BotWorktreeParticipant = {
   isProjectManager?: boolean
 }
 
+export type BotWorktreeLinkedItem = {
+  uid: string
+  number: number
+  code: string
+  title: string
+  description: string | null
+  status: BotItemStatus
+  ownerBotId: string
+  updatedAt: number
+}
+
 export type BotWorktreeLinkedTask = {
-  groupId: string
-  groupName: string
-  groupRevision: number
-  task: BotGroupTask
+  groupId: string | null
+  groupName: string | null
+  groupRevision: number | null
+  item: BotWorktreeLinkedItem
   assignee: BotWorktreeParticipant | null
 }
 

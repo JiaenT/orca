@@ -5,7 +5,6 @@ import type {
   BotWorktreeAgentSession,
   BotWorktreeCandidateGroup,
   BotWorktreeGroupMessage,
-  BotWorktreeLinkedTask,
   BotWorktreeParticipant,
   BotWorktreeWorkbenchInput,
   BotWorktreeWorkbenchSnapshot
@@ -14,8 +13,8 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { listBotApprovals } from './bot-approvals-store'
 import { runtimeBotGroups } from './bot-group-runtime'
-import { readBotGroupTasks } from './bot-group-tasks-store'
 import { listRecentBotDelegations } from './bot-org-sync'
+import { readWorktreeLinkedItems } from './bot-worktree-workbench-items'
 import {
   approvalMatchesTaskMeta,
   approvalSearchText,
@@ -88,47 +87,38 @@ export async function buildBotWorktreeWorkbench(
       return a.name.localeCompare(b.name)
     })
 
-  const taskDocs = await Promise.all(
-    groups.map(async (group) => ({ group, doc: await readBotGroupTasks(group, botsRoot) }))
-  )
-
-  const linkedTasks: BotWorktreeLinkedTask[] = []
-  for (const { group, doc } of taskDocs) {
-    for (const task of doc.tasks) {
-      const taskBranch = normalizeWorktreeBranch(task.branch)
-      const matches =
-        task.worktreeId === params.worktreeId ||
-        (Boolean(task.worktreePath) &&
-          Boolean(normalizedPath) &&
-          normalizeWorktreePath(task.worktreePath!) === normalizedPath) ||
-        Boolean(
-          params.repoId &&
-          task.repoId === params.repoId &&
-          specificBranch &&
-          taskBranch &&
-          taskBranch.toLowerCase() === specificBranch.toLowerCase()
-        )
-      if (!matches) {
-        continue
-      }
-      linkedTasks.push({
-        groupId: group.id,
-        groupName: group.name,
-        groupRevision: group.revision,
-        task,
-        assignee: task.assigneeBotId ? (botById.get(task.assigneeBotId) ?? null) : null
-      })
+  const records = options?.sessionRecords ?? readAgentSessionRecordStore()?.listRecords() ?? []
+  const matchingWorktreeSessionIds = new Set<string>()
+  for (const record of records) {
+    const launchNormalized = record.launchDirectory
+      ? normalizeWorktreePath(record.launchDirectory)
+      : ''
+    if (
+      record.location.workspaceId === params.worktreeId ||
+      (Boolean(normalizedPath) && launchNormalized === normalizedPath)
+    ) {
+      matchingWorktreeSessionIds.add(record.sessionId)
     }
   }
-  linkedTasks.sort((a, b) => {
-    const aDone = a.task.status === 'done' ? 1 : 0
-    const bDone = b.task.status === 'done' ? 1 : 0
-    return aDone !== bDone ? aDone - bDone : b.task.updatedAt - a.task.updatedAt
-  })
 
-  const codeMatchers = buildCodeMatchers(linkedTasks.map((entry) => entry.task.code))
-  const taskCodeSet = new Set(linkedTasks.map((entry) => entry.task.code.toUpperCase()))
-  const linkedGroups = [...new Set(linkedTasks.map((entry) => entry.groupId))]
+  const linkedTasks = await readWorktreeLinkedItems(
+    runtime,
+    groups,
+    botById,
+    matchingWorktreeSessionIds,
+    specificBranch,
+    normalizedPath,
+    params.worktreeId
+  )
+
+  const codeMatchers = buildCodeMatchers(linkedTasks.map((entry) => entry.item.code))
+  const taskCodeSet = new Set(linkedTasks.map((entry) => entry.item.code.toUpperCase()))
+  const linkedGroups = [
+    ...new Set([
+      ...linkedTasks.flatMap((entry) => (entry.groupId ? [entry.groupId] : [])),
+      ...candidateGroups.filter((group) => group.repoMatched).map((group) => group.id)
+    ])
+  ]
   const linkedGroupSet = new Set(linkedGroups)
 
   const approvalList = await listBotApprovals({ status: 'all', limit: 100 }, botsRoot)
@@ -203,16 +193,9 @@ export async function buildBotWorktreeWorkbench(
     )
     .slice(0, MAX_DELEGATIONS)
 
-  const records = options?.sessionRecords ?? readAgentSessionRecordStore()?.listRecords() ?? []
   const sessions: BotWorktreeAgentSession[] = []
   for (const record of records) {
-    const launchNormalized = record.launchDirectory
-      ? normalizeWorktreePath(record.launchDirectory)
-      : ''
-    const matchesWorktree =
-      record.location.workspaceId === params.worktreeId ||
-      (Boolean(normalizedPath) && launchNormalized === normalizedPath)
-    if (!matchesWorktree) {
+    if (!matchingWorktreeSessionIds.has(record.sessionId)) {
       continue
     }
     const groupRoom = groupRuntime.store.memberOf(record.sessionId)

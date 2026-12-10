@@ -41,6 +41,8 @@ export type ActivityBarItem = {
   botOnly?: boolean
   /** When true, shown only on a bot's page. */
   botPageOnly?: boolean
+  /** When true, shown only on a bot group's home page. */
+  groupHomeOnly?: boolean
   /** When true, also shown on a bot's page, which hides every other panel. */
   onBotPage?: boolean
   /** Host-owned health indicator; plugin content cannot style this chrome. */

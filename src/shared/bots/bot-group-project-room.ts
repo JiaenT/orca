@@ -41,17 +41,15 @@ export function effectiveBotGroupPmoApprovalMode(
   return group?.pmoApprovalMode ?? DEFAULT_BOT_GROUP_PMO_APPROVAL_MODE
 }
 
-/** Whether a group is configured as a project room (has bound repos, a PMO, a brief, or tracked tasks). */
+/** Whether a group is configured as a project room (has bound repos, a PMO, or a brief). */
 export function isProjectBotGroup(
   group: Pick<BotGroup, 'projectRepoIds' | 'pmoBotId'> | null | undefined,
-  briefContent?: string | null,
-  taskCount = 0
+  briefContent?: string | null
 ): boolean {
   return (
     (group?.projectRepoIds?.length ?? 0) > 0 ||
     Boolean(group?.pmoBotId) ||
-    Boolean(briefContent?.trim()) ||
-    taskCount > 0
+    Boolean(briefContent?.trim())
   )
 }
 

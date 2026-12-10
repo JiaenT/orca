@@ -10,7 +10,7 @@ import {
   type BotGroupProjectContextHost
 } from './bot-group-project-context'
 import { readBotGroupProjectBrief, writeBotGroupProjectBrief } from './bot-group-project-brief'
-import { createGroupTask, type BotGroupTasksHost } from './bot-group-tasks-store'
+import { BotItemsStore } from './bot-items-store'
 import { botGroupTurnBody } from './bot-group-turn-body'
 import { ownerChatLines } from './bot-memory-tidy-up'
 import type {
@@ -97,7 +97,7 @@ describe('project room brief & context auto-injection', () => {
     expect(reread.content).toBe('# Sprint Goal\n- Ship Phase 2 project room')
   })
 
-  it('returns undefined for ordinary groups without bound repos or PROJECT.md', async () => {
+  it('returns undefined for ordinary groups without bound repos, tasks, or PROJECT.md', async () => {
     const botsRoot = tempBotsRoot()
     const group = makeGroup()
     const host: BotGroupProjectContextHost = {
@@ -211,53 +211,61 @@ describe('project room brief & context auto-injection', () => {
     expect(ownerChatLines(items, 0)).toEqual([])
   })
 
-  it('injects active tasks and member task codes into project room context while omitting done tasks', async () => {
+  it('injects active native BotItems and linked worktrees into project context while omitting done items', async () => {
     const botsRoot = tempBotsRoot()
+    const store = BotItemsStore.open(':memory:')
+    onTestFinished(() => store.dispose())
     const group = makeGroup({ projectRepoIds: ['repo-1'] })
     const repo = makeRepo('repo-1', 'big_smart', '/tmp/big_smart')
     const bots = [makeBot('bot-a', 'Architect', 'claude'), makeBot('bot-b', 'Reviewer', 'codex')]
-    const host: BotGroupTasksHost & BotGroupProjectContextHost = {
+    const host: BotGroupProjectContextHost = {
       runtime: {
         listRepos: () => [repo],
-        bots: { list: () => bots }
+        bots: { list: () => bots },
+        botItems: {
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: BotItemsStore satisfies synchronous ContextItemsStore in unit tests
+          store: () => store as never,
+          chatRootOf: (sid) => sid
+        }
       },
-      store: { get: () => group },
-      changed: () => {}
+      store: { get: () => group }
     }
 
-    await createGroupTask(
-      host,
+    store.ownerAdd(
       {
-        groupId: group.id,
+        ownerBotId: 'bot-a',
+        chatId: 'bot-group-member-a',
+        source: { kind: 'chat', title: group.name },
         title: 'Retry timeout',
-        status: 'in_progress',
-        assigneeBotId: 'bot-a',
-        repoId: 'repo-1',
-        worktreeId: 'wt-1',
-        worktreePath: '/tmp/wt-bs-1',
-        branch: 'feat/bs-1'
+        status: 'working',
+        links: [{ kind: 'file', ref: '/tmp/wt-bs-1' }]
       },
-      botsRoot
+      { kind: 'owner' },
+      false,
+      100
     )
-    await createGroupTask(
-      host,
+    const closed = store.ownerAdd(
       {
-        groupId: group.id,
-        code: 'BS-99',
+        ownerBotId: 'bot-b',
+        chatId: 'bot-group-member-b',
+        source: { kind: 'chat', title: group.name },
         title: 'Archived item',
-        status: 'done',
-        assigneeBotId: 'bot-b'
+        status: 'planned',
+        links: []
       },
-      botsRoot
+      { kind: 'owner' },
+      false,
+      200
     )
+    store.ownerStatus({ uids: [closed.uid], to: 'done' }, { kind: 'owner' }, 250)
 
     const context = await buildBotGroupProjectContext(host, group, botsRoot)
-    expect(context).toContain('- Architect (engine: claude, status: active, tasks: BS-1)')
+    expect(context).toContain('- Architect (engine: claude, status: active, tasks: #1)')
     expect(context).toContain('Active tasks:')
     expect(context).toContain(
-      '- [BS-1] (in_progress) Retry timeout | assignee: Architect | branch: feat/bs-1 | worktree: /tmp/wt-bs-1'
+      '- #1 (working) Retry timeout | owner: Architect | worktree: /tmp/wt-bs-1'
     )
-    expect(context).not.toContain('BS-99')
+    expect(context).not.toContain('Archived item')
   })
 
   it('includes group ID, PMO header, and PMO member role in project room context', async () => {
