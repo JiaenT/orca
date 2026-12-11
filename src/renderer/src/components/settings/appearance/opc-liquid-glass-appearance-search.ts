@@ -8,19 +8,25 @@ export const getOpcLiquidGlassAppearanceEntries = createLocalizedCatalog(
       title: translate('opc.appearance.title', 'Visual style'),
       description: translate(
         'opc.appearance.description',
-        'Switch between Minimal and Liquid Glass wallpaper frame with aurora backdrops.'
+        'Switch between Minimal and Liquid Glass optical window translucency, macOS desktop pass-through, or custom wallpaper.'
       ),
       keywords: [
         'liquid glass',
         'minimal',
         'wallpaper',
-        'aurora',
-        'backdrop',
+        'vibrancy',
+        'desktop',
+        'silver mist',
+        'obsidian',
+        'daylight',
         'frosted',
         '液态玻璃',
         '纯净极简',
-        '壁纸',
-        '极光'
+        '桌面穿透',
+        '冷银雾光',
+        '深曜石光',
+        '柔和晨光',
+        '壁纸'
       ]
     }
   ]

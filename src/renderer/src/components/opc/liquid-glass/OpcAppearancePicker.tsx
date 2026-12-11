@@ -25,14 +25,14 @@ function isOpcVisualTheme(value: string): value is OpcVisualTheme {
 
 function presetLabel(id: OpcGlassWallpaperPresetId, t: Translate): string {
   switch (id) {
-    case 'aurora-violet':
-      return t('opc.appearance.presetAuroraViolet', 'Aurora Violet')
-    case 'sunset-coral':
-      return t('opc.appearance.presetSunsetCoral', 'Sunset Coral')
-    case 'emerald-forest':
-      return t('opc.appearance.presetEmeraldForest', 'Emerald Forest')
-    case 'midnight-ocean':
-      return t('opc.appearance.presetMidnightOcean', 'Midnight Ocean')
+    case 'desktop-vibrancy':
+      return t('opc.appearance.presetDesktopVibrancy', 'Desktop Vibrancy')
+    case 'silver-mist':
+      return t('opc.appearance.presetSilverMist', 'Silver Mist')
+    case 'deep-obsidian':
+      return t('opc.appearance.presetDeepObsidian', 'Deep Obsidian')
+    case 'soft-daylight':
+      return t('opc.appearance.presetSoftDaylight', 'Soft Daylight')
   }
 }
 
@@ -78,6 +78,7 @@ export function OpcAppearancePicker(): React.JSX.Element {
 
   const isLiquidGlass = state.visualTheme === 'liquid-glass'
   const isCustomActive = isLiquidGlass && state.backdropSource === 'custom' && state.customWallpaper
+  const isVibrancyActive = isLiquidGlass && state.backdropSource === 'desktop-vibrancy'
 
   return (
     <div className="flex flex-col gap-3">
@@ -103,12 +104,13 @@ export function OpcAppearancePicker(): React.JSX.Element {
           activeKey={state.visualTheme}
           hostRef={capsuleHostRef}
           orientation="horizontal"
+          onSelectKey={handleThemeChange}
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label variant="settings">
-          {t('opc.appearance.presetsLabel', 'Wallpaper backdrop presets')}
+          {t('opc.appearance.presetsLabel', 'Optical backdrop presets')}
         </Label>
         <div className="grid grid-cols-2 gap-1.5">
           {OPC_GLASS_WALLPAPER_PRESETS.map((preset) => {
@@ -136,6 +138,14 @@ export function OpcAppearancePicker(): React.JSX.Element {
             )
           })}
         </div>
+        {isVibrancyActive ? (
+          <p className="text-[11px] leading-snug text-muted-foreground">
+            {t(
+              'opc.appearance.vibrancyHint',
+              'Live macOS desktop wallpaper pass-through with optical glass refraction.'
+            )}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-1.5">

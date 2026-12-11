@@ -1,12 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import {
   DEFAULT_OPC_GLASS_PRESET,
+  compressWallpaperDataUrl,
   getOpcGlassPreset,
   isOpcGlassWallpaperPresetId,
   type OpcGlassBackdropSource,
   type OpcGlassWallpaperPresetId,
   type OpcVisualTheme
 } from './opc-liquid-glass-palettes'
+
+export { compressWallpaperDataUrl }
 
 export type OpcCustomWallpaper = {
   dataUrl: string
@@ -162,54 +165,46 @@ export function setOpcGlassCustomWallpaper(customWallpaper: OpcCustomWallpaper |
 
 export function resetOpcLiquidGlassStoreForTests(): void {
   currentState = DEFAULT_STATE
+  lastVibrancySent = null
   writeStorage(OPC_VISUAL_THEME_KEY, null)
   writeStorage(OPC_GLASS_SOURCE_KEY, null)
   writeStorage(OPC_GLASS_CUSTOM_KEY, null)
   emitChange()
 }
 
-export async function compressWallpaperDataUrl(
-  dataUrl: string,
-  maxDimension = 2560
-): Promise<string> {
-  if (typeof Image === 'undefined' || typeof document === 'undefined') {
-    return dataUrl
+let lastVibrancySent: string | null = null
+
+export function isNativeMacDesktopVibrancyAvailable(): boolean {
+  if (typeof window === 'undefined') {
+    return false
   }
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => {
-      const width = img.naturalWidth || img.width
-      const height = img.naturalHeight || img.height
-      if (!width || !height) {
-        resolve(dataUrl)
-        return
-      }
-      const scale = Math.min(1, maxDimension / Math.max(width, height))
-      const targetW = Math.max(1, Math.round(width * scale))
-      const targetH = Math.max(1, Math.round(height * scale))
-      const canvas = document.createElement('canvas')
-      canvas.width = targetW
-      canvas.height = targetH
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        resolve(dataUrl)
-        return
-      }
-      ctx.drawImage(img, 0, 0, targetW, targetH)
-      try {
-        const webp = canvas.toDataURL('image/webp', 0.86)
-        if (webp.startsWith('data:image/webp')) {
-          resolve(webp)
-          return
-        }
-        const jpeg = canvas.toDataURL('image/jpeg', 0.88)
-        resolve(jpeg.startsWith('data:image/jpeg') ? jpeg : dataUrl)
-      } catch {
-        resolve(dataUrl)
-      }
+  try {
+    return (
+      window.api?.platform?.get?.()?.platform === 'darwin' &&
+      typeof window.api?.app?.setLiquidGlassVibrancy === 'function'
+    )
+  } catch {
+    return false
+  }
+}
+
+function syncNativeMacVibrancy(active: boolean, dark: boolean): void {
+  if (!isNativeMacDesktopVibrancyAvailable()) {
+    return
+  }
+  const key = `${String(active)}:${String(dark)}`
+  if (lastVibrancySent === key) {
+    return
+  }
+  const setVibrancy = window.api?.app?.setLiquidGlassVibrancy
+  if (typeof setVibrancy !== 'function') {
+    return
+  }
+  lastVibrancySent = key
+  void setVibrancy(active, dark).catch(() => {
+    if (lastVibrancySent === key) {
+      lastVibrancySent = null
     }
-    img.onerror = () => resolve(dataUrl)
-    img.src = dataUrl
   })
 }
 
@@ -221,7 +216,9 @@ export function syncOpcLiquidGlassToDocument(
   if (state.visualTheme !== 'liquid-glass') {
     delete root.dataset.opcVisualTheme
     delete root.dataset.opcGlassSource
+    delete root.dataset.opcDesktopVibrancy
     root.style.removeProperty('--opc-glass-wallpaper')
+    syncNativeMacVibrancy(false, dark)
     return
   }
 
@@ -234,6 +231,16 @@ export function syncOpcLiquidGlassToDocument(
 
   root.dataset.opcVisualTheme = 'liquid-glass'
   root.dataset.opcGlassSource = effectiveSource
+
+  if (effectiveSource === 'desktop-vibrancy' && isNativeMacDesktopVibrancyAvailable()) {
+    root.dataset.opcDesktopVibrancy = 'true'
+    root.style.removeProperty('--opc-glass-wallpaper')
+    syncNativeMacVibrancy(true, dark)
+    return
+  }
+
+  delete root.dataset.opcDesktopVibrancy
+  syncNativeMacVibrancy(false, dark)
 
   if (effectiveSource === 'custom' && state.customWallpaper) {
     root.style.setProperty(

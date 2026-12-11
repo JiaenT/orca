@@ -27,7 +27,7 @@ export function OpcLiquidGlassAppearanceSetting({
         <p className="text-xs text-muted-foreground">
           {t(
             'opc.appearance.description',
-            'Switch between Minimal and Liquid Glass wallpaper frame with aurora backdrops.'
+            'Switch between Minimal and Liquid Glass optical window translucency, macOS desktop pass-through, or custom wallpaper.'
           )}
         </p>
       </div>

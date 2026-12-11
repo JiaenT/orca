@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { startTransition, useRef } from 'react'
 import {
   FolderGit2,
   Kanban,
@@ -120,6 +120,25 @@ export function OpcPrimaryRail({
     : t('opc.rail.expand', 'Expand navigation')
   const settingsLabel = t('opc.rail.settings', 'Settings')
 
+  const handleSelectNavKey = (key: string): void => {
+    startTransition(() => {
+      switch (key) {
+        case 'tasks':
+          openOpcTasksPage()
+          break
+        case 'messages':
+          setOpcSidebarMode('messages')
+          break
+        case 'org-chart':
+          openOrgChartPage()
+          break
+        case 'projects':
+          setOpcSidebarMode('projects')
+          break
+      }
+    })
+  }
+
   return (
     <TooltipProvider delayDuration={300}>
       <nav
@@ -138,7 +157,12 @@ export function OpcPrimaryRail({
           data-opc-glass-host=""
           className={cn('relative flex flex-col gap-1', !opcRailExpanded && 'items-center')}
         >
-          <OpcGlassLens activeKey={activeNavKey} hostRef={navGroupRef} orientation="vertical" />
+          <OpcGlassLens
+            activeKey={activeNavKey}
+            hostRef={navGroupRef}
+            orientation="vertical"
+            onSelectKey={handleSelectNavKey}
+          />
           <RailNavButton
             expanded={opcRailExpanded}
             active={activeView === 'opc-tasks'}
@@ -146,7 +170,7 @@ export function OpcPrimaryRail({
             icon={<Kanban className="size-4 shrink-0" aria-hidden />}
             label={tasksLabel}
             badgeCount={resolvedInboxCount}
-            onClick={openOpcTasksPage}
+            onClick={() => startTransition(openOpcTasksPage)}
           />
           <RailNavButton
             expanded={opcRailExpanded}
@@ -154,7 +178,7 @@ export function OpcPrimaryRail({
             glassKey="messages"
             icon={<MessageSquare className="size-4 shrink-0" aria-hidden />}
             label={messagesLabel}
-            onClick={() => setOpcSidebarMode('messages')}
+            onClick={() => startTransition(() => setOpcSidebarMode('messages'))}
           />
           <RailNavButton
             expanded={opcRailExpanded}
@@ -162,7 +186,7 @@ export function OpcPrimaryRail({
             glassKey="org-chart"
             icon={<Network className="size-4 shrink-0" aria-hidden />}
             label={orgChartLabel}
-            onClick={openOrgChartPage}
+            onClick={() => startTransition(openOrgChartPage)}
           />
           <RailNavButton
             expanded={opcRailExpanded}
@@ -170,7 +194,7 @@ export function OpcPrimaryRail({
             glassKey="projects"
             icon={<FolderGit2 className="size-4 shrink-0" aria-hidden />}
             label={projectsLabel}
-            onClick={() => setOpcSidebarMode('projects')}
+            onClick={() => startTransition(() => setOpcSidebarMode('projects'))}
           />
         </div>
 
@@ -199,7 +223,7 @@ export function OpcPrimaryRail({
             active={activeView === 'settings'}
             icon={<Settings className="size-4 shrink-0" aria-hidden />}
             label={settingsLabel}
-            onClick={openSettingsPage}
+            onClick={() => startTransition(openSettingsPage)}
           />
         </div>
       </nav>

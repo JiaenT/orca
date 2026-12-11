@@ -34,6 +34,8 @@ export type AppApi = {
   getFeatureWallAssetBaseUrl: () => Promise<string>
   /** Drops macOS vibrancy while an opaque theme image covers it; no-op otherwise. */
   setWindowMaterialSuppressed: (suppressed: boolean) => Promise<void>
+  /** Live toggles macOS `under-window` vibrancy for OPC Liquid Glass without a restart. */
+  setLiquidGlassVibrancy: (active: boolean, dark: boolean) => Promise<void>
   /** Uses app.exit(0), bypassing normal quit handling. */
   relaunch: () => Promise<void>
   /** Uses normal quit handling so daemon terminals survive for reattachment. */

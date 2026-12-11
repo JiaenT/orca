@@ -9,7 +9,7 @@ import {
   Link2,
   Terminal as TerminalIcon
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { startTransition, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { OpcGlassLens } from '../liquid-glass/OpcGlassLens'
 import { CarriedBotAvatar } from '@/components/bots/BotAvatar'
@@ -152,7 +152,16 @@ export function OpcWorktreeHeader({
         className="relative shrink-0"
         style={NO_DRAG_STYLE}
       >
-        <OpcGlassLens activeKey={mode} hostRef={modeHostRef} orientation="horizontal" />
+        <OpcGlassLens
+          activeKey={mode}
+          hostRef={modeHostRef}
+          orientation="horizontal"
+          onSelectKey={(next) => {
+            if (isWorkbenchMode(next)) {
+              startTransition(() => onModeChange(next))
+            }
+          }}
+        />
         <ToggleGroup
           type="single"
           variant="segmented-pill"
@@ -160,7 +169,7 @@ export function OpcWorktreeHeader({
           value={mode}
           onValueChange={(next) => {
             if (isWorkbenchMode(next)) {
-              onModeChange(next)
+              startTransition(() => onModeChange(next))
             }
           }}
           aria-label={t('opc.worktree.modeSwitchLabel', 'Worktree view mode')}

@@ -50,7 +50,7 @@ export function OpcRailAppearancePopover({ expanded }: { expanded: boolean }): R
             <span className="text-2xs text-muted-foreground">
               {t(
                 'opc.appearance.description',
-                'Switch between Minimal and Liquid Glass wallpaper frame with aurora backdrops.'
+                'Switch between Minimal and Liquid Glass optical window translucency, macOS desktop pass-through, or custom wallpaper.'
               )}
             </span>
           </div>

@@ -43,6 +43,8 @@ export const appApi = {
     ipcRenderer.invoke('app:getFeatureWallAssetBaseUrl'),
   setWindowMaterialSuppressed: (suppressed: boolean): Promise<void> =>
     ipcRenderer.invoke('app:setWindowMaterialSuppressed', suppressed),
+  setLiquidGlassVibrancy: (active: boolean, dark: boolean): Promise<void> =>
+    ipcRenderer.invoke('app:setLiquidGlassVibrancy', active, dark),
   relaunch: (): Promise<void> =>
     prepareAndInvokeAppRestart(
       window,

@@ -1,4 +1,6 @@
+import { startTransition, useRef } from 'react'
 import { CheckSquare2, ChevronDown, Columns3, List, ListFilter, SquarePen } from 'lucide-react'
+import { OpcGlassLens } from '../liquid-glass/OpcGlassLens'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -16,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -42,6 +45,7 @@ export function OpcTasksHeader({
   onChangeIncludeCanceled,
   onClearFilters,
   onToggleViewMode,
+  onChangeViewMode,
   onOpenQuickCreate
 }: {
   activeHeaderTitle: string
@@ -57,10 +61,25 @@ export function OpcTasksHeader({
   onChangeIncludeCanceled: (value: boolean) => void
   onClearFilters: () => void
   onToggleViewMode: () => void
+  onChangeViewMode?: (next: OpcTaskViewMode) => void
   onOpenQuickCreate: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const viewHostRef = useRef<HTMLDivElement | null>(null)
   const hasFilterActive = selectedAgentId !== null || selectedProjectId !== 'all' || includeCanceled
+  const selectViewMode = (next: string): void => {
+    if (next !== 'board' && next !== 'list') {
+      return
+    }
+    if (next === viewMode) {
+      return
+    }
+    if (onChangeViewMode) {
+      startTransition(() => onChangeViewMode(next))
+    } else {
+      startTransition(() => onToggleViewMode())
+    }
+  }
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-mc-border px-5">
@@ -172,30 +191,45 @@ export function OpcTasksHeader({
         </Popover>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost-muted"
-              size="icon-xs"
-              data-opc-view-toggle={viewMode}
-              aria-label={
-                viewMode === 'board'
-                  ? t('opc.tasks.switchToList', 'Switch to list view')
-                  : t('opc.tasks.switchToBoard', 'Switch to board view')
-              }
-              onClick={onToggleViewMode}
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div ref={viewHostRef} data-opc-glass-host="" className="relative shrink-0">
+          <OpcGlassLens
+            activeKey={viewMode}
+            hostRef={viewHostRef}
+            orientation="horizontal"
+            onSelectKey={selectViewMode}
+          />
+          <ToggleGroup
+            type="single"
+            variant="segmented-pill"
+            size="xs"
+            value={viewMode}
+            data-opc-view-toggle={viewMode}
+            aria-label={t('opc.tasks.viewModeAria', 'Task view layout')}
+            onValueChange={selectViewMode}
+          >
+            <ToggleGroupItem
+              value="board"
+              data-opc-glass-key="board"
+              aria-label={t('opc.tasks.boardLabel', 'Board view')}
             >
-              {viewMode === 'board' ? <List aria-hidden /> : <Columns3 aria-hidden />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {viewMode === 'board'
-              ? t('opc.tasks.listLabel', 'List view')
-              : t('opc.tasks.boardLabel', 'Board view')}
-          </TooltipContent>
-        </Tooltip>
+              <span className="inline-flex items-center gap-1">
+                <Columns3 className="size-3.5 shrink-0" aria-hidden />
+                <span>{t('opc.tasks.boardShort', 'Board')}</span>
+              </span>
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="list"
+              data-opc-glass-key="list"
+              aria-label={t('opc.tasks.listLabel', 'List view')}
+            >
+              <span className="inline-flex items-center gap-1">
+                <List className="size-3.5 shrink-0" aria-hidden />
+                <span>{t('opc.tasks.listShort', 'List')}</span>
+              </span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
 
         <Tooltip>
           <TooltipTrigger asChild>

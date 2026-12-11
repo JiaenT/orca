@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { startTransition, useRef, useState } from 'react'
 import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { OpcGlassLens } from '@/components/opc/liquid-glass/OpcGlassLens'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { replaceBotMemory } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
@@ -26,6 +27,10 @@ import { CopyContentButton } from './BotIdentityToolbarControls'
 
 type MemoryViewMode = 'facts' | 'history' | 'source'
 
+function isMemoryViewMode(value: string): value is MemoryViewMode {
+  return value === 'facts' || value === 'history' || value === 'source'
+}
+
 export function BotMemoryFilePane({
   bot,
   home,
@@ -38,6 +43,7 @@ export function BotMemoryFilePane({
   const t = useTranslate()
   const file = useBotHomeFile(home, 'MEMORY.md')
   const { edits, load, undo } = useBotMemoryActions(bot)
+  const modeHostRef = useRef<HTMLDivElement | null>(null)
   const [mode, setMode] = useState<MemoryViewMode>(defaultTab === 'history' ? 'history' : 'facts')
   const [edited, setEdited] = useState<{ disk: string; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -128,22 +134,35 @@ export function BotMemoryFilePane({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <div className="inline-flex h-7 items-center rounded-md bg-foreground/[0.06] p-0.5 text-2xs">
-            {modes.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setMode(tab.id)}
-                className={cn(
-                  'h-6 rounded-[5px] px-2 font-medium transition-colors',
-                  mode === tab.id
-                    ? 'bg-background text-foreground shadow-xs dark:bg-foreground/[0.14]'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div ref={modeHostRef} data-opc-glass-host="" className="relative shrink-0">
+            <OpcGlassLens
+              activeKey={mode}
+              hostRef={modeHostRef}
+              orientation="horizontal"
+              onSelectKey={(next) => {
+                if (isMemoryViewMode(next)) {
+                  startTransition(() => setMode(next))
+                }
+              }}
+            />
+            <ToggleGroup
+              type="single"
+              variant="segmented-pill"
+              size="xs"
+              value={mode}
+              aria-label={t('bots.identity.memoryViewSwitchAria', 'Memory view mode')}
+              onValueChange={(next) => {
+                if (isMemoryViewMode(next)) {
+                  startTransition(() => setMode(next))
+                }
+              }}
+            >
+              {modes.map((tab) => (
+                <ToggleGroupItem key={tab.id} value={tab.id} data-opc-glass-key={tab.id}>
+                  {tab.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
           {mode === 'source' && dirty ? (
             <Button

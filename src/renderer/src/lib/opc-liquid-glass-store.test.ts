@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OPC_GLASS_WALLPAPER_PRESETS } from './opc-liquid-glass-palettes'
 import {
   getOpcLiquidGlassState,
@@ -10,7 +10,10 @@ import {
   syncOpcLiquidGlassToDocument
 } from './opc-liquid-glass-store'
 
+let savedWindowApiDescriptor: PropertyDescriptor | undefined
+
 beforeEach(() => {
+  savedWindowApiDescriptor = Object.getOwnPropertyDescriptor(window, 'api')
   resetOpcLiquidGlassStoreForTests()
   syncOpcLiquidGlassToDocument(getOpcLiquidGlassState(), false)
 })
@@ -18,22 +21,28 @@ beforeEach(() => {
 afterEach(() => {
   resetOpcLiquidGlassStoreForTests()
   syncOpcLiquidGlassToDocument(getOpcLiquidGlassState(), false)
+  if (savedWindowApiDescriptor) {
+    Object.defineProperty(window, 'api', savedWindowApiDescriptor)
+  } else {
+    Reflect.deleteProperty(window, 'api')
+  }
 })
 
 describe('opc-liquid-glass-store', () => {
-  it('defaults to minimal with zero document wallpaper attributes or CSS variables', () => {
+  it('defaults to minimal with desktop-vibrancy backdrop and zero document overrides', () => {
     const state = getOpcLiquidGlassState()
     expect(state).toEqual({
       visualTheme: 'minimal',
-      backdropSource: 'aurora-violet',
+      backdropSource: 'desktop-vibrancy',
       customWallpaper: null
     })
     expect(document.documentElement.dataset.opcVisualTheme).toBeUndefined()
     expect(document.documentElement.dataset.opcGlassSource).toBeUndefined()
+    expect(document.documentElement.dataset.opcDesktopVibrancy).toBeUndefined()
     expect(document.documentElement.style.getPropertyValue('--opc-glass-wallpaper')).toBe('')
   })
 
-  it('switches across all 4 aurora presets in Light and Dark mode and persists to localStorage', () => {
+  it('switches across all 4 optical presets in Light and Dark mode and persists to localStorage', () => {
     for (const preset of OPC_GLASS_WALLPAPER_PRESETS) {
       selectOpcGlassPreset(preset.id)
       const current = getOpcLiquidGlassState()
@@ -56,6 +65,32 @@ describe('opc-liquid-glass-store', () => {
     }
   })
 
+  it('activates native macOS desktop vibrancy live when desktop-vibrancy is selected on darwin', () => {
+    const setVibrancy = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'api', {
+      configurable: true,
+      writable: true,
+      value: {
+        platform: { get: () => ({ platform: 'darwin' }) },
+        app: { setLiquidGlassVibrancy: setVibrancy }
+      }
+    })
+
+    selectOpcGlassPreset('desktop-vibrancy')
+    syncOpcLiquidGlassToDocument(getOpcLiquidGlassState(), true)
+
+    expect(document.documentElement.dataset.opcVisualTheme).toBe('liquid-glass')
+    expect(document.documentElement.dataset.opcGlassSource).toBe('desktop-vibrancy')
+    expect(document.documentElement.dataset.opcDesktopVibrancy).toBe('true')
+    expect(document.documentElement.style.getPropertyValue('--opc-glass-wallpaper')).toBe('')
+    expect(setVibrancy).toHaveBeenCalledWith(true, true)
+
+    selectOpcGlassPreset('silver-mist')
+    syncOpcLiquidGlassToDocument(getOpcLiquidGlassState(), false)
+    expect(document.documentElement.dataset.opcDesktopVibrancy).toBeUndefined()
+    expect(setVibrancy).toHaveBeenCalledWith(false, false)
+  })
+
   it('applies and clears custom local wallpaper while falling back cleanly to minimal', () => {
     setOpcGlassCustomWallpaper({
       dataUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4',
@@ -75,9 +110,9 @@ describe('opc-liquid-glass-store', () => {
     setOpcGlassCustomWallpaper(null)
     const clearedState = getOpcLiquidGlassState()
     expect(clearedState.customWallpaper).toBeNull()
-    expect(clearedState.backdropSource).toBe('aurora-violet')
+    expect(clearedState.backdropSource).toBe('desktop-vibrancy')
     syncOpcLiquidGlassToDocument(clearedState, false)
-    expect(document.documentElement.dataset.opcGlassSource).toBe('aurora-violet')
+    expect(document.documentElement.dataset.opcGlassSource).toBe('desktop-vibrancy')
 
     setOpcVisualTheme('minimal')
     syncOpcLiquidGlassToDocument(getOpcLiquidGlassState(), false)

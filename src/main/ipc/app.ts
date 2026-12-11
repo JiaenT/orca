@@ -13,7 +13,10 @@ import {
   relaunchApp,
   runBeforeRelaunchCleanup
 } from '../startup/quit/app-relaunch'
-import { setWindowMaterialSuppressed } from '../window/presentation/window-material-suppression'
+import {
+  setLiquidGlassVibrancy,
+  setWindowMaterialSuppressed
+} from '../window/presentation/window-material-suppression'
 import { isTrustedUIRenderer } from './ui'
 import { handleAppQuitRequest } from './renderer-requests/app-quit-request'
 import { quitProcess } from '../startup/quit/process-quit-request'
@@ -250,6 +253,15 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
       : null
     if (window && typeof suppressed === 'boolean') {
       setWindowMaterialSuppressed(window, suppressed)
+    }
+  })
+
+  ipcMain.handle('app:setLiquidGlassVibrancy', (event, active: unknown, dark: unknown) => {
+    const window = isTrustedUIRenderer(event.sender)
+      ? BrowserWindow.fromWebContents(event.sender)
+      : null
+    if (window && typeof active === 'boolean' && typeof dark === 'boolean') {
+      setLiquidGlassVibrancy(window, active, dark)
     }
   })
 

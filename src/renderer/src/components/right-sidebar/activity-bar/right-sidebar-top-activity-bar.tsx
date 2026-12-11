@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { startTransition, useRef, useState } from 'react'
+import { OpcGlassLens } from '@/components/opc/liquid-glass/OpcGlassLens'
 import type {
   ActiveRightSidebarTab,
   ActivityBarPosition
@@ -53,7 +54,17 @@ export function RightSidebarTopActivityBar({
 }): React.JSX.Element {
   const contextPlugin = useActivityBarContextPlugin()
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
+  const tabsHostRef = useRef<HTMLDivElement | null>(null)
   const pillGap = topActivityLayout.visibleItems.some((item) => item.labeledTab) && 'gap-0.5'
+  const handleSelectTabTransition = (tab: ActiveRightSidebarTab, fromKeyboard: boolean): void => {
+    startTransition(() => onSelectTab(tab, fromKeyboard))
+  }
+  const handleSelectKey = (key: string): void => {
+    const match = topActivityLayout.visibleItems.find((item) => item.id === key)
+    if (match) {
+      startTransition(() => onSelectTab(match.id, false))
+    }
+  }
   const tabs = (
     <SortableContext
       items={topActivityLayout.visibleItems.map((item) => item.id)}
@@ -64,13 +75,32 @@ export function RightSidebarTopActivityBar({
           key={item.id}
           item={item}
           active={effectiveTab === item.id}
-          onClick={(fromKeyboard) => onSelectTab(item.id, fromKeyboard)}
+          onClick={(fromKeyboard) => handleSelectTabTransition(item.id, fromKeyboard)}
           layout="top"
           statusIndicator={item.id === 'checks' ? checksStatus : null}
           compact={topActivityLayout.compactIds.has(item.id)}
         />
       ))}
     </SortableContext>
+  )
+  const tabsStrip = (
+    <div
+      ref={tabsHostRef}
+      data-opc-glass-host=""
+      className={cn(
+        'relative flex min-w-0 shrink items-center',
+        hasDesktopWindowChrome && 'flex-1',
+        pillGap
+      )}
+    >
+      <OpcGlassLens
+        activeKey={effectiveTab}
+        hostRef={tabsHostRef}
+        orientation="horizontal"
+        onSelectKey={handleSelectKey}
+      />
+      {tabs}
+    </div>
   )
   const overflowItems = hiddenActiveItem
     ? [...topActivityLayout.overflowItems, hiddenActiveItem]
@@ -119,7 +149,7 @@ export function RightSidebarTopActivityBar({
               className={RIGHT_SIDEBAR_WINDOWS_TOP_ACTIVITY_STRIP_CLASS_NAME}
             >
               {/* Keep navigation in the body so custom desktop titlebars remain visually native and uncrowded. */}
-              <div className={cn('flex min-w-0 flex-1 shrink items-center', pillGap)}>{tabs}</div>
+              {tabsStrip}
               {overflowMenu}
             </div>
           </ContextMenuTrigger>
@@ -138,7 +168,7 @@ export function RightSidebarTopActivityBar({
               >
                 <div className={cn('flex min-w-0 shrink', RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME)}>
                   {/* Use More for overflow because this narrow titlebar also holds close/window controls. */}
-                  <div className={cn('flex min-w-0 shrink items-center', pillGap)}>{tabs}</div>
+                  {tabsStrip}
                   {overflowMenu}
                 </div>
               </div>

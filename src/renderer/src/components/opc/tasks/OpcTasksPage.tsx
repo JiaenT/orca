@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { BotItemPane } from '@/components/bots/items/BotItemPane'
 import type { BotItemWalkState } from '@/components/bots/items/use-bot-item-walk'
@@ -334,8 +334,11 @@ export default function OpcTasksPage({
                     setIncludeCanceled(false)
                   }}
                   onToggleViewMode={() =>
-                    setViewMode((prev) => (prev === 'board' ? 'list' : 'board'))
+                    startTransition(() =>
+                      setViewMode((prev) => (prev === 'board' ? 'list' : 'board'))
+                    )
                   }
+                  onChangeViewMode={(next) => startTransition(() => setViewMode(next))}
                   onOpenQuickCreate={() => openQuickCreate('planned')}
                 />
 
